@@ -462,6 +462,15 @@ const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 27,
+    up: (db) => {
+      const columns = db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[];
+      if (!columns.some((c) => c.name === "proposed_update")) {
+        db.exec("ALTER TABLE scheduled_tasks ADD COLUMN proposed_update TEXT");
+      }
+    },
+  },
 ];
 
 /**

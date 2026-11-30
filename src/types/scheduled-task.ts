@@ -32,8 +32,19 @@ export interface ScheduledTask {
   /** `command` only: the last finished run's exit code and the tail of its output. */
   lastExitCode: number | null;
   lastOutput: string | null;
+  /** A planner's replacement for this task's settings; nothing changes until a person applies it. */
+  proposedUpdate: ScheduledTaskProposal | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ScheduledTaskProposal {
+  title: string;
+  request: string;
+  prompt: string;
+  cron: string;
+  overlap: ScheduledTaskOverlap;
+  proposedAt: string;
 }
 
 export interface ScheduledTaskInput {

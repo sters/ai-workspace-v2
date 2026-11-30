@@ -5,7 +5,7 @@
  */
 
 import { getResolvedWorkspaceRoot } from "@/lib/config";
-import { insertScheduledTask } from "@/lib/db/scheduled-tasks";
+import { insertScheduledTask, listScheduledTasks, proposeScheduledTaskUpdate } from "@/lib/db/scheduled-tasks";
 import { scheduledTaskInputSchema } from "@/lib/schemas";
 import {
   buildScheduledTaskPlanPrompt,
@@ -27,16 +27,26 @@ export function scheduledTaskLabel(taskId: number): string {
   return `scheduled-task-${taskId}`;
 }
 
-export function parseScheduledTaskPlan(raw: string, request: string): ScheduledTaskInput | { error: string } {
-  let parsed: unknown;
+/**
+ * `updates` is the offered task the plan folds the request into, its request
+ * kept ahead of the new one; a plan naming a task it was not offered is new.
+ */
+export function parseScheduledTaskPlan(
+  raw: string,
+  request: string,
+  offered: Pick<ScheduledTask, "id" | "request">[],
+): { task: ScheduledTaskInput; updates: Pick<ScheduledTask, "id" | "request"> | null } | { error: string } {
+  let parsed: { updatesTaskId?: unknown };
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(raw) as { updatesTaskId?: unknown };
   } catch {
     return { error: "The planner's answer was not JSON." };
   }
-  const result = scheduledTaskInputSchema.safeParse({ ...(parsed as object), request, kind: "prompt", enabled: false });
+  const updates = offered.find((t) => t.id === parsed.updatesTaskId) ?? null;
+  const fullRequest = updates?.request ? `${updates.request}\n\n${request}` : request;
+  const result = scheduledTaskInputSchema.safeParse({ ...parsed, request: fullRequest, kind: "prompt", enabled: false });
   if (!result.success) return { error: result.error.issues.map((i) => i.message).join("; ") };
-  return result.data;
+  return { task: result.data, updates };
 }
 
 export function buildPlanScheduledTaskPipeline(request: string): PipelinePhase[] {
@@ -47,8 +57,9 @@ export function buildPlanScheduledTaskPipeline(request: string): PipelinePhase[]
       timeoutMs: 15 * 60 * 1000,
       maxRetries: 0,
       fn: async (ctx) => {
+        const offered = listScheduledTasks().filter((t) => t.kind === "prompt");
         let raw = "";
-        const ok = await ctx.runChild("plan-scheduled-task", buildScheduledTaskPlanPrompt(request), {
+        const ok = await ctx.runChild("plan-scheduled-task", buildScheduledTaskPlanPrompt(request, offered), {
           cwd: getResolvedWorkspaceRoot(),
           aiwMcp: true,
           allowedTools: SCHEDULED_TASK_ALLOWED_TOOLS,
@@ -62,12 +73,22 @@ export function buildPlanScheduledTaskPipeline(request: string): PipelinePhase[]
         });
         if (!ok) return false;
 
-        const plan = parseScheduledTaskPlan(raw, request);
+        const plan = parseScheduledTaskPlan(raw, request, offered);
         if ("error" in plan) {
           ctx.emitResult(`Could not plan the task: ${plan.error}`);
           return false;
         }
-        const task = insertScheduledTask(plan);
+        if (plan.updates) {
+          const { kind: _kind, enabled: _enabled, ...proposal } = plan.task;
+          const target = proposeScheduledTaskUpdate(plan.updates.id, proposal);
+          if (target) {
+            ctx.emitResult(
+              `Proposed an update to **${target.title}** (#${target.id}) instead of a new task. Review it in Scheduled Jobs; nothing changes until you apply it.`,
+            );
+            return true;
+          }
+        }
+        const task = insertScheduledTask(plan.task);
         ctx.emitResult(
           `Planned **${task.title}** (\`${task.cron}\`, overlap: ${task.overlap}). It is disabled until you review and enable it in Scheduled Jobs.`,
         );

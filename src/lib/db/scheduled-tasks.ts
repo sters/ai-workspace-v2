@@ -1,5 +1,11 @@
 import { getDb } from "./connection";
-import type { ScheduledTask, ScheduledTaskInput, ScheduledTaskKind, ScheduledTaskOverlap } from "@/types/scheduled-task";
+import type {
+  ScheduledTask,
+  ScheduledTaskInput,
+  ScheduledTaskKind,
+  ScheduledTaskOverlap,
+  ScheduledTaskProposal,
+} from "@/types/scheduled-task";
 
 interface ScheduledTaskRow {
   id: number;
@@ -16,6 +22,7 @@ interface ScheduledTaskRow {
   next_run_at: string | null;
   queued: number;
   last_run_at: string | null;
+  proposed_update: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -36,6 +43,7 @@ function rowToDomain(row: ScheduledTaskRow): ScheduledTask {
     lastRunAt: row.last_run_at,
     lastExitCode: row.last_exit_code,
     lastOutput: row.last_output,
+    proposedUpdate: row.proposed_update ? (JSON.parse(row.proposed_update) as ScheduledTaskProposal) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -97,6 +105,35 @@ export function updateScheduledTask(id: number, input: ScheduledTaskInput, now =
     `)
     .run({ ...params(input, now), $id: id });
   return result.changes > 0 ? getScheduledTask(id) : null;
+}
+
+/** Holds `proposal` on an instruction task for a person to apply or dismiss; replaces an earlier one. */
+export function proposeScheduledTaskUpdate(
+  id: number,
+  proposal: Omit<ScheduledTaskProposal, "proposedAt">,
+  now = new Date(),
+): ScheduledTask | null {
+  const result = getDb()
+    .query("UPDATE scheduled_tasks SET proposed_update = ? WHERE id = ? AND kind = 'prompt'")
+    .run(JSON.stringify({ ...proposal, proposedAt: now.toISOString() }), id);
+  return result.changes > 0 ? getScheduledTask(id) : null;
+}
+
+/**
+ * Applies (keeping the task's kind and enabled state) or dismisses its pending
+ * proposal, and clears it. Null when the task has no proposal.
+ */
+export function resolveScheduledTaskProposal(id: number, apply: boolean, now = new Date()): ScheduledTask | null {
+  return getDb().transaction(() => {
+    const task = getScheduledTask(id);
+    if (!task?.proposedUpdate) return null;
+    if (apply) {
+      const { proposedAt: _proposedAt, ...proposal } = task.proposedUpdate;
+      updateScheduledTask(id, { ...proposal, kind: task.kind, enabled: task.enabled }, now);
+    }
+    getDb().query("UPDATE scheduled_tasks SET proposed_update = NULL WHERE id = ?").run(id);
+    return getScheduledTask(id);
+  })();
 }
 
 /** Deletes a task people created; a built-in one is kept and reports false. */

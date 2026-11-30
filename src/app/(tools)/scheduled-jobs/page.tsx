@@ -186,7 +186,7 @@ function PlanForm({ onPlanned }: { onPlanned: () => void }) {
       <form onSubmit={handleSubmit} className="space-y-2">
         <h2 className="font-semibold">Plan a task</h2>
         <p className="text-muted-foreground">
-          Describe what to watch and what to do about it. An agent turns it into a schedule and an instruction; the task is saved disabled for you to review.
+          Describe what to watch and what to do about it. An agent turns it into a schedule and an instruction; the task is saved disabled for you to review. When an existing task already watches the same thing, it proposes an update to that task instead.
         </p>
         <textarea
           value={request}
@@ -205,6 +205,48 @@ function PlanForm({ onPlanned }: { onPlanned: () => void }) {
         </div>
       </details>
     </Card>
+  );
+}
+
+const PROPOSAL_FIELDS = [
+  ["title", "Title"],
+  ["cron", "Schedule"],
+  ["overlap", "Overlap"],
+  ["prompt", "Instruction"],
+] as const;
+
+function ProposedUpdate({ task, onResolve }: { task: ScheduledTask; onResolve: (apply: boolean) => Promise<void> }) {
+  const proposal = task.proposedUpdate!;
+  const [busy, setBusy] = useState(false);
+  const changed = PROPOSAL_FIELDS.filter(([key]) => proposal[key] !== task[key]);
+
+  async function resolve(apply: boolean) {
+    setBusy(true);
+    try {
+      await onResolve(apply);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 space-y-2 rounded-md border border-dashed p-3">
+      <p className="text-xs font-medium">Proposed update · {formatTime(proposal.proposedAt)}</p>
+      {changed.length === 0 && <StatusText>Same settings as now.</StatusText>}
+      {changed.map(([key, label]) => (
+        <div key={key} className="text-xs">
+          <p className="mb-1 text-muted-foreground">{label}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2">{task[key]}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2">{proposal[key]}</pre>
+          </div>
+        </div>
+      ))}
+      <div className="flex gap-2">
+        <Button disabled={busy} onClick={() => resolve(true)}>Apply</Button>
+        <Button variant="outline-muted" disabled={busy} onClick={() => resolve(false)}>Dismiss</Button>
+      </div>
+    </div>
   );
 }
 
@@ -247,6 +289,12 @@ export default function ScheduledTasksPage() {
     setNotice(res.ok ? started : errorMessage(res));
   }
 
+  async function resolveProposal(task: ScheduledTask, apply: boolean) {
+    const res = await postJson("/api/scheduled-tasks/proposal", { id: task.id, apply });
+    if (!res.ok) setNotice(errorMessage(res));
+    await mutate();
+  }
+
   async function handleDelete(task: ScheduledTask) {
     if (!confirm(`Delete "${task.title}"?`)) return;
     await postJson("/api/scheduled-tasks/delete", { id: task.id });
@@ -267,7 +315,7 @@ export default function ScheduledTasksPage() {
         }
       />
 
-      <PlanForm onPlanned={() => setNotice("Planning started. The task appears below, disabled, when it finishes.")} />
+      <PlanForm onPlanned={() => setNotice("Planning started. When it finishes, a new task appears below, disabled, or an existing one shows a proposed update.")} />
 
       {notice && <StatusText>{notice}</StatusText>}
 
@@ -301,6 +349,7 @@ export default function ScheduledTasksPage() {
                     {!task.enabled && <span className="ml-2 text-xs font-normal text-muted-foreground">(disabled)</span>}
                     {task.queued && <span className="ml-2 text-xs font-normal text-muted-foreground">(queued)</span>}
                     {task.builtin && <span className="ml-2 text-xs font-normal text-muted-foreground">(built-in)</span>}
+                    {task.proposedUpdate && <span className="ml-2 text-xs font-normal text-muted-foreground">(update proposed)</span>}
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {task.kind} · <code>{task.cron}</code> · overlap: {task.overlap} · next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)}
@@ -314,6 +363,7 @@ export default function ScheduledTasksPage() {
                   {!task.builtin && <Button variant="destructive-sm" onClick={() => handleDelete(task)}>Delete</Button>}
                 </div>
               </div>
+              {task.proposedUpdate && <ProposedUpdate task={task} onResolve={(apply) => resolveProposal(task, apply)} />}
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs text-muted-foreground">{task.kind === "command" ? "Command" : "Instruction"}</summary>
                 <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{task.prompt}</pre>

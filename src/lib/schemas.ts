@@ -353,6 +353,10 @@ export const scheduledTaskIdSchema = z.object({
   id: z.coerce.number().int().positive("id is required"),
 });
 
+export const scheduledTaskProposalSchema = scheduledTaskIdSchema.extend({
+  apply: z.boolean(),
+});
+
 export const planScheduledTaskSchema = z.object({
   request: z.string().trim().min(1, "request is required"),
 });

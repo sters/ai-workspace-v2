@@ -4,7 +4,7 @@
  * time its cron expression comes due (`scheduled-task`).
  */
 
-import { SCHEDULED_TASK_OVERLAPS } from "@/types/scheduled-task";
+import { SCHEDULED_TASK_OVERLAPS, type ScheduledTask } from "@/types/scheduled-task";
 import { STOP_WHEN_ANSWERED } from "./shared";
 
 const AIW_MCP = "mcp__ai-workspace__";
@@ -103,11 +103,16 @@ The running agent writes outside only what the instruction names. When the reque
 
 Everything in the task comes from the request. Where the request is vague — which repository, what counts as "new", what to do when something is found — choose the narrowest reading, and list each such choice under an \`## Assumptions\` heading at the end of the instruction so the person can catch a wrong one. Never add work the request did not ask for.
 
+### Existing tasks
+
+The prompt lists the instruction tasks that already exist. When one of them already watches what the request is about — the same repository, channel or alert, with a different condition, action or timing — fold the request into it rather than planning a second task that reads the same thing: set "updatesTaskId" to its id and return the whole task as it should be after the change, keeping what it already does unless the request replaces it. Under \`## Assumptions\`, say what you kept, changed and added. A person sees the change beside the current task and applies it or not. When no task covers the request, set "updatesTaskId" to 0 and plan a new one; a task that merely shares a repository but watches something else is not a match.
+
 ${STOP_WHEN_ANSWERED}
 
 ### Result
 
 Return JSON matching the schema:
+- "updatesTaskId": the id of the existing task to update, or 0 for a new task.
 - "title": under 60 characters, naming what is watched, e.g. "Failing CI on acme/widgets main".
 - "cron": a five-field cron expression (minute hour day-of-month month day-of-week) in the server's local time. When the request gives no timing, pick a cadence that fits what is watched and state it as an assumption.
 - "overlap": what happens when the previous run is still going at the next occurrence — "skip" (the default), "queue" when every occurrence must be handled, "parallel" only when runs cannot interfere.
@@ -116,22 +121,34 @@ Return JSON matching the schema:
 Write the title and the instruction in the language of the request.`;
 }
 
-export function buildScheduledTaskPlanPrompt(request: string): string {
+export function buildScheduledTaskPlanPrompt(
+  request: string,
+  existing: Pick<ScheduledTask, "id" | "title" | "cron" | "enabled" | "prompt">[],
+): string {
+  const tasks = existing.length
+    ? existing
+        .map((t) => `### #${t.id} ${t.title}\n\`${t.cron}\` · ${t.enabled ? "enabled" : "disabled"}\n\n${t.prompt}`)
+        .join("\n\n")
+    : "None.";
   return `# Plan a scheduled task
 
 ## Request
 ${request}
+
+## Existing tasks
+${tasks}
 `;
 }
 
 export const SCHEDULED_TASK_PLAN_SCHEMA = {
   type: "object",
   properties: {
+    updatesTaskId: { type: "integer" },
     title: { type: "string" },
     cron: { type: "string" },
     overlap: { type: "string", enum: [...SCHEDULED_TASK_OVERLAPS] },
     prompt: { type: "string" },
   },
-  required: ["title", "cron", "overlap", "prompt"],
+  required: ["updatesTaskId", "title", "cron", "overlap", "prompt"],
   additionalProperties: false,
 } as const;

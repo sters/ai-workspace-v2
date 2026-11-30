@@ -8,6 +8,8 @@ import {
   listScheduledTasks,
   ensureBuiltinScheduledTask,
   recordCommandResult,
+  proposeScheduledTaskUpdate,
+  resolveScheduledTaskProposal,
 } from "@/lib/db/scheduled-tasks";
 import type { ScheduledTaskInput } from "@/types/scheduled-task";
 
@@ -90,5 +92,43 @@ describe("db/scheduled-tasks", () => {
     expect(after.lastExitCode).toBe(2);
     expect(after.lastOutput!.endsWith("the end")).toBe(true);
     expect(after.lastOutput!.length).toBeLessThan(10_000);
+  });
+  describe("proposed updates", () => {
+    const proposal = { title: "Watch CI and deploys", request: "also deploys", prompt: "Check CI and deploys.", cron: "30 10 * * *", overlap: "queue" as const };
+
+    it("holds a proposal without changing the task, and keeps it across an enable toggle", () => {
+      const task = insertScheduledTask(input({ enabled: false }), NOW);
+      proposeScheduledTaskUpdate(task.id, proposal, NOW);
+      updateScheduledTask(task.id, input({ enabled: true }), NOW);
+
+      const after = getScheduledTask(task.id)!;
+      expect(after).toMatchObject({ title: "Watch CI", prompt: "Check the latest CI run on main.", enabled: true });
+      expect(after.proposedUpdate).toEqual({ ...proposal, proposedAt: NOW.toISOString() });
+    });
+
+    it("applies a proposal keeping the task's enabled state and kind, then clears it", () => {
+      const task = insertScheduledTask(input(), NOW);
+      proposeScheduledTaskUpdate(task.id, proposal, NOW);
+
+      const applied = resolveScheduledTaskProposal(task.id, true, NOW)!;
+      expect(applied).toMatchObject({ ...proposal, enabled: true, kind: "prompt", proposedUpdate: null });
+      expect(applied.nextRunAt).toBe(new Date("2026-11-19T10:30:00").toISOString());
+    });
+
+    it("dismisses a proposal leaving the task as it was", () => {
+      const task = insertScheduledTask(input(), NOW);
+      proposeScheduledTaskUpdate(task.id, proposal, NOW);
+      expect(resolveScheduledTaskProposal(task.id, false, NOW)).toMatchObject({ title: "Watch CI", proposedUpdate: null });
+    });
+
+    it("proposes nothing to a command task or a missing one, and applies nothing without a proposal", () => {
+      const command = insertScheduledTask(input({ kind: "command", prompt: "echo hi" }), NOW);
+      expect(proposeScheduledTaskUpdate(command.id, proposal, NOW)).toBeNull();
+      expect(proposeScheduledTaskUpdate(999, proposal, NOW)).toBeNull();
+
+      const task = insertScheduledTask(input(), NOW);
+      expect(resolveScheduledTaskProposal(task.id, true, NOW)).toBeNull();
+      expect(getScheduledTask(task.id)!.title).toBe("Watch CI");
+    });
   });
 });
