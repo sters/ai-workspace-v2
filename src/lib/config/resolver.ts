@@ -224,6 +224,7 @@ export function mergeConfig(
     },
     claude: {
       path: pick(env.claude?.path, file.claude?.path, defaults.claude.path),
+      trustClones: pick(env.claude?.trustClones, file.claude?.trustClones, defaults.claude.trustClones),
     },
     operations: {
       maxConcurrent: pick(

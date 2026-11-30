@@ -5,6 +5,7 @@ import { getConfig, getWorkspaceDir } from "@/lib/config";
 import { dateStamp, deriveBranchName } from "@/lib/naming";
 import { exec, repoDir, detectBaseBranch, remoteBranchExists } from "@/lib/workspace/helpers";
 import { Semaphore } from "@/lib/semaphore";
+import { trustDirectory } from "@/lib/claude/trust";
 import type { SetupRepositoryResult } from "@/types/pipeline";
 
 /** Waits before each retry of the initial fetch; its length is the attempt count. */
@@ -190,6 +191,11 @@ async function ensureLocalClone(
   syncs.set(repoAbsPath, sync);
   try {
     await sync;
+    if (getConfig().claude.trustClones) {
+      await trustDirectory(repoAbsPath).catch((err) =>
+        console.warn("[setup] marking the clone trusted failed (non-critical):", err),
+      );
+    }
   } finally {
     if (syncs.get(repoAbsPath) === sync) syncs.delete(repoAbsPath);
   }

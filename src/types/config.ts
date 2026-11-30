@@ -35,6 +35,8 @@ export interface AppConfig {
 
   claude: {
     path: string | null;
+    /** Mark each clone trusted in ~/.claude.json when a worktree is set up from it, so `--add-dir` of its worktrees asks nothing. */
+    trustClones: boolean;
   };
 
   operations: OperationTypeSettings & {

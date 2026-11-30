@@ -540,6 +540,7 @@ describe("migrateConfigContent", () => {
       "",
       "claude:",
       "  path: null",
+      "  trustClones: false",
       "",
       "operations:",
       "  maxConcurrent: 3",

@@ -25,6 +25,7 @@ export function generateDefaultConfigContent(): string {
     "",
     "# claude:",
     "#   path: null           # null = auto-detect",
+    "#   trustClones: false   # true marks each clone trusted in ~/.claude.json, so chats open without the add-dir trust prompt",
     "",
     "# operations:",
     "#   maxConcurrent: 3",

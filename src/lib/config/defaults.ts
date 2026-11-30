@@ -10,6 +10,7 @@ export const CONFIG_DEFAULTS: AppConfig = {
   },
   claude: {
     path: null,
+    trustClones: false,
   },
   operations: {
     maxConcurrent: 3,
@@ -105,6 +106,7 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "disableAccessLog", section: "server", defaultLine: "#   disableAccessLog: false   # true silences the web server's API access log" },
   { key: "claude", section: null, defaultLine: "# claude:" },
   { key: "path", section: "claude", defaultLine: "#   path: null           # null = auto-detect" },
+  { key: "trustClones", section: "claude", defaultLine: "#   trustClones: false   # true marks each clone trusted in ~/.claude.json, so chats open without the add-dir trust prompt" },
   { key: "operations", section: null, defaultLine: "# operations:" },
   { key: "maxConcurrent", section: "operations", defaultLine: "#   maxConcurrent: 3" },
   { key: "maxGroupConcurrency", section: "operations", defaultLine: "#   maxGroupConcurrency: 8         # Claude children started at once within one parallel group (per group, so it multiplies with maxConcurrent)" },

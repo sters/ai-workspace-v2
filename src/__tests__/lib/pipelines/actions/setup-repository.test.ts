@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from "bun:test";
 import { mocked } from "@/__tests__/helpers/mocks";
 
-const config = ({ operations: { fetchIntervalMinutes: 10 } });
+const config = { operations: { fetchIntervalMinutes: 10 }, claude: { trustClones: false } };
 vi.mock("@/lib/config", () => ({
   getWorkspaceDir: () => "/ws",
   getConfig: () => config,
@@ -13,6 +13,7 @@ vi.mock("@/lib/workspace/helpers", () => ({
   remoteBranchExists: vi.fn(() => true),
 }));
 vi.mock("@/lib/fs", () => ({ pathExists: vi.fn() }));
+vi.mock("@/lib/claude/trust", () => ({ trustDirectory: vi.fn(async () => {}) }));
 const files = new Map<string, string>();
 /** mtime (ms) of each path `stat` finds; anything else is ENOENT. */
 const mtimes = new Map<string, number>();
@@ -37,6 +38,7 @@ vi.mock("node:fs/promises", () => {
 
 import { pathExists } from "@/lib/fs";
 import { exec, remoteBranchExists } from "@/lib/workspace/helpers";
+import { trustDirectory } from "@/lib/claude/trust";
 import { setupRepositories, setupRepository } from "@/lib/pipelines/actions/setup-repository";
 
 const mockExec = mocked(exec);
@@ -222,6 +224,22 @@ describe("skipping a fetch the clone had a moment ago", () => {
     expect(outcome.ok).toBe(true);
     expect(fetchCalls()).toEqual([]);
     expect(emitted.some((m) => /fetched 3 min ago/.test(m))).toBe(true);
+  });
+
+  it("marks the clone trusted when trustClones is on, though it skipped the fetch", async () => {
+    mtimes.set(FETCH_HEAD, Date.now() - 3 * MINUTE);
+    config.claude.trustClones = true;
+    try {
+      await setupRepositories(WORKSPACE, [{ repoPath: "github.com/acme/repo" }], vi.fn());
+    } finally {
+      config.claude.trustClones = false;
+    }
+    expect(mocked(trustDirectory).mock.calls).toEqual([[REPO_ABS]]);
+  });
+
+  it("leaves trust alone when trustClones is off", async () => {
+    await setupRepositories(WORKSPACE, [{ repoPath: "github.com/acme/repo" }], vi.fn());
+    expect(mocked(trustDirectory)).not.toHaveBeenCalled();
   });
 
   it("fetches a clone whose last fetch is older than the interval", async () => {
