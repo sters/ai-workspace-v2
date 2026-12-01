@@ -101,7 +101,7 @@ The row's \`Thread ID\` prefix says what it is, and so which calls answer it:
 - \`PRRT_…\` — an inline review thread: reply in the thread, then resolve it.
 - \`IC_…\` (a PR conversation comment) or \`PRR_…\` (a review summary) — there is no thread to reply in or resolve, so post a PR comment that answers it, then hide the original as resolved.
 
-Group the rows by \`Thread ID\` and work per thread, not per row: one review summary or comment often became several TODO items, and the reviewer should get exactly one reply covering all of them, not one reply per item.
+Group the rows by \`Thread ID\` and work per thread, not per row: one review summary or comment often became several TODO items, and the reviewer should get one reply per run covering every item finished so far, not one reply per item.
 
 For each thread:
 
@@ -110,24 +110,31 @@ For each thread:
    gh api graphql -f query='query($id:ID!){node(id:$id){... on PullRequestReviewThread{isResolved} ... on Minimizable{isMinimized}}}' -f id=<id>
    \`\`\`
    If \`isResolved\` or \`isMinimized\` is true, a previous run already handled it — do not reply again.
-2. **Decide whether the work is complete** by looking up each of the thread's rows' TODO items in the TODO file whose path the section gives:
+2. **Decide which items are complete** by looking up each of the thread's rows' TODO items in the TODO file whose path the section gives:
    - The item is marked \`- [x]\`, **or is absent from the file** → complete. Completed items are deleted from the TODO file between cycles, so absence is the normal signal by the time you run.
-   - The item is still \`- [ ]\` (pending), \`- [~]\` (in progress) or \`- [!]\` (blocked) → **not** complete. If any of the thread's items is not complete, leave that comment exactly as it is: no reply, no resolve, no comment explaining the delay. A human will see it open on the PR.
-3. **For threads whose items are all complete**, post one reply and then settle it.
+   - The item is still \`- [ ]\` (pending), \`- [~]\` (in progress) or \`- [!]\` (blocked) → **not** complete. Say nothing about it in the reply — no promise, no explanation of the delay. A human will see the comment still open on the PR.
+3. **Leave out items an earlier run already answered.** An open thread may carry a partial reply from a previous run. Read your own earlier replies to it (your login: \`gh api user --jq .login\`):
+   - \`PRRT_\` — the thread's comments: \`gh api graphql -f query='query($id:ID!){node(id:$id){... on PullRequestReviewThread{comments(last:50){nodes{author{login} body}}}}}' -f id=<thread-id>\`
+   - \`IC_\` / \`PRR_\` — the PR comments you wrote that contain the comment URL: \`gh pr view <pr-url> --json comments\`
+   An item one of those replies already covers is answered; do not describe it again.
+4. **Reply once, then settle only when nothing is left.** If at least one complete item is not yet answered, post one reply covering exactly those items.
    For a \`PRRT_\` thread:
    \`\`\`
    gh api graphql -f query='mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{url}}}' -f id=<thread-id> -f body=<reply>
-   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
    \`\`\`
-   For an \`IC_\` / \`PRR_\` comment — the reply opens with \`@<author>\` and the comment URL, so a reader can tell which comment it answers:
+   For an \`IC_\` / \`PRR_\` comment — the reply opens with \`@<author>\` and the comment URL, so a reader can tell which comment it answers (and a later run can find it):
    \`\`\`
    gh pr comment <pr-url> --body <reply>
+   \`\`\`
+   Once every one of the thread's items is complete and answered (by this reply or an earlier one), settle it — resolve a \`PRRT_\` thread, hide an \`IC_\` / \`PRR_\` original as resolved:
+   \`\`\`
+   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
    gh api graphql -f query='mutation($id:ID!){minimizeComment(input:{subjectId:$id,classifier:RESOLVED}){minimizedComment{isMinimized}}}' -f id=<comment-id>
    \`\`\`
-   Settle only after the reply succeeded. If the reply fails, leave the original open. Hide only the original comment, never your reply.
-4. **Write the reply from the pushed code**, not from the TODO items' wording: for each item, one or two sentences naming what changed, where (file, and function or symbol), and the commit SHA that carries it (the last commit that touched the fix's file: \`git log -1 --format=%H -- <file>\`). With several items, make each one a bullet, labelled the way the reviewer numbered or named the point when they did. Do not paste diffs, do not restate the reviewer's comment back at them, and never describe a change that is not in the pushed commits.
+   While any item is still incomplete, leave it unresolved and visible. When this run posts a reply, settle only after it succeeded; if it fails, leave the original open. Hide only the original comment, never your reply.
+5. **Write the reply from the pushed code**, not from the TODO items' wording: for each item, one or two sentences naming what changed, where (file, and function or symbol), and the commit SHA that carries it (the last commit that touched the fix's file: \`git log -1 --format=%H -- <file>\`). With several items, make each one a bullet, labelled the way the reviewer numbered or named the point when they did. Do not paste diffs, do not restate the reviewer's comment back at them, and never describe a change that is not in the pushed commits.
 
-Finally, report which items you replied to and resolved or hid, and which you left open together with the status of their TODO item.
+Finally, report per thread which items you replied to, whether you resolved or hid it, and which items you left open together with the status of their TODO item.
 
 ${worktreeCdRules({
   examples: "`git push`, `gh pr create`, etc.",

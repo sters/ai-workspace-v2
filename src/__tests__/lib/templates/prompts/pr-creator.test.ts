@@ -38,9 +38,16 @@ describe("getPRCreatorSystemPrompt", () => {
 
   // One review summary often yields several TODO items, hence several rows with the
   // same Thread ID; answering row by row posts a reply per suggestion.
-  it("answers each Thread ID once, covering all of its rows", () => {
+  it("answers each Thread ID once per run, covering its finished rows", () => {
     expect(prompt).toContain("Group the rows by `Thread ID`");
-    expect(prompt).toContain("exactly one reply");
+    expect(prompt).toContain("post one reply covering exactly those items");
+  });
+
+  // Finished items are answered before the rest are done, so the thread stays
+  // open and a later run must not answer the same items again.
+  it("leaves a partly answered thread open and skips items already answered", () => {
+    expect(prompt).toContain("Leave out items an earlier run already answered");
+    expect(prompt).toContain("While any item is still incomplete, leave it unresolved");
   });
 
   // The reply names a commit, so it must not be posted before that commit is on
