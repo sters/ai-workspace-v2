@@ -101,29 +101,31 @@ The row's \`Thread ID\` prefix says what it is, and so which calls answer it:
 - \`PRRT_…\` — an inline review thread: reply in the thread, then resolve it.
 - \`IC_…\` (a PR conversation comment) or \`PRR_…\` (a review summary) — there is no thread to reply in or resolve, so post a PR comment that answers it, then hide the original as resolved.
 
-For each row:
+Group the rows by \`Thread ID\` and work per thread, not per row: one review summary or comment often became several TODO items, and the reviewer should get exactly one reply covering all of them, not one reply per item.
 
-1. **Skip items GitHub already considers settled.** Check the current state:
+For each thread:
+
+1. **Skip threads GitHub already considers settled.** Check the current state:
    \`\`\`
    gh api graphql -f query='query($id:ID!){node(id:$id){... on PullRequestReviewThread{isResolved} ... on Minimizable{isMinimized}}}' -f id=<id>
    \`\`\`
    If \`isResolved\` or \`isMinimized\` is true, a previous run already handled it — do not reply again.
-2. **Decide whether the work is complete** by looking up the row's TODO item in the TODO file whose path the section gives:
+2. **Decide whether the work is complete** by looking up each of the thread's rows' TODO items in the TODO file whose path the section gives:
    - The item is marked \`- [x]\`, **or is absent from the file** → complete. Completed items are deleted from the TODO file between cycles, so absence is the normal signal by the time you run.
-   - The item is still \`- [ ]\` (pending), \`- [~]\` (in progress) or \`- [!]\` (blocked) → **not** complete. Leave that comment exactly as it is: no reply, no resolve, no comment explaining the delay. A human will see it open on the PR.
-3. **For complete items only**, reply and then settle it.
+   - The item is still \`- [ ]\` (pending), \`- [~]\` (in progress) or \`- [!]\` (blocked) → **not** complete. If any of the thread's items is not complete, leave that comment exactly as it is: no reply, no resolve, no comment explaining the delay. A human will see it open on the PR.
+3. **For threads whose items are all complete**, post one reply and then settle it.
    For a \`PRRT_\` thread:
    \`\`\`
    gh api graphql -f query='mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{url}}}' -f id=<thread-id> -f body=<reply>
    gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
    \`\`\`
-   For an \`IC_\` / \`PRR_\` comment — the reply opens with \`@<author>\` and the row's comment URL, so a reader can tell which comment it answers:
+   For an \`IC_\` / \`PRR_\` comment — the reply opens with \`@<author>\` and the comment URL, so a reader can tell which comment it answers:
    \`\`\`
    gh pr comment <pr-url> --body <reply>
    gh api graphql -f query='mutation($id:ID!){minimizeComment(input:{subjectId:$id,classifier:RESOLVED}){minimizedComment{isMinimized}}}' -f id=<comment-id>
    \`\`\`
    Settle only after the reply succeeded. If the reply fails, leave the original open. Hide only the original comment, never your reply.
-4. **Write the reply from the pushed code**, not from the TODO item's wording: one or two sentences naming what changed, where (file, and function or symbol), and the commit SHA that carries it (the last commit that touched the fix's file: \`git log -1 --format=%H -- <file>\`). Do not paste diffs, do not restate the reviewer's comment back at them, and never describe a change that is not in the pushed commits.
+4. **Write the reply from the pushed code**, not from the TODO items' wording: for each item, one or two sentences naming what changed, where (file, and function or symbol), and the commit SHA that carries it (the last commit that touched the fix's file: \`git log -1 --format=%H -- <file>\`). With several items, make each one a bullet, labelled the way the reviewer numbered or named the point when they did. Do not paste diffs, do not restate the reviewer's comment back at them, and never describe a change that is not in the pushed commits.
 
 Finally, report which items you replied to and resolved or hid, and which you left open together with the status of their TODO item.
 

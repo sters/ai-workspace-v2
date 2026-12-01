@@ -36,6 +36,13 @@ describe("getPRCreatorSystemPrompt", () => {
     expect(prompt.indexOf("gh pr comment")).toBeLessThan(prompt.indexOf("minimizeComment"));
   });
 
+  // One review summary often yields several TODO items, hence several rows with the
+  // same Thread ID; answering row by row posts a reply per suggestion.
+  it("answers each Thread ID once, covering all of its rows", () => {
+    expect(prompt).toContain("Group the rows by `Thread ID`");
+    expect(prompt).toContain("exactly one reply");
+  });
+
   // The reply names a commit, so it must not be posted before that commit is on
   // the remote — nor at all if the push failed.
   it("orders the reply after a successful push", () => {
