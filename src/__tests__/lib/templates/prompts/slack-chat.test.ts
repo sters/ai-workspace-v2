@@ -15,7 +15,8 @@ describe("getSlackChatSystemPrompt", () => {
     // and hard limit (2) forbids it from deleting afterwards.
     const sys = getSlackChatSystemPrompt();
     expect(sys).toMatch(/does not create a workspace/);
-    expect(sys).toContain("start the operation that does it");
+    expect(sys).toContain("start it only when the user explicitly asks for it");
+    expect(sys).toContain("Never create a workspace on your own initiative");
     expect(sys).toContain("`autonomous` for a new task");
   });
 });
