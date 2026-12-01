@@ -496,6 +496,48 @@ describe("PullRequestsView", () => {
     expect(screen.getByRole("checkbox", { name: /src\/cache\.ts:88/ })).toBeDisabled();
   });
 
+  it("keeps a merged PR's comments and checks out of the selection, select-all included", () => {
+    setData({
+      pullRequests: [
+        pr({
+          state: "MERGED",
+          checks: checksOf([{ name: "lint", state: "failure", url: "https://ci/lint" }]),
+        }),
+        pr({
+          repoName: "gadgets",
+          repoPath: "github.com/acme/gadgets",
+          number: 7,
+          url: "https://github.com/acme/gadgets/pull/7",
+          threads: [
+            {
+              id: "PRRT_gadget",
+              kind: "review-thread",
+              isResolved: false,
+              isOutdated: false,
+              path: "src/gadget.ts",
+              line: 5,
+              comments: [
+                {
+                  url: "https://github.com/acme/gadgets/pull/7#discussion_r9",
+                  author: "reviewer",
+                  body: "Rename this.",
+                  createdAt: "2026-08-04T10:00:00Z",
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+    });
+    render(<PullRequestsView workspaceName="feat" />);
+
+    expect(screen.getByRole("checkbox", { name: /src\/cache\.ts:88/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /lint/ })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select all shown" }));
+    expect(screen.getByText("1 comment selected")).toBeInTheDocument();
+  });
+
   it("reports a repo whose threads could not be read instead of dropping it", () => {
     setData({ problems: [{ repoName: "gadgets", reason: "no pull requests found" }] });
     render(<PullRequestsView workspaceName="feat" />);

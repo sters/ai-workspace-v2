@@ -160,23 +160,31 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   // runs workspace-wide; a triage only needs the repository it is scoped to.
   const isRunning = isWorkspaceRunning(workspaceName);
 
+  // A merged PR takes no more fixes, so nothing on it can be selected.
+  const selectablePrs = useMemo(
+    () => pullRequests.filter((pr) => pr.state !== "MERGED"),
+    [pullRequests],
+  );
+  const isLocked = (pr: WorkspacePullRequest) =>
+    pr.state === "MERGED" || isRepoBusy(workspaceName, pr.repoName);
+
   const threadsById = useMemo(() => {
     const map = new Map<string, { pr: WorkspacePullRequest; thread: PrReviewThread }>();
-    for (const pr of pullRequests) {
+    for (const pr of selectablePrs) {
       for (const thread of pr.threads) map.set(thread.id, { pr, thread });
     }
     return map;
-  }, [pullRequests]);
+  }, [selectablePrs]);
 
   const failuresByKey = useMemo(() => {
     const map = new Map<string, { pr: WorkspacePullRequest; check: PrCheck }>();
-    for (const pr of pullRequests) {
+    for (const pr of selectablePrs) {
       for (const check of pr.checks.checks) {
         if (isTriageableCheck(check)) map.set(checkKey(pr, check), { pr, check });
       }
     }
     return map;
-  }, [pullRequests]);
+  }, [selectablePrs]);
 
   const resolvedCount = useMemo(
     () => pullRequests.reduce((n, pr) => n + pr.threads.filter((t) => t.isResolved).length, 0),
@@ -197,7 +205,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   const toggle = toggleIn(setSelectedIds);
   const toggleCheck = toggleIn(setSelectedCheckKeys);
 
-  const visibleThreadIds = pullRequests.flatMap((pr) => visibleThreads(pr).map((t) => t.id));
+  const visibleThreadIds = selectablePrs.flatMap((pr) => visibleThreads(pr).map((t) => t.id));
   const totalVisible = visibleThreadIds.length + failuresByKey.size;
 
   const selectAllVisible = () => {
@@ -395,7 +403,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
             keyOf={(check) => checkKey(pr, check)}
             selectedKeys={selectedCheckKeys}
             onToggle={toggleCheck}
-            disabled={isRepoBusy(workspaceName, pr.repoName)}
+            disabled={isLocked(pr)}
             notes={notes}
             onNoteChange={setNote}
           />
@@ -421,7 +429,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
               validation={validations[thread.id]}
               selected={selectedIds.has(thread.id)}
               onToggle={toggle}
-              disabled={isRepoBusy(workspaceName, pr.repoName)}
+              disabled={isLocked(pr)}
               note={notes[thread.id] ?? ""}
               onNoteChange={setNote}
             />
