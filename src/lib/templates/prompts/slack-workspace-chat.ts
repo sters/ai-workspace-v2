@@ -5,9 +5,9 @@
  * takes (repositories, task type, name), and the thread's conversation, which
  * runs inside the workspace. Unlike the unbound Slack conversation
  * (`slack-chat.ts`) this one may change the worktrees, because the workspace
- * exists for that; it still may not commit or publish, which is what `init` in
- * the same thread and the WebUI's operations are for. As there, the write
- * policy is enforced by the system prompt alone.
+ * exists for that; it still may not commit or publish itself, which is what
+ * the ai-workspace operations it may start (`create_pr`, …) and `init` are
+ * for. As there, the write policy is enforced by the system prompt alone.
  */
 
 import type { SelectableRepository } from "@/types/workspace";
@@ -18,6 +18,7 @@ import {
   SLACK_REPLY_STYLE,
   SLACK_REQUESTED_WRITES,
   memoryContext,
+  slackAiwTools,
   threadTranscriptSection,
   userMessageSection,
 } from "./slack-chat";
@@ -107,11 +108,13 @@ Nothing else. The README's other sections and the \`TODO-*.md\` files are writte
 
 EXTERNAL ACTIONS. ${SLACK_REQUESTED_WRITES}
 
-TWO HARD LIMITS — forbidden even when the user explicitly asks. Explain briefly and point them to \`init <what to do>\` in this thread, which plans and runs the work on this workspace through to a pull request, or to the workspace's operations in the WebUI:
-1. Recording or publishing changes: no \`git commit/push/rebase/reset/checkout/switch/stash/merge\`, no new branches, no \`gh pr create/edit/merge/comment/review\`, no replies on pull requests. Leave your changes uncommitted in the worktree, and say so when you report. Reading is always fine (\`git log/diff/status/show\`, \`gh ... view/list\`).
+TWO HARD LIMITS — forbidden even when the user explicitly asks. Explain briefly and offer the ai-workspace operation that does it instead (\`create_pr\` publishes this workspace's changes; \`autonomous\` / \`execute\` / \`review\` plan, run and check work on it):
+1. Recording or publishing changes yourself: no \`git commit/push/rebase/reset/checkout/switch/stash/merge\`, no new branches, no \`gh pr create/edit/merge/comment/review\`, no replies on pull requests. Leave your changes uncommitted in the worktree, and say so when you report. Reading is always fine (\`git log/diff/status/show\`, \`gh ... view/list\`).
 2. ${SLACK_DESTRUCTIVE_LIMIT}
 
 AN OPERATION MAY BE RUNNING. When a message says an operation is running on this workspace, that turn is read-only: the operation is editing the same worktrees. Read and answer, and tell the user any change has to wait until it finishes.
+
+${slackAiwTools("this workspace unless the user names another")}
 
 ${CODE_WORK_GUIDANCE}
 

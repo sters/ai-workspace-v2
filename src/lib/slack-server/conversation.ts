@@ -14,7 +14,8 @@
  * model's own initiative, writes only when the user explicitly asks (mainly
  * external MCP actions like creating a Jira ticket), and git/codebase changes
  * plus destructive operations forbidden regardless — those still go through the
- * WebUI or `init`. The one exception is a per-thread scratch directory
+ * WebUI, `init`, or the operations it starts through this server's MCP
+ * (`ai-workspace`, connected with every tool granted). The one exception is a per-thread scratch directory
  * (`chat-scratch.ts`) handed to it as the sole place a requested file write may
  * land — without one, a request that needs a file gets answered by inventing a
  * path under `workspace/`, which the WebUI then ignores and the prompt's own
@@ -32,6 +33,7 @@
  */
 
 import { runClaude } from "@/lib/claude";
+import { AIW_MCP_SERVER } from "@/lib/claude/aiw-mcp";
 import { getConfig, getResolvedWorkspaceRoot } from "@/lib/config";
 import { deleteSession, getSession, setSession } from "@/lib/db/slack-sessions";
 import { buildSlackChatPrompt, buildSlackWorkspaceChatPrompt } from "@/lib/templates/prompts";
@@ -171,9 +173,11 @@ async function runTurn(
 ): Promise<TurnResult> {
   const proc = runClaude(where.agent, prompt, {
     cwd: where.cwd,
-    // No allowedTools/addDirs: inherit the host's ambient Claude permissions
-    // (same as every other operation). The write policy is enforced by the
-    // agent's system prompt, not at the tool layer.
+    // Granted on top of the host's ambient Claude permissions, not instead of
+    // them. The write policy is enforced by the agent's system prompt, not at
+    // the tool layer.
+    aiwMcp: true,
+    allowedTools: [AIW_MCP_SERVER],
     appendSystemPromptFile: await ensureGlobalSystemPrompt(where.agent),
     resumeSessionId,
     skipAskUserQuestion: true,

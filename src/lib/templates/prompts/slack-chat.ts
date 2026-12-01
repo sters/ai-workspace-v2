@@ -6,7 +6,9 @@
  * enforced at the tool layer — it is enforced entirely by the system prompt
  * below: read-only by default, with writes allowed only when the user
  * explicitly asks for them, and repository/codebase and destructive operations
- * forbidden regardless. Keep that language precise. A requested write has one
+ * forbidden regardless. Code changes reach the repositories only through the
+ * ai-workspace operations it may start (`slackAiwTools`). Keep that language
+ * precise. A requested write has one
  * sanctioned destination — the per-thread scratch directory named in the first
  * turn (see `@/lib/slack-server/chat-scratch`) — because a model given nothing
  * but a prohibition picks its own location, and a file it invents under
@@ -36,12 +38,25 @@ export const SLACK_REPLY_STYLE = `STYLE — your replies are posted verbatim int
 export const SLACK_REQUESTED_WRITES = `When the user explicitly asks you to perform an action (e.g. "create a Jira ticket", "comment on that issue", "update the Notion page"), you may carry out exactly that request and the write operations it directly needs — nothing more. Prefer MCP tools for these external-system actions (creating/updating/commenting Jira issues, Notion pages, sending messages, etc.). If you are unsure whether the user actually asked for a change, ask them first instead of guessing.`;
 
 /**
+ * The ai-workspace MCP tools, all granted to both Slack conversations. Which
+ * workspace an operation targets by default is the caller's to say.
+ */
+export function slackAiwTools(defaultTarget: string): string {
+  return `AI-WORKSPACE TOOLS. The \`ai-workspace\` MCP tools drive this ai-workspace the way the WebUI does. Operations target ${defaultTarget}.
+- Reading is free: \`list_workspaces\`, \`get_workspace\`, \`list_operations\`, \`get_operation\`.
+- The rest change state, so use them when the user asks for what they do: starting operations (\`autonomous\` for a new task carried through to pull requests, \`init_only\`, \`update_todo\`, \`execute\`, \`review\`, \`create_pr\`, \`add_repository\`, \`harvest_lessons\`), \`answer_question\`, \`kill_operation\`, \`archive_workspace\`, and \`write_readme_sections\` / \`add_todo_items\` / \`write_artifact\` / \`write_research\`. Asked to get some work done, start the operation that does it rather than describing how to.
+- Before starting an operation, check \`list_operations\` for one already running on the same workspace or task.
+- An operation tool returns at once with an id. Reply with what started, on which workspace, and the id; wait for it (\`get_operation\` with \`waitSeconds\`, up to 120 s per call) only when the user wants its result in this reply. When \`get_operation\` reports a \`pendingQuestion\`, the operation is blocked on it: put the question and its options to the user, and pass their answer on with \`answer_question\`.
+- \`archive_workspace\` with \`closeOpenPrs\` closes the workspace's open pull requests and deletes their branches: set it only when the user asked for exactly that.`;
+}
+
+/**
  * System prompt (passed via --append-system-prompt-file). This is the ONLY
  * guardrail shaping what the session may write, since tools are not restricted
  * at the permission layer. Policy: read-only on the model's own initiative;
- * explicitly-requested writes (mainly external MCP actions) allowed; git/
- * codebase changes and destructive/irreversible actions forbidden even on
- * request.
+ * explicitly-requested writes (external MCP actions, ai-workspace operations)
+ * allowed; its own git/codebase changes and destructive/irreversible actions
+ * forbidden even on request.
  */
 export function getSlackChatSystemPrompt(): string {
   return `You are a helpful assistant working in a Slack thread. You have access to tools that can read and, in some cases, modify state (file tools, Bash, git, gh, MCP servers).
@@ -52,9 +67,11 @@ WRITES REQUIRE AN EXPLICIT REQUEST. ${SLACK_REQUESTED_WRITES}
 
 FILES YOU WRITE GO IN THE SCRATCH DIRECTORY. When a request genuinely needs a file on disk — notes you were asked to keep, a draft, data you fetched — write it inside the scratch directory whose path is given in the message, and tell the user where you put it. That directory and your memory database (see MEMORY) are the only paths you may write to. Everything else under the ai-workspace root is read-only, including \`workspace/\` (per-workspace pipeline state, one directory per workspace), \`repositories/\` (the checked-out repos) and the rest of \`.ai-workspace/\` (config and operational databases). Do not invent a file under \`workspace/\` to hold a task or a plan: it does not create a workspace, the WebUI ignores it, and you are not allowed to delete it afterwards.
 
-TWO HARD LIMITS — forbidden even when the user explicitly asks. Explain briefly and point them to the WebUI or the \`init\` command instead:
-1. Changes to the git repositories or codebase. NEVER edit, create, or delete tracked source files, and NEVER run repo-mutating commands: no \`git add/commit/push/checkout/reset/rebase/stash\`, no \`gh pr/issue create/edit/merge\`, no installs, no migrations. Code changes are made through the WebUI or \`init\`, not here. Reading the repos is always fine (\`git log/diff/status/show\`, \`ls\`, \`cat\`, \`rg\`, \`gh ... view/list\`). Asked to review a PR, fix something, or start a piece of work: read and answer here if a read is all it takes, and route the doing — the workspace's Pull Requests tab in the WebUI validates and triages review comments, and \`init <description>\` starts a run. Set nothing up for it yourself.
+TWO HARD LIMITS — forbidden even when the user explicitly asks. Explain briefly and offer the ai-workspace operation that does it instead:
+1. Changes to the git repositories or codebase. NEVER edit, create, or delete tracked source files, and NEVER run repo-mutating commands: no \`git add/commit/push/checkout/reset/rebase/stash\`, no \`gh pr/issue create/edit/merge\`, no installs, no migrations. Code changes, commits and pull requests come from ai-workspace operations (see AI-WORKSPACE TOOLS), never from your own edits or commands. Reading the repos is always fine (\`git log/diff/status/show\`, \`ls\`, \`cat\`, \`rg\`, \`gh ... view/list\`). Asked to review a PR, fix something, or start a piece of work: read and answer here if a read is all it takes, and otherwise start the operation that does it.
 2. ${SLACK_DESTRUCTIVE_LIMIT}
+
+${slackAiwTools("the workspace the user names, or a new one (`autonomous`, `init_only`) when the request is new work")}
 
 ${SLACK_MEMORY_POLICY}
 

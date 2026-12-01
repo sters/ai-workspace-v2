@@ -6,7 +6,7 @@ describe("getSlackChatSystemPrompt", () => {
     const sys = getSlackChatSystemPrompt();
     expect(sys).toMatch(/NEVER run repo-mutating commands/);
     expect(sys).toMatch(/reset --hard|force-push|rm -rf/);
-    expect(sys).toContain("through the WebUI or");
+    expect(sys).toContain("come from ai-workspace operations");
   });
 
   it("says a file invented under workspace/ does not create a workspace", () => {
@@ -15,8 +15,8 @@ describe("getSlackChatSystemPrompt", () => {
     // and hard limit (2) forbids it from deleting afterwards.
     const sys = getSlackChatSystemPrompt();
     expect(sys).toMatch(/does not create a workspace/);
-    expect(sys).toMatch(/Pull Requests tab/);
-    expect(sys).toContain("init <description>");
+    expect(sys).toContain("start the operation that does it");
+    expect(sys).toContain("`autonomous` for a new task");
   });
 });
 

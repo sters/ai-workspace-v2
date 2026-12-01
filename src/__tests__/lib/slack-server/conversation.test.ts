@@ -333,4 +333,17 @@ describe("converse", () => {
       expect(callOpts(0).appendSystemPromptFile).toBe("/ws/prompts/slack-chat.md");
     });
   });
+
+  it("connects both conversations to this server's MCP with every tool granted", async () => {
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }));
+
+    await converse("t1", "hi");
+    await converse("t2", "hi", { workspace: { path: "/ws/workspace/w" } });
+
+    for (const call of runClaudeMock.mock.calls) {
+      const opts = call[2] as { aiwMcp?: boolean; allowedTools?: string[] };
+      expect(opts.aiwMcp).toBe(true);
+      expect(opts.allowedTools).toEqual(["mcp__ai-workspace"]);
+    }
+  });
 });
