@@ -66,9 +66,11 @@ export type GroundingVerdict = "yes" | "no" | "unclear";
  *
  * Only `pr` earns a comment. `local-only` is the case this exists for — a finding
  * that reproduces from uncommitted or stale local state and is not in the branch
- * anyone else can see.
+ * anyone else can see. `beyond-pr` is a finding on this PR's lines whose fix
+ * means changing code the PR does not touch, for a gain that does not justify
+ * widening it.
  */
-export type GroundingScope = "pr" | "local-only" | "pre-existing";
+export type GroundingScope = "pr" | "local-only" | "pre-existing" | "beyond-pr";
 
 /** One finding's grounding verdict, and the comment it earned if it did. */
 export interface FindingGrounding {

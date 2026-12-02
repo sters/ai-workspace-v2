@@ -148,6 +148,12 @@ export function knownFindingsFromGroundings(
         kind: "pre-existing",
         reason: `Real, but not introduced by this branch: ${reason}`,
       });
+    } else if (grounding.scope === "beyond-pr") {
+      findings.push({
+        summary,
+        kind: "deferred",
+        reason: `Real, but fixing it means changing code this branch does not touch: ${reason}`,
+      });
     }
     // `yes` + `pr` with an empty comment is the remaining case: the grounder
     // confirmed the finding and wrote nothing to say about it, which is not a
@@ -169,11 +175,16 @@ export function summarizeGroundings(groundings: FindingGrounding[]): string {
     (g) => g.holds === "yes" && g.scope === "pre-existing",
   ).length;
 
+  const beyondPr = groundings.filter(
+    (g) => g.holds === "yes" && g.scope === "beyond-pr",
+  ).length;
+
   const parts = [
     posted > 0 ? `${posted} posted` : null,
     refuted > 0 ? `${refuted} refuted` : null,
     localOnly > 0 ? `${localOnly} local-only` : null,
     preExisting > 0 ? `${preExisting} pre-existing` : null,
+    beyondPr > 0 ? `${beyondPr} beyond the PR` : null,
     unclear > 0 ? `${unclear} unclear` : null,
   ].filter(Boolean);
 

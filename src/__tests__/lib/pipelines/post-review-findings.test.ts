@@ -87,7 +87,9 @@ describe("summarizeGroundings", () => {
       grounding({ findingId: "b", holds: "no", comment: "", reason: "misreads the code" }),
       grounding({ findingId: "c", scope: "local-only", comment: "", reason: "uncommitted" }),
       grounding({ findingId: "d", holds: "unclear", comment: "", reason: "needs product input" }),
+      grounding({ findingId: "e", scope: "beyond-pr", comment: "", reason: "needs a shared component changed" }),
     ]);
+    expect(summary).toContain("1 beyond the PR");
     expect(summary).toContain("1 posted");
     expect(summary).toContain("1 refuted");
     expect(summary).toContain("1 local-only");
@@ -147,6 +149,14 @@ describe("knownFindingsFromGroundings", () => {
     ]);
     expect(finding.kind).toBe("pre-existing");
     expect(finding.reason).toContain("only from local state");
+  });
+
+  it("defers a finding whose fix would change code the branch does not touch", () => {
+    const [finding] = knownFindingsFromGroundings([
+      entry({ holds: "yes", scope: "beyond-pr", comment: "", reason: "shared row component" }),
+    ]);
+    expect(finding.kind).toBe("deferred");
+    expect(finding.reason).toContain("shared row component");
   });
 
   it("never ledgers a finding that earned a comment, even when the post failed", () => {

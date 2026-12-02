@@ -41,6 +41,7 @@ function groundingLabel(grounding: FindingGrounding): string {
   if (grounding.holds === "unclear") return "unclear";
   if (grounding.scope === "local-only") return "local-only";
   if (grounding.scope === "pre-existing") return "pre-existing";
+  if (grounding.scope === "beyond-pr") return "beyond the PR";
   return "not posted";
 }
 

@@ -39,6 +39,10 @@ describe("normalizeScope", () => {
     expect(normalizeScope("whatever")).toBe("pre-existing");
     expect(normalizeScope(undefined)).toBe("pre-existing");
   });
+
+  it("keeps a finding whose fix lies beyond the PR", () => {
+    expect(normalizeScope("beyond-pr")).toBe("beyond-pr");
+  });
 });
 
 describe("shouldPost", () => {

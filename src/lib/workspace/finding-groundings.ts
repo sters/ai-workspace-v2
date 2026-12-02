@@ -22,7 +22,7 @@ import type {
 } from "@/types/review-findings";
 
 const VERDICTS: readonly GroundingVerdict[] = ["yes", "no", "unclear"];
-const SCOPES: readonly GroundingScope[] = ["pr", "local-only", "pre-existing"];
+const SCOPES: readonly GroundingScope[] = ["pr", "local-only", "pre-existing", "beyond-pr"];
 
 export function getGroundingsPath(wsPath: string): string {
   return path.join(wsPath, "artifacts", "finding-groundings.json");
