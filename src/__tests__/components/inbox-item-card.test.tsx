@@ -93,10 +93,18 @@ describe("InboxItemCard", () => {
 });
 
 describe("InboxItemCard labels", () => {
-  it("leads with what kind of item it is", () => {
+  it("leads with where the item comes from", () => {
     const { rerender } = render(<InboxItemCard item={item({ section: "broadcast" })} canReply onChanged={onChanged} />);
-    expect(screen.getByText("Everyone")).toBeInTheDocument();
-    rerender(<InboxItemCard item={item({ section: "personal" })} canReply onChanged={onChanged} />);
-    expect(screen.getByText("For you")).toBeInTheDocument();
+    expect(screen.getByText("Slack")).toBeInTheDocument();
+    rerender(<InboxItemCard item={item({ source: "pr", section: "pr", title: "feat" })} canReply onChanged={onChanged} />);
+    expect(screen.getByText("PR")).toBeInTheDocument();
+  });
+
+  it("shows a Slack message the way Slack does, with its links", () => {
+    const entry = { ...item().entries[0], body: "<!here> see <https://example.com/doc|the doc> for <!subteam^S1|@foo-bar>" };
+    render(<InboxItemCard item={item({ entries: [entry] })} canReply onChanged={onChanged} />);
+    expect(screen.getByText(/@here see/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "the doc" })).toHaveAttribute("href", "https://example.com/doc");
+    expect(screen.getByText(/for @foo-bar/)).toBeInTheDocument();
   });
 });

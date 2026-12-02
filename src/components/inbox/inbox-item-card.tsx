@@ -10,19 +10,34 @@ import { Textarea } from "@/components/shared/forms/textarea";
 import { apiError, postJson, type InboxListItem } from "@/hooks/use-inbox";
 import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { cn } from "@/lib/utils";
-import type { InboxEntry, InboxReason, InboxSection } from "@/types/inbox";
+import { slackTextParts } from "@/lib/inbox/slack-text";
+import type { InboxEntry, InboxReason, InboxSource } from "@/types/inbox";
 
 /** Entries shown before "Show all". */
 const COLLAPSED_ENTRIES = 3;
 
 const STATUS_LABELS = { open: "open", in_progress: "in progress", done: "done" } as const;
 
-const SECTION_LABELS: Record<InboxSection, { label: string; className: string }> = {
-  personal: { label: "For you", className: "bg-primary text-primary-foreground" },
+const SOURCE_LABELS: Record<InboxSource, { label: string; className: string }> = {
+  slack: { label: "Slack", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
   pr: { label: "PR", className: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300" },
-  thread: { label: "Your thread", className: "bg-muted text-foreground" },
-  broadcast: { label: "Everyone", className: "bg-muted text-muted-foreground" },
 };
+
+function SlackText({ text }: { text: string }) {
+  return (
+    <>
+      {slackTextParts(text).map((part, i) =>
+        "href" in part ? (
+          <a key={i} href={part.href} target="_blank" rel="noreferrer" className="underline">
+            {part.label}
+          </a>
+        ) : (
+          <span key={i}>{part.text}</span>
+        ),
+      )}
+    </>
+  );
+}
 
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleString();
@@ -41,7 +56,7 @@ export function inboxChatTopic(item: InboxListItem): string {
   ].join("\n");
 }
 
-function EntryRow({ entry }: { entry: InboxEntry }) {
+function EntryRow({ entry, slack }: { entry: InboxEntry; slack: boolean }) {
   return (
     <li className={cn("text-xs", entry.state === "done" && "text-muted-foreground")}>
       <div className="flex flex-wrap items-center gap-x-2">
@@ -54,7 +69,9 @@ function EntryRow({ entry }: { entry: InboxEntry }) {
           </a>
         )}
       </div>
-      {entry.body && <p className="mt-0.5 whitespace-pre-wrap break-words">{entry.body}</p>}
+      {entry.body && (
+        <p className="mt-0.5 whitespace-pre-wrap break-words">{slack ? <SlackText text={entry.body} /> : entry.body}</p>
+      )}
       {entry.note && <p className="mt-0.5 text-muted-foreground">Judge: {entry.note}</p>}
     </li>
   );
@@ -126,8 +143,8 @@ export function InboxItemCard({
   return (
     <Card className="space-y-2 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", SECTION_LABELS[item.section].className)}>
-          {SECTION_LABELS[item.section].label}
+        <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", SOURCE_LABELS[item.source].className)}>
+          {SOURCE_LABELS[item.source].label}
         </span>
         {item.url ? (
           isSlack ? (
@@ -165,7 +182,7 @@ export function InboxItemCard({
       )}
       <ul className="space-y-1.5">
         {entries.map((e) => (
-          <EntryRow key={e.id} entry={e} />
+          <EntryRow key={e.id} entry={e} slack={isSlack} />
         ))}
       </ul>
 

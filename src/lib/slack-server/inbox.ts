@@ -13,6 +13,7 @@
 import type { App } from "@slack/bolt";
 import { isSlackThreadOfMine, recordInboxHeartbeat, startInboxReceiver } from "@/lib/db/inbox";
 import { applySlackAction, classifySlackMessage, type SlackActionDetails, type SlackInboxAction, type SlackMessageEvent } from "@/lib/inbox/slack";
+import { formatSlackMentions, slackMentionedUsers } from "@/lib/inbox/slack-text";
 
 const HEARTBEAT_MS = 60_000;
 const GROUPS_REFRESH_MS = 60 * 60_000;
@@ -85,6 +86,16 @@ export function attachInboxReceiver(app: App, opts: InboxReceiverOptions): { sto
     return channelType === "mpim" ? "Group DM" : channel;
   }
 
+  /** The body with each person's mention as their name, which only a lookup can give. */
+  async function withNames(body: string): Promise<string> {
+    const resolved = new Map<string, string>();
+    for (const id of slackMentionedUsers(body)) {
+      const name = await userName(id);
+      if (name) resolved.set(id, name);
+    }
+    return resolved.size ? formatSlackMentions(body, (id) => resolved.get(id)) : body;
+  }
+
   async function detailsFor(action: Extract<SlackInboxAction, { kind: "add" }>): Promise<SlackActionDetails> {
     if (teamUrl === null) {
       try {
@@ -112,7 +123,9 @@ export function attachInboxReceiver(app: App, opts: InboxReceiverOptions): { sto
         isMyThread: isSlackThreadOfMine,
       });
       if (action.kind === "ignore") return;
-      applySlackAction(action, action.kind === "add" ? await detailsFor(action) : null);
+      if (action.kind !== "add") return applySlackAction(action, null);
+      const named = { ...action, entry: { ...action.entry, body: await withNames(action.entry.body) } };
+      applySlackAction(named, await detailsFor(named));
     } catch (err) {
       console.error(`[slack-inbox] could not record a message: ${errorText(err)}`);
     }
