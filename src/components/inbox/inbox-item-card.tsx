@@ -145,6 +145,7 @@ export function InboxItemCard({
   return (
     <Card className="space-y-2 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-2">
+        <span className="rounded border px-1.5 py-0.5 text-xs font-medium">{STATUS_LABELS[item.status]}</span>
         <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", SOURCE_LABELS[item.source].className)}>
           {SOURCE_LABELS[item.source].label}
         </span>
@@ -161,7 +162,6 @@ export function InboxItemCard({
         ) : (
           <span className="font-semibold">{item.title}</span>
         )}
-        <span className="text-xs text-muted-foreground">{STATUS_LABELS[item.status]}</span>
         {isSlack && item.workspace && (
           <Link href={`/workspace/${encodeURIComponent(item.workspace)}`} className="text-xs text-muted-foreground hover:underline">
             in {item.workspace}
