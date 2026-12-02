@@ -65,7 +65,7 @@ const starting = startSlackServer({
   appToken: cfg.slack.appToken,
   allowedUserIds: new Set(cfg.slack.allowedUserIds),
   apiBaseUrl: `http://localhost:${cfg.server.port}`,
-  ...(cfg.slack.inboxUserId && { inbox: { me: cfg.slack.inboxUserId, userToken: cfg.slack.userToken } }),
+  ...(cfg.slack.inboxUserId && { inbox: { me: cfg.slack.inboxUserId, userToken: cfg.slack.userToken, broadcastMentions: cfg.slack.inboxBroadcastMentions } }),
 });
 hotState.__aiwSlackRunning = starting;
 await starting;

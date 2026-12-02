@@ -7,6 +7,7 @@ import {
   MODELS_LINE,
   INBOX_USER_LINE,
   USER_TOKEN_LINE,
+  INBOX_BROADCAST_LINE,
   OPERATION_TYPE_NAMES,
   OVERRIDABLE_SETTINGS_KEYS,
 } from "./defaults";
@@ -73,6 +74,7 @@ export function generateDefaultConfigContent(): string {
     "#   chatProgressModel: <model>      # model that summarizes interim progress to one line, one of claude.models; null = disable",
     "#   memoryEnabled: true             # per-user memory the conversation can read/write via sqlite3",
     INBOX_USER_LINE,
+    INBOX_BROADCAST_LINE,
     USER_TOKEN_LINE,
     "",
   ];

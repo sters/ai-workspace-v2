@@ -44,6 +44,8 @@ export interface SlackInboxContext {
   me: string;
   /** User groups the person belongs to. */
   myGroups: Set<string>;
+  /** Whether `@here` / `@channel` / `@everyone` alone put a message in the inbox. */
+  broadcastMentions: boolean;
   isMyThread: (channel: string, threadTs: string) => boolean;
 }
 
@@ -79,7 +81,7 @@ function itemKeyOf(event: SlackMessageEvent, body: SlackMessageBody): string {
 function sectionOf(event: SlackMessageEvent, body: SlackMessageBody, ctx: SlackInboxContext): Exclude<InboxSection, "pr"> | null {
   const text = body.text ?? "";
   if (isDm(event) || text.includes(`<@${ctx.me}>`)) return "personal";
-  if (BROADCAST.test(text) || [...text.matchAll(SUBTEAM)].some((m) => ctx.myGroups.has(m[1]))) return "broadcast";
+  if ((ctx.broadcastMentions && BROADCAST.test(text)) || [...text.matchAll(SUBTEAM)].some((m) => ctx.myGroups.has(m[1]))) return "broadcast";
   if (body.thread_ts && body.thread_ts !== body.ts && ctx.isMyThread(event.channel, body.thread_ts)) return "thread";
   return null;
 }

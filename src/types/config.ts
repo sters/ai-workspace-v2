@@ -143,6 +143,8 @@ export interface AppConfig {
      * Messages received for anyone else are dropped. null = no inbox.
      */
     inboxUserId: string | null;
+    /** Whether `@here` / `@channel` / `@everyone` alone put a message in the inbox. Default false. */
+    inboxBroadcastMentions: boolean;
     /**
      * That user's OAuth token (`xoxp-...`): reads a thread for a reply draft
      * and posts the reply as them. Empty = the inbox only collects.

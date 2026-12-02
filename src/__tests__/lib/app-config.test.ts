@@ -615,6 +615,7 @@ describe("migrateConfigContent", () => {
       "  chatProgressModel: haiku",
       "  memoryEnabled: true",
       "  inboxUserId: null",
+      "  inboxBroadcastMentions: false",
       "  userToken: \"\"",
       "",
     ].join("\n");

@@ -8,6 +8,7 @@ const ME = "UME";
 const ctx = (over: Partial<Parameters<typeof classifySlackMessage>[1]> = {}) => ({
   me: ME,
   myGroups: new Set(["S1"]),
+  broadcastMentions: false,
   isMyThread: () => false,
   ...over,
 });
@@ -38,10 +39,20 @@ describe("classifySlackMessage", () => {
   });
 
   it("takes @here, @channel and a group the person is in as broadcast, but not another group", () => {
-    for (const text of ["<!here>", "<!channel> deploy", "<!subteam^S1|@team> please"]) {
-      expect(classifySlackMessage(msg({ text }), ctx())).toMatchObject({ kind: "add", section: "broadcast" });
+    for (const text of ["<!here>", "<!channel> deploy", "<!everyone>", "<!subteam^S1|@team> please"]) {
+      expect(classifySlackMessage(msg({ text }), ctx({ broadcastMentions: true }))).toMatchObject({ kind: "add", section: "broadcast" });
     }
-    expect(classifySlackMessage(msg({ text: "<!subteam^S9|@other>" }), ctx()).kind).toBe("ignore");
+    expect(classifySlackMessage(msg({ text: "<!subteam^S9|@other>" }), ctx({ broadcastMentions: true })).kind).toBe("ignore");
+  });
+
+  it("ignores @here, @channel and @everyone unless broadcast mentions are on, but still takes what else the message is", () => {
+    for (const text of ["<!here>", "<!channel> deploy", "<!everyone>"]) {
+      expect(classifySlackMessage(msg({ text }), ctx()).kind).toBe("ignore");
+    }
+    expect(classifySlackMessage(msg({ text: "<!here> <!subteam^S1|@team>" }), ctx())).toMatchObject({ section: "broadcast" });
+    expect(classifySlackMessage(msg({ text: `<!channel> <@${ME}>` }), ctx())).toMatchObject({ section: "personal" });
+    const mine = ctx({ isMyThread: () => true });
+    expect(classifySlackMessage(msg({ text: "<!here>", thread_ts: "90.0" }), mine)).toMatchObject({ section: "thread" });
   });
 
   it("takes a reply in a thread the person wrote in, but not the thread's root or other threads", () => {

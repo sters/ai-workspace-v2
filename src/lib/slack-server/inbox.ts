@@ -21,6 +21,7 @@ const GROUPS_REFRESH_MS = 60 * 60_000;
 export interface InboxReceiverOptions {
   me: string;
   userToken: string;
+  broadcastMentions: boolean;
 }
 
 interface Authorization {
@@ -120,6 +121,7 @@ export function attachInboxReceiver(app: App, opts: InboxReceiverOptions): { sto
       const action = classifySlackMessage(event as unknown as SlackMessageEvent, {
         me: opts.me,
         myGroups,
+        broadcastMentions: opts.broadcastMentions,
         isMyThread: isSlackThreadOfMine,
       });
       if (action.kind === "ignore") return;

@@ -60,6 +60,7 @@ export const CONFIG_DEFAULTS: AppConfig = {
     chatProgressModel: CLAUDE_MODELS.HAIKU_5_5,
     memoryEnabled: true,
     inboxUserId: null,
+    inboxBroadcastMentions: false,
     userToken: "",
   },
 };
@@ -97,6 +98,7 @@ export const OVERRIDABLE_SETTINGS_KEYS = new Set<keyof OperationTypeSettings>([
 export const MODELS_LINE = "#   models: [<model>, ...]         # the models any model setting may name; others are ignored with a warning";
 
 export const INBOX_USER_LINE = "#   inboxUserId: null               # Slack user ID whose mentions / DMs / threads the inbox collects; null = no inbox";
+export const INBOX_BROADCAST_LINE = "#   inboxBroadcastMentions: false   # whether @here / @channel / @everyone alone put a message in the inbox";
 export const USER_TOKEN_LINE = '#   userToken: "{ENV:AIW_SLACK_USER_TOKEN}"   # xoxp-... of that user; reads threads for reply drafts and sends replies as them';
 
 export interface ConfigKeyDef {
@@ -159,6 +161,7 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "chatProgressModel", section: "slack", defaultLine: "#   chatProgressModel: <model>      # model that summarizes interim progress to one line, one of claude.models; null = disable" },
   { key: "memoryEnabled", section: "slack", defaultLine: "#   memoryEnabled: true             # per-user memory the conversation can read/write via sqlite3" },
   { key: "inboxUserId", section: "slack", defaultLine: INBOX_USER_LINE },
+  { key: "inboxBroadcastMentions", section: "slack", defaultLine: INBOX_BROADCAST_LINE },
   { key: "userToken", section: "slack", defaultLine: USER_TOKEN_LINE },
 ];
 
