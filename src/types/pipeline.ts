@@ -35,6 +35,7 @@ export const STEP_TYPES = {
   JUDGE_PR_TRIAGE: "judge-pr-triage",
   PLAN_SCHEDULED_TASK: "plan-scheduled-task",
   RUN_SCHEDULED_TASK: "run-scheduled-task",
+  DRAFT_INBOX_REPLY: "draft-inbox-reply",
 } as const;
 
 export type StepType = (typeof STEP_TYPES)[keyof typeof STEP_TYPES];

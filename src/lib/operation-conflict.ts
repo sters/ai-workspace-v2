@@ -13,6 +13,7 @@ const NON_WORKSPACE_TYPES: ReadonlySet<OperationType> = new Set<OperationType>([
   "operation-prune",
   "plan-scheduled-task",
   "scheduled-task",
+  "draft-inbox-reply",
 ]);
 
 /**

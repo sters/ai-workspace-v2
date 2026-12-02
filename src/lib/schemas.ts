@@ -375,6 +375,18 @@ export const inboxProgressSchema = z.object({
   operationId: z.string().min(1),
 });
 
+export const inboxItemIdSchema = z.object({
+  itemId: z.coerce.number().int().positive("itemId is required"),
+});
+
+export const inboxResolveSchema = inboxItemIdSchema.extend({
+  as: z.enum(["done", "dismissed"]),
+});
+
+export const inboxReplySchema = inboxItemIdSchema.extend({
+  text: z.string().trim().min(1, "text is required"),
+});
+
 /** Archive toggle; `closeOpenPrs` is required to archive a workspace with open PRs. */
 export const archiveWorkspaceSchema = z.object({
   closeOpenPrs: z.boolean().optional(),

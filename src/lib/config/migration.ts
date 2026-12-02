@@ -194,7 +194,7 @@ const TYPE_OVERRIDE_HINT_LINES = [
   "#   #           ground-finding, review-todos, verify",
   "#   #   claude-sonnet-5-5 / high — autonomous-gate, distill-lessons,",
   "#   #           plan-scheduled-task, verify-review",
-  "#   #   claude-sonnet-5-5 / medium — run-scheduled-task",
+  "#   #   claude-sonnet-5-5 / medium — run-scheduled-task, draft-inbox-reply",
   "#   #   claude-haiku-5-5 / high  — verify-completion",
   "#   #   claude-haiku-5-5 / xhigh — verify-fixes, criteria-feasibility,",
   "#   #           validate-pr-comment, discover-constraints, discover-guidance,",

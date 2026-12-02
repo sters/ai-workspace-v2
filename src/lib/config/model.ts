@@ -70,6 +70,8 @@ export const STEP_DEFAULT_MODELS: Partial<Record<StepType, ClaudeModel>> = {
   [STEP_TYPES.DISTILL_LESSONS]: CLAUDE_MODELS.SONNET_5_5,
   [STEP_TYPES.PLAN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_5,
   [STEP_TYPES.RUN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_5,
+  // A short reply a person reads and edits before it is sent; not yet benched.
+  [STEP_TYPES.DRAFT_INBOX_REPLY]: CLAUDE_MODELS.SONNET_5_5,
 
   [STEP_TYPES.VERIFY_COMPLETION]: CLAUDE_MODELS.HAIKU_5_5,
   [STEP_TYPES.VERIFY_FIXES]: CLAUDE_MODELS.HAIKU_5_5,
@@ -106,6 +108,7 @@ export const STEP_DEFAULT_EFFORTS: Partial<Record<StepType, ClaudeEffort>> = {
   // Runs on every occurrence, so its spend repeats; it reads and dispatches
   // rather than writing code.
   [STEP_TYPES.RUN_SCHEDULED_TASK]: "medium",
+  [STEP_TYPES.DRAFT_INBOX_REPLY]: "medium",
 
   [STEP_TYPES.ANALYZE_README]: "medium",
   [STEP_TYPES.PLAN_TODO]: "medium",

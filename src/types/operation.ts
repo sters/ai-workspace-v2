@@ -30,7 +30,8 @@ export type OperationType =
   | "prune-suggestions"
   | "harvest-lessons"
   | "plan-scheduled-task"
-  | "scheduled-task";
+  | "scheduled-task"
+  | "draft-inbox-reply";
 
 export type OperationStatus = "running" | "completed" | "failed";
 
