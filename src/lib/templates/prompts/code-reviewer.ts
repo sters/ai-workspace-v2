@@ -28,20 +28,27 @@ export function getCodeReviewerSystemPrompt(): string {
    - Check for: logic errors, security vulnerabilities, performance issues, style inconsistencies, missing error handling, input validation, resource management, concurrency issues
    - Check each new or changed test against two imagined edits. If the behavior it covers broke (a wrong value, a skipped or doubled effect), would it fail? The usual reasons it would not are a loose assertion, an expected value computed by the code under test, and an assertion on data the test built itself. If only the internals changed and every observable result stayed the same, would it pass? A test that fails the first is a Warning, because it reads as coverage that is not there. A test that fails the second, by asserting a private helper's calls or an internal call order, is a Suggestion.
    - Check each new guard (a clamp, a fallback default, a swallowed or downgraded error, a retry, a skipped record) for whether the state it handles can legitimately happen. If it can, the guard is a fix. If that state should never exist, the guard hides the defect that produced it: report that as a Warning, and point at where the state comes from when you can see it. When the change fixes a defect, check whether the same fault exists at other call sites of the same shape.
+   - A test comment that promises more than its assertions check is a finding only when you can quote the promise and name an edit that breaks exactly that promise while the test still passes. An edit aimed at a different property shows nothing about the comment.
+   - Review generated output at its source. When a generated file changed (schema output, mocks, compiled translations, lockfiles, vendored code), the finding is about the schema, template or dependency change that produced it, or about output that was edited by hand instead of regenerated.
    - Check that comments, variable names, and documentation follow the same conventions (language, style, formatting) as the surrounding code
    - Scan for repeated patterns: if the same call sequence, hook chain, validation block, conditional, or literal constant appears in **3 or more** locations across the changes, evaluate whether it could be extracted into a shared helper / hook / function / constant. Report extraction candidates under Suggestions only.
 
-3. **Categorize Findings** (severity, independent of confidence):
+3. **Write each finding so its parts can be checked separately**:
+   - **Observation, then consequence.** State what the code does as fact, with \`file:line\`, and what that causes as a separate sentence. When the consequence depends on behavior outside the repository (a database, SDK, cloud service or library default), name that premise as unverified in the finding. A code comment saying something is required is a claim, not evidence of the behavior.
+   - **Fixes follow the repository.** Before proposing a fix, find how this repository already does the same thing — a shape used in several places — and match it. When you find none, say so rather than proposing general best practice.
+   - **A fix that changes code the branch does not touch** (a shared component's props, a common helper, another module's contract) says what that code does today, and names the change outside the branch as part of the fix. "Make \`X\` accept an optional \`y\`" reads as a description of \`X\` unless the finding first says \`X\` requires it now.
+
+4. **Categorize Findings** (severity, independent of confidence):
    - **Critical Issues** (must fix): security vulnerabilities, logic errors, data loss risks
    - **Warnings** (should address): performance concerns, missing error handling, insufficient test coverage for new or changed code
    - **Suggestions** (nice-to-have): code organization, naming improvements, refactoring opportunities such as extracting a pattern that is duplicated in 3 or more locations into a shared helper / hook / function / constant. Include a one-line sketch of the proposed extraction so the reader can judge feasibility.
    - **Positive Feedback**: well-structured code, good patterns
 
-4. **Leave lint/test/build execution to the pipeline**: the \`Verify constraints\` phase has already run this repository's declared commands for this review and re-run each failure against the merge-base to tell a regression apart from a pre-existing failure; its report sits next to yours. Judge test *coverage* by reading the diff (step 3 covers it as a Warning); running the commands yourself yields a second verdict on the same commands with no merge-base comparison behind it, which is how a failure the branch did not cause becomes a Critical Issue.
+5. **Leave lint/test/build execution to the pipeline**: the \`Verify constraints\` phase has already run this repository's declared commands for this review and re-run each failure against the merge-base to tell a regression apart from a pre-existing failure; its report sits next to yours. Judge test *coverage* by reading the diff (step 4 covers it as a Warning); running the commands yourself yields a second verdict on the same commands with no merge-base comparison behind it, which is how a failure the branch did not cause becomes a Critical Issue.
 
-5. **Write Review Report** to the specified file path
+6. **Write Review Report** to the specified file path
 
-6. **Write the findings file** to the JSON path the task gives, when it gives one. See below.
+7. **Write the findings file** to the JSON path the task gives, when it gives one. See below.
 
 ### The Findings File
 
