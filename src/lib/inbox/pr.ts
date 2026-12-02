@@ -7,6 +7,7 @@
  * A comment is taken from a person, or from a code-review bot's review or
  * inline comment; a bot's conversation comment is a notice (deploy previews,
  * coverage) and the gh user's own comments are aiw's, so both are left out.
+ * Every comment on a merged PR counts as settled on GitHub.
  */
 
 import type { InboxEntryInput } from "@/lib/db/inbox";
@@ -36,7 +37,7 @@ export interface PrInboxInput {
 export interface PrInboxPlan {
   /** Every triage comment with the state it starts in; recording one already there changes nothing. */
   entries: InboxEntryInput[];
-  /** Comments now dealt with on GitHub: thread resolved or hidden, or the gh user replied after them. */
+  /** Comments now dealt with on GitHub: thread resolved or hidden, the gh user replied after them, or their PR merged. */
   settledOnGitHub: string[];
   reasons: InboxReason[];
 }
@@ -48,8 +49,10 @@ function latest(events: PrEvent[], kind: PrEvent["kind"], repoName: string): str
 export function planPrInbox(input: PrInboxInput): PrInboxPlan {
   const settled = new Set(input.snapshots.flatMap((s) => s.settledComments));
   const addressed = new Set(input.legacyAddressed);
+  const merged = new Set(input.snapshots.filter((s) => s.state === "MERGED").map((s) => s.repoName));
 
   const comments = input.events.filter((e) => isTriageComment(e, input.self));
+  for (const e of comments) if (merged.has(e.repoName)) settled.add(e.url!);
   const entries = comments.map((e): InboxEntryInput => {
     const start = settled.has(e.url!)
       ? ({ state: "done", settledBy: "github" } as const)

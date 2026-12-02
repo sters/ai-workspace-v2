@@ -57,6 +57,21 @@ describe("planPrInbox", () => {
     expect(plan.settledOnGitHub).toEqual([settled.url]);
   });
 
+  it("settles every comment on a merged PR, leaving the other repositories' PRs open", () => {
+    const merged = ev("comment", ago(30));
+    const other = ev("comment", ago(30), { repoName: "gadgets", url: "https://github.com/acme/gadgets/pull/1#c1" });
+    const plan = planPrInbox({
+      ...base,
+      snapshots: [snap("widgets", { state: "MERGED" }), snap("gadgets")],
+      events: [merged, other],
+    });
+    expect(states(plan)).toEqual([
+      [merged.url, "done", "github"],
+      [other.url, "open", null],
+    ]);
+    expect(plan.settledOnGitHub).toEqual([merged.url]);
+  });
+
   it("gives failing CI a reason until it is dismissed, and again on a failure after that", () => {
     const failing = [snap("widgets", { ci: "failing" })];
     const failed = ev("ci-failing", ago(10));
