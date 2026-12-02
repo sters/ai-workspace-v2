@@ -34,6 +34,7 @@ const {
   runClaudeCommand,
   spawnClaudeTerminal,
   runClaude,
+  _setResultExitGraceMs,
 } = await import("@/lib/claude/cli");
 
 afterAll(() => {
@@ -370,6 +371,48 @@ describe("runClaude", () => {
     await tick();
     expect(events.some((e) => e.type === "complete")).toBe(true);
     expect(events.some((e) => e.type === "output" && JSON.parse(e.data).type === "control_request")).toBe(false);
+  });
+
+  describe("a CLI that outlives its result", () => {
+    beforeEach(() => _setResultExitGraceMs(20));
+    afterAll(() => _setResultExitGraceMs(30_000));
+
+    async function runUntilComplete(result: object) {
+      const p = controlledProcess();
+      p.proc.kill = vi.fn(() => p.finish());
+      mockSpawn.mockReturnValue(p.proc);
+      const claudeProcess = runClaude("test-op-linger", "test prompt");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const events: any[] = [];
+      claudeProcess.onEvent((event) => events.push(event));
+      p.emitLine(result);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      return { p, complete: events.find((e) => e.type === "complete") };
+    }
+
+    it("is stopped after the grace period and completes as its result says", async () => {
+      const { p, complete } = await runUntilComplete({ type: "result", subtype: "success", result: "Done" });
+      expect(p.proc.kill).toHaveBeenCalled();
+      expect(JSON.parse(complete.data)).toEqual({ exitCode: 0 });
+    });
+
+    it("completes as failed when its result was an error", async () => {
+      const { complete } = await runUntilComplete({ type: "result", subtype: "error_max_turns", is_error: true });
+      expect(JSON.parse(complete.data)).toEqual({ exitCode: 1 });
+    });
+  });
+
+  it("leaves a CLI that exits on its own after the result alone", async () => {
+    _setResultExitGraceMs(20);
+    const p = controlledProcess();
+    mockSpawn.mockReturnValue(p.proc);
+    runClaude("test-op-exits", "test prompt");
+    p.emitLine({ type: "result", subtype: "success", result: "Done" });
+    await tick();
+    p.finish();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(p.proc.kill).not.toHaveBeenCalled();
+    _setResultExitGraceMs(30_000);
   });
 
   it("denies a permission request for any other tool, as -p does", async () => {

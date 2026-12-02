@@ -129,6 +129,18 @@ export function detectFatalApiError(parsed: StreamEvent): string | null {
   return null;
 }
 
+/**
+ * How long the CLI may run on after its result. A background task the agent
+ * left running (a browser, a port-forward) keeps `-p` alive with no more
+ * output, so past this it is stopped and the result stands.
+ */
+let resultExitGraceMs = 30_000;
+
+/** Override the grace period (for testing). */
+export function _setResultExitGraceMs(ms: number): void {
+  resultExitGraceMs = ms;
+}
+
 function log(operationId: string, ...args: unknown[]) {
   console.log(`[claude-cli][${operationId}]`, ...args);
 }
@@ -231,6 +243,17 @@ export function runClaude(
     const closeStdin = () => {
       try { proc.stdin?.end(); } catch { /* already closed */ }
     };
+    let resultExitTimer: ReturnType<typeof setTimeout> | undefined;
+    let stoppedExitCode = undefined as number | undefined;
+    const onResult = (parsed: StreamEvent) => {
+      closeStdin();
+      const exitCode = parsed.subtype === "success" && !parsed.is_error ? 0 : 1;
+      resultExitTimer = setTimeout(() => {
+        log(operationId, `CLI still running ${resultExitGraceMs}ms after its result, stopping it`);
+        stoppedExitCode = exitCode;
+        proc.kill();
+      }, resultExitGraceMs);
+    };
     send({ type: "user", message: { role: "user", content: prompt } });
     pendingAsk = null;
 
@@ -261,7 +284,7 @@ export function runClaude(
               continue;
             }
             // The CLI reads stdin for further turns until it closes.
-            if (parsed.type === "result") closeStdin();
+            if (parsed.type === "result") onResult(parsed);
 
             // The CLI's init event reports the model but not the effort, so
             // stamp the level we passed via --effort to keep it visible in the log.
@@ -370,11 +393,12 @@ export function runClaude(
         try { proc.kill(9); } catch { /* already exited */ }
         return 1;
       });
+      clearTimeout(resultExitTimer);
       pendingAsk = null;
       emit({
         type: "complete",
         operationId,
-        data: JSON.stringify({ exitCode }),
+        data: JSON.stringify({ exitCode: stoppedExitCode ?? exitCode }),
         timestamp: new Date().toISOString(),
       });
     })();
