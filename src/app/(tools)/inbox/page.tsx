@@ -1,29 +1,73 @@
-import { useState } from "react";
-import { InboxItemCard } from "@/components/inbox/inbox-item-card";
+import { useMemo, useState } from "react";
+import { InboxItemCard, SOURCE_LABELS, STATUS_LABELS } from "@/components/inbox/inbox-item-card";
 import { Callout } from "@/components/shared/containers/callout";
 import { PageHeader } from "@/components/shared/feedback/page-header";
 import { StatusText } from "@/components/shared/feedback/status-text";
+import { Input } from "@/components/shared/forms/input";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useInbox } from "@/hooks/use-inbox";
+import { filterInboxItems } from "@/lib/inbox/filter";
+import { cn } from "@/lib/utils";
+import type { InboxEntryState, InboxSource } from "@/types/inbox";
+
+const STATUSES: InboxEntryState[] = ["open", "in_progress", "done"];
+const SOURCES: InboxSource[] = ["slack", "pr"];
+
+function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
+  const next = new Set(set);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
+}
+
+function Chip({ label, pressed, onClick }: { label: string; pressed: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        "rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        pressed ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent",
+      )}
+    >
+      {label}
+    </button>
+  );
+}
 
 export default function InboxPage() {
   useDocumentTitle("Inbox");
-  const [includeDone, setIncludeDone] = useState(false);
-  const { data, error, isLoading, mutate } = useInbox({ includeDone });
-  const items = data?.items ?? [];
+  const [statuses, setStatuses] = useState<ReadonlySet<InboxEntryState>>(new Set(["open", "in_progress"]));
+  const [sources, setSources] = useState<ReadonlySet<InboxSource>>(new Set(SOURCES));
+  const [query, setQuery] = useState("");
+  const { data, error, isLoading, mutate } = useInbox({ includeDone: statuses.has("done") });
+  const items = useMemo(() => filterInboxItems(data?.items ?? [], { statuses, sources, query }), [data, statuses, sources, query]);
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Inbox"
-        description="What needs you, from Slack and your workspaces' pull requests, newest first. Your own reply on Slack, or GitHub settling a comment, closes it; replies in your threads and messages to everyone are let go after three days."
-        action={
-          <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={includeDone} onChange={(e) => setIncludeDone(e.target.checked)} />
-            Show done
-          </label>
-        }
-      />
+      <PageHeader title="Inbox" />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex gap-1.5" role="group" aria-label="Status">
+          {STATUSES.map((s) => (
+            <Chip key={s} label={STATUS_LABELS[s]} pressed={statuses.has(s)} onClick={() => setStatuses((prev) => toggled(prev, s))} />
+          ))}
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="Category">
+          {SOURCES.map((s) => (
+            <Chip key={s} label={SOURCE_LABELS[s].label} pressed={sources.has(s)} onClick={() => setSources((prev) => toggled(prev, s))} />
+          ))}
+        </div>
+        <Input
+          type="search"
+          aria-label="Search"
+          placeholder="Search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-64 max-w-full"
+        />
+      </div>
 
       {data && !data.slack.collecting && (
         <Callout variant="info" className="text-sm">
@@ -39,7 +83,7 @@ export default function InboxPage() {
 
       {isLoading && <StatusText>Loading...</StatusText>}
       {error && <StatusText variant="error">Failed to load the inbox.</StatusText>}
-      {data && items.length === 0 && <StatusText>Nothing needs you.</StatusText>}
+      {data && items.length === 0 && <StatusText>Nothing matches.</StatusText>}
 
       <div className="space-y-2">
         {items.map((item) => (
