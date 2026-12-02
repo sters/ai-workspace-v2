@@ -12,11 +12,12 @@ export function prSuggestionsUrl(workspace: string): string {
 export function usePrSuggestions(workspace: string) {
   const { data, mutate } = useSWR<PrSuggestions>(prSuggestionsUrl(workspace), fetcher, REFRESH);
   const suggestions = Array.isArray(data?.conflicts) ? data : undefined;
-  const markHandled = async () => {
+  /** Dismiss the triage proposal: its comments and failing CI close. */
+  const dismiss = async () => {
     await fetch(prSuggestionsUrl(workspace), { method: "DELETE" });
     void mutate();
   };
-  return { suggestions, markHandled };
+  return { suggestions, dismiss };
 }
 
 /** Unarchived workspaces that have something proposed on their PRs. */

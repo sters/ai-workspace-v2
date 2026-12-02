@@ -26,15 +26,12 @@ export function listPrSnapshots(workspace: string): PrWatchSnapshot[] {
   return rows.map(toSnapshot);
 }
 
+/** The time the workspace's PR proposals were last taken or dismissed before the inbox; read only to start existing comments as done. */
 export function getPrHandledAt(workspace: string): string | null {
   const row = getDb().query("SELECT handled_at FROM pr_handled WHERE workspace = ?").get(workspace) as
     | { handled_at: string }
     | null;
   return row?.handled_at ?? null;
-}
-
-export function markPrHandled(workspace: string, at: string = new Date().toISOString()): void {
-  getDb().query("INSERT OR REPLACE INTO pr_handled (workspace, handled_at) VALUES (?, ?)").run(workspace, at);
 }
 
 function stringList(json: string): string[] {
@@ -118,23 +115,7 @@ export function listPrEvents(workspace: string): PrEvent[] {
   }));
 }
 
-export interface TriageVerdict {
-  url: string;
-  verdict: "addressed" | "open";
-  reason: string;
-}
-
-export function saveTriageVerdicts(workspace: string, verdicts: TriageVerdict[]): void {
-  const db = getDb();
-  const upsert = db.query(
-    `INSERT OR REPLACE INTO pr_triage_verdicts (workspace, comment_url, verdict, reason, judged_at)
-     VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
-  );
-  db.transaction(() => {
-    for (const v of verdicts) upsert.run(workspace, v.url, v.verdict, v.reason);
-  })();
-}
-
+/** Comments `check-pr-triage` judged addressed before the inbox; read only to start them as done. */
 export function listAddressedTriageComments(workspace: string): string[] {
   const rows = getDb()
     .query("SELECT comment_url FROM pr_triage_verdicts WHERE workspace = ? AND verdict = 'addressed'")

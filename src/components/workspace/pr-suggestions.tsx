@@ -21,7 +21,7 @@ export function WorkspaceSuggestions({
   workspaceName: string;
   onArchive: () => void;
 }) {
-  const { suggestions, markHandled } = usePrSuggestions(workspaceName);
+  const { suggestions, dismiss } = usePrSuggestions(workspaceName);
   const { isWorkspaceRunning } = useRunningOperations();
   const startAndNavigate = useStartAndNavigate(workspaceName);
   if (!suggestions) return null;
@@ -60,7 +60,7 @@ export function WorkspaceSuggestions({
               Check if needed
             </Button>
           )}
-          <Button variant="outline-muted" onClick={() => void markHandled()}>
+          <Button variant="outline-muted" onClick={() => void dismiss()}>
             Dismiss
           </Button>
         </Row>

@@ -482,6 +482,68 @@ const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 29,
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS inbox_items (
+          id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+          source               TEXT NOT NULL,
+          item_key             TEXT NOT NULL,
+          section              TEXT NOT NULL,
+          workspace            TEXT,
+          title                TEXT NOT NULL DEFAULT '',
+          url                  TEXT,
+          meta                 TEXT NOT NULL DEFAULT '{}',
+          reasons              TEXT NOT NULL DEFAULT '[]',
+          reasons_dismissed_at TEXT,
+          draft                TEXT,
+          draft_operation_id   TEXT,
+          created_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          updated_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          UNIQUE (source, item_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_inbox_items_workspace ON inbox_items(workspace);
+
+        CREATE TABLE IF NOT EXISTS inbox_entries (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          item_id      INTEGER NOT NULL REFERENCES inbox_items(id) ON DELETE CASCADE,
+          entry_key    TEXT NOT NULL,
+          author       TEXT,
+          author_name  TEXT,
+          body         TEXT NOT NULL DEFAULT '',
+          url          TEXT,
+          occurred_at  TEXT NOT NULL,
+          state        TEXT NOT NULL,
+          settled_by   TEXT,
+          note         TEXT,
+          operation_id TEXT,
+          updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          UNIQUE (item_id, entry_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_inbox_entries_state ON inbox_entries(state, occurred_at);
+
+        CREATE TABLE IF NOT EXISTS inbox_slack_threads (
+          channel   TEXT NOT NULL,
+          thread_ts TEXT NOT NULL,
+          seen_at   TEXT NOT NULL,
+          PRIMARY KEY (channel, thread_ts)
+        );
+
+        CREATE TABLE IF NOT EXISTS inbox_receivers (
+          source       TEXT PRIMARY KEY,
+          heartbeat_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS inbox_gaps (
+          source     TEXT NOT NULL,
+          started_at TEXT NOT NULL,
+          ended_at   TEXT NOT NULL,
+          PRIMARY KEY (source, started_at)
+        );
+      `);
+    },
+  },
 ];
 
 /**

@@ -5,15 +5,21 @@
  * written to GitHub or the worktree.
  */
 
-import { saveTriageVerdicts, type TriageVerdict } from "@/lib/db/pr-watch";
-import { prSuggestionInput } from "@/lib/pr-watcher";
-import { triageCandidates } from "@/lib/pr-watcher/suggestions";
+import { noteInboxEntry, settleInboxEntries } from "@/lib/db/inbox";
+import { ghLogin, syncPrInbox } from "@/lib/pr-watcher";
+import { openTriageComments } from "@/lib/pr-watcher/suggestions";
 import { buildPrTriageJudgePrompt, PR_TRIAGE_JUDGE_SCHEMA } from "@/lib/templates/prompts/pr-triage-judge";
 import { runGit } from "@/lib/workspace/git-exec";
 import { listWorkspacePullRequests } from "@/lib/workspace/pr-threads";
 import { STEP_TYPES, type GroupChild, type PipelinePhase } from "@/types/pipeline";
 
 const MAX_COMMITS = 30;
+
+export interface TriageVerdict {
+  url: string;
+  verdict: "addressed" | "open";
+  reason: string;
+}
 
 /** One verdict per target, in target order; anything missing or unreadable stays open. */
 export function parseTriageVerdicts(raw: string, targetUrls: string[]): TriageVerdict[] {
@@ -47,9 +53,9 @@ export function buildCheckPrTriagePipeline(input: { workspace: string }): Pipeli
       timeoutMs: 10 * 60 * 1000,
       maxRetries: 0,
       fn: async (ctx) => {
-        const suggestionInput = await prSuggestionInput(workspace);
-        const candidates = triageCandidates(suggestionInput);
-        if (candidates.length === 0) {
+        const { item } = await syncPrInbox(workspace);
+        const candidates = item ? openTriageComments(item.entries) : [];
+        if (!item || candidates.length === 0) {
           ctx.emitResult("No comments are proposed for triage.");
           return true;
         }
@@ -61,7 +67,7 @@ export function buildCheckPrTriagePipeline(input: { workspace: string }): Pipeli
         const jobs = await Promise.all(
           pullRequests.map(async (pr) => {
             const onPr = new Set(pr.threads.flatMap((t) => t.comments.map((c) => c.url)));
-            const targetUrls = candidates.filter((e) => e.prUrl === pr.url && onPr.has(e.url!)).map((e) => e.url!);
+            const targetUrls = candidates.filter((e) => onPr.has(e.url!)).map((e) => e.url!);
             if (targetUrls.length === 0) return null;
             const log = await runGit(
               ["log", `-${MAX_COMMITS}`, "--format=%cI %h %s", `origin/${pr.baseRefName}..HEAD`],
@@ -76,13 +82,14 @@ export function buildCheckPrTriagePipeline(input: { workspace: string }): Pipeli
           return true;
         }
 
+        const self = await ghLogin();
         const answers = new Map<string, string>();
         const children: GroupChild[] = targets.map(({ pr, targetUrls, commits }) => ({
           label: `judge-${pr.repoName}`,
           prompt: buildPrTriageJudgePrompt({
             prUrl: pr.url,
             prTitle: pr.title,
-            self: suggestionInput.self,
+            self,
             threads: pr.threads,
             targetUrls,
             commits,
@@ -96,7 +103,10 @@ export function buildCheckPrTriagePipeline(input: { workspace: string }): Pipeli
         await ctx.runChildGroup(children);
 
         const verdicts = targets.flatMap(({ pr, targetUrls }) => parseTriageVerdicts(answers.get(pr.url) ?? "", targetUrls));
-        saveTriageVerdicts(workspace, verdicts);
+        for (const v of verdicts) {
+          if (v.verdict === "addressed") settleInboxEntries(item.id, { settledBy: "judge", keys: [v.url], note: v.reason });
+          else noteInboxEntry(item.id, v.url, v.reason);
+        }
 
         const addressed = verdicts.filter((v) => v.verdict === "addressed");
         const open = verdicts.filter((v) => v.verdict === "open");

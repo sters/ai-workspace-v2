@@ -311,6 +311,32 @@ describe("PullRequestsView", () => {
     expect(body.instruction).toContain("This early return skips the unlock.");
   });
 
+  it("records the triaged comments as in progress once the run has started", async () => {
+    mockStartAndNavigate.mockResolvedValue("op-9");
+    setData();
+    render(<PullRequestsView workspaceName="feat" />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /src\/cache\.ts:88/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Triage" }));
+
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledWith("/api/inbox/progress", expect.anything()));
+    const [, init] = mockFetch.mock.calls.find(([url]) => url === "/api/inbox/progress")!;
+    expect(JSON.parse(init.body)).toMatchObject({
+      workspace: "feat",
+      commentUrls: expect.arrayContaining(["https://github.com/acme/widgets/pull/42#discussion_r1"]),
+      operationId: "op-9",
+    });
+  });
+
+  it("records nothing when the triage was refused", async () => {
+    mockStartAndNavigate.mockResolvedValue(null);
+    setData();
+    render(<PullRequestsView workspaceName="feat" />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /src\/cache\.ts:88/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Triage" }));
+    await waitFor(() => expect(mockStartAndNavigate).toHaveBeenCalled());
+    expect(mockFetch).not.toHaveBeenCalledWith("/api/inbox/progress", expect.anything());
+  });
+
   it("folds a recorded verdict into the triage instruction — the validate → triage route", () => {
     setData({ validations: { PRRT_open: validation } });
     render(<PullRequestsView workspaceName="feat" />);
@@ -910,7 +936,7 @@ describe("PullRequestsView", () => {
       mockSearch = new URLSearchParams();
     });
 
-    it("selects the proposed comment on arrival from Select for triage and marks it handled, starting nothing", async () => {
+    it("selects the proposed comment on arrival from Select for triage, leaving the proposal and starting nothing", async () => {
       mockSearch = new URLSearchParams("triage=select");
       setData();
       renderWith({
@@ -920,7 +946,7 @@ describe("PullRequestsView", () => {
       });
 
       await waitFor(() => expect(screen.getByRole("checkbox", { name: /src\/cache\.ts:88/ })).toBeChecked());
-      expect(mockFetch).toHaveBeenCalledWith(suggestionsUrl, { method: "DELETE" });
+      expect(mockFetch).not.toHaveBeenCalledWith(suggestionsUrl, { method: "DELETE" });
       expect(mockReplace).toHaveBeenCalledWith("/workspace/feat/pull-requests", { scroll: false });
       expect(mockStartAndNavigate).not.toHaveBeenCalled();
     });

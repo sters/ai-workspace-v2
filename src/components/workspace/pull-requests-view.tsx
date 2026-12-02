@@ -20,6 +20,7 @@ import {
   type TriageCiFailure,
   type TriageThread,
 } from "@/lib/templates/prompts/triage-pr-comments";
+import { postJson } from "@/lib/api";
 import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { buildPrChatTopic } from "@/lib/pr-chat-topic";
 import { loadPrNotes, savePrNotes } from "@/lib/pr-notes";
@@ -236,7 +237,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   }, [selectedIds, selectedCheckKeys, threadsById, failuresByKey]);
   const triageBusy = scopedRepo ? isRepoBusy(workspaceName, scopedRepo) : isRunning;
 
-  const { suggestions, markHandled } = usePrSuggestions(workspaceName);
+  const { suggestions } = usePrSuggestions(workspaceName);
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
@@ -255,15 +256,14 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   }, [suggestions, threadsById, failuresByKey]);
 
   // Arriving from the header's "Select for triage": once the PRs and the
-  // proposal are read, fill the selection, mark the proposal handled, and drop
-  // the query so a reload does not select again.
+  // proposal are read, fill the selection and drop the query so a reload does
+  // not select again. The proposal stays until a triage starts on it.
   const wantsTriage = searchParams.get(SELECT_TRIAGE_PARAM) === "select";
   const prsLoaded = !isLoading && repos.every((r) => !r.isLoading);
   useEffect(() => {
     if (!wantsTriage || !prsLoaded || !suggestions) return;
     setSelectedIds((prev) => new Set([...prev, ...triagePick.threadIds]));
     setSelectedCheckKeys((prev) => new Set([...prev, ...triagePick.checkKeys]));
-    if (suggestions.triage) void markHandled();
     router.replace(pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per arrival
   }, [wantsTriage, prsLoaded, suggestions]);
@@ -332,6 +332,12 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
     // Only a started run has consumed them: a refused one (the concurrency limit)
     // keeps what was written for the next try.
     if (started) {
+      void postJson("/api/inbox/progress", {
+        workspace: workspaceName,
+        commentUrls: [...selectedIds].flatMap((id) => threadsById.get(id)?.thread.comments.map((c) => c.url) ?? []),
+        ciRepos: [...new Set(checkTargets.map((t) => t.pr.repoName))],
+        operationId: started,
+      });
       updateNotes((prev) => {
         const next = { ...prev };
         for (const key of sentKeys) delete next[key];

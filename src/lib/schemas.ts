@@ -367,6 +367,14 @@ export const planScheduledTaskSchema = z.object({
   request: z.string().trim().min(1, "request is required"),
 });
 
+/** A triage started on these PR comments and failing CI; they are in progress until GitHub settles them. */
+export const inboxProgressSchema = z.object({
+  workspace: z.string().min(1),
+  commentUrls: z.array(z.string()),
+  ciRepos: z.array(z.string()),
+  operationId: z.string().min(1),
+});
+
 /** Archive toggle; `closeOpenPrs` is required to archive a workspace with open PRs. */
 export const archiveWorkspaceSchema = z.object({
   closeOpenPrs: z.boolean().optional(),

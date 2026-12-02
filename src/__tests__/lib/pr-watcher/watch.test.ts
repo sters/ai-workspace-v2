@@ -6,7 +6,7 @@ import { getDb, _resetDb, _setDbPath } from "@/lib/db";
 import { getPrSnapshot, listPrEvents, savePrObservation } from "@/lib/db/pr-watch";
 import type { WorkspacePullRequest, RepoPullRequestRead } from "@/types/pull-request";
 
-import { observeRepoPr, prSuggestionInput } from "@/lib/pr-watcher";
+import { observeRepoPr, syncPrInbox } from "@/lib/pr-watcher";
 const repo = { repoPath: "github.com/acme/widgets", repoName: "widgets", worktreePath: "/ws/widgets" };
 const watchWorkspacePrs = (ws: string, read: Parameters<typeof observeRepoPr>[2]) => observeRepoPr(ws, repo, read);
 
@@ -57,7 +57,7 @@ describe("observeRepoPr", () => {
   });
 });
 
-describe("prSuggestionInput", () => {
+describe("syncPrInbox", () => {
   let root: string;
   beforeEach(() => {
     root = fs.mkdtempSync(path.join("/tmp", "aiw-pr-suggest-"));
@@ -81,6 +81,27 @@ describe("prSuggestionInput", () => {
     const snapshot = { workspace: "ws", prUrl: pr().url, headSha: "aaa", ci: "passing", mergeable: "MERGEABLE", seenComments: [], settledComments: [] } as const;
     savePrObservation({ ...snapshot, repoName: "widgets", state: "MERGED" }, []);
     savePrObservation({ ...snapshot, repoName: "gadgets", state: "OPEN" }, []);
-    expect((await prSuggestionInput("ws")).snapshots.map((s) => s.repoName)).toEqual(["widgets"]);
+    expect((await syncPrInbox("ws")).snapshots.map((s) => s.repoName)).toEqual(["widgets"]);
+  });
+
+  it("creates no item for a workspace with nothing to show", async () => {
+    savePrObservation({ workspace: "ws", repoName: "widgets", prUrl: pr().url, state: "OPEN", headSha: "aaa", ci: "passing", mergeable: "MERGEABLE", seenComments: [], settledComments: [] }, []);
+    expect((await syncPrInbox("ws")).item).toBeNull();
+  });
+
+  it("keeps a reviewer's comment open until GitHub settles it, and failing CI as a reason while it fails", async () => {
+    const url = "https://github.com/acme/widgets/pull/7#discussion_r1";
+    const snapshot = { workspace: "ws", repoName: "widgets", prUrl: pr().url, state: "OPEN", headSha: "aaa", mergeable: "MERGEABLE", seenComments: [url] } as const;
+    savePrObservation({ ...snapshot, ci: "failing", settledComments: [] }, [
+      { workspace: "ws", repoName: "widgets", prUrl: pr().url, kind: "comment", author: "reviewer", body: "fix", url, occurredAt: "2026-11-01T00:00:00Z" },
+    ]);
+    const first = (await syncPrInbox("ws")).item!;
+    expect(first.entries.map((e) => [e.url, e.state])).toEqual([[url, "open"]]);
+    expect(first.reasons.map((r) => r.kind)).toEqual(["ci-failing"]);
+
+    savePrObservation({ ...snapshot, ci: "passing", settledComments: [url] }, []);
+    const settled = (await syncPrInbox("ws")).item!;
+    expect(settled.entries[0]).toMatchObject({ state: "done", settledBy: "github" });
+    expect(settled).toMatchObject({ reasons: [], status: "done" });
   });
 });

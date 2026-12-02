@@ -10,6 +10,16 @@ import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
 import { getArchivedNameSet } from "@/lib/db/archives";
 import {
+  addInboxEntry,
+  findInboxItemId,
+  getInboxItem,
+  reopenFailedInboxEntries,
+  setInboxItemReasons,
+  settleInboxEntries,
+  upsertInboxItem,
+} from "@/lib/db/inbox";
+import { getOperation } from "@/lib/db/operations";
+import {
   getPrHandledAt,
   getPrSnapshot,
   listAddressedTriageComments,
@@ -17,17 +27,20 @@ import {
   listPrSnapshots,
   savePrObservation,
 } from "@/lib/db/pr-watch";
+import { planPrInbox } from "@/lib/inbox/pr";
 import { findRunningOpsByWorkspace } from "@/lib/pipeline/store";
 import { pathExists } from "@/lib/fs";
 import { listWorkspaceRepos } from "@/lib/workspace/git";
 import { runGit } from "@/lib/workspace/git-exec";
 import { execArgs } from "@/lib/workspace/helpers";
 import { readRepoPullRequest } from "@/lib/workspace/pr-threads";
+import type { InboxItem } from "@/types/inbox";
+import type { PrWatchSnapshot } from "@/types/pr-watch";
 import type { WorkspacePullRequest } from "@/types/pull-request";
 import type { WorkspaceRepo } from "@/types/workspace";
 import { observePr } from "./observe";
 import type { Notification, WatchTarget } from "./scheduler";
-import { computePrSuggestions, NO_SUGGESTIONS, type PrSuggestionInput, type PrSuggestions } from "./suggestions";
+import { computePrSuggestions, NO_SUGGESTIONS, type PrSuggestions } from "./suggestions";
 
 const TERMINAL_STATES = new Set(["MERGED", "CLOSED"]);
 
@@ -69,6 +82,7 @@ export async function observeRepoPr(
 
   const { events, snapshot } = observePr(prev, result.pr, workspace, new Date().toISOString(), await ghLogin());
   savePrObservation(snapshot, events);
+  await syncPrInbox(workspace);
   return { pr: TERMINAL_STATES.has(result.pr.state) ? null : result.pr, events: events.length };
 }
 
@@ -120,17 +134,51 @@ export function ghLogin(): Promise<string | null> {
 /** Proposals for a workspace; none while an operation runs on it, since the PRs are about to change. */
 export async function getWorkspacePrSuggestions(workspace: string): Promise<PrSuggestions> {
   if (findRunningOpsByWorkspace(workspace).length > 0) return NO_SUGGESTIONS;
-  return computePrSuggestions({ ...(await prSuggestionInput(workspace)), now: Date.now() });
+  reopenEntriesOfFailedOperations();
+  const { item, snapshots } = await syncPrInbox(workspace);
+  return computePrSuggestions({ snapshots, entries: item?.entries ?? [], reasons: item?.reasons ?? [], now: Date.now() });
 }
 
-/** Only the current worktrees' PRs: a removed worktree's last snapshot is never read again. */
-export async function prSuggestionInput(workspace: string): Promise<Omit<PrSuggestionInput, "now">> {
+/** Comments a triage took on go back to the proposal when that triage failed. */
+export function reopenEntriesOfFailedOperations(): void {
+  reopenFailedInboxEntries((id) => getOperation(id)?.status === "failed");
+}
+
+/**
+ * Bring the workspace's inbox item up to what the watcher recorded. Only the
+ * current worktrees' PRs count: a removed worktree's last snapshot is never
+ * read again. No item is created for a workspace with nothing to show, and an
+ * archived workspace's item is left closed.
+ */
+export async function syncPrInbox(workspace: string): Promise<{ item: InboxItem | null; snapshots: PrWatchSnapshot[] }> {
   const current = new Set((await listWorkspaceRepos(workspace)).map((r) => r.repoName));
-  return {
-    snapshots: listPrSnapshots(workspace).filter((s) => current.has(s.repoName)),
+  const snapshots = listPrSnapshots(workspace).filter((s) => current.has(s.repoName));
+  if (getArchivedNameSet().has(workspace)) return { item: null, snapshots };
+
+  const existingId = findInboxItemId("pr", workspace);
+  const plan = planPrInbox({
+    snapshots,
     events: listPrEvents(workspace),
-    handledAt: getPrHandledAt(workspace),
     self: await ghLogin(),
-    judgedAddressed: listAddressedTriageComments(workspace),
-  };
+    legacyHandledAt: getPrHandledAt(workspace),
+    legacyAddressed: listAddressedTriageComments(workspace),
+    reasonsDismissedAt: existingId ? getInboxItem(existingId)!.reasonsDismissedAt : null,
+  });
+  if (existingId === null && plan.entries.length === 0 && plan.reasons.length === 0) return { item: null, snapshots };
+
+  const id =
+    existingId ??
+    upsertInboxItem({
+      source: "pr",
+      key: workspace,
+      section: "pr",
+      workspace,
+      title: workspace,
+      url: `/workspace/${encodeURIComponent(workspace)}/pull-requests`,
+      meta: {},
+    });
+  for (const entry of plan.entries) addInboxEntry(id, entry);
+  settleInboxEntries(id, { settledBy: "github", keys: plan.settledOnGitHub });
+  setInboxItemReasons(id, plan.reasons);
+  return { item: getInboxItem(id), snapshots };
 }

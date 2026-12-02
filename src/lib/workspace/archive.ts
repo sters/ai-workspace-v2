@@ -14,6 +14,7 @@
 import path from "node:path";
 
 import { archiveWorkspace } from "@/lib/db/archives";
+import { closeWorkspaceInbox } from "@/lib/db/inbox";
 import { getPrSnapshot, savePrObservation } from "@/lib/db/pr-watch";
 import { startOperationPipeline } from "@/lib/pipeline";
 import { buildHarvestLessonsPipeline } from "@/lib/pipelines/harvest-lessons";
@@ -105,6 +106,7 @@ export async function archiveWorkspaceWithPrs(
   }
 
   archiveWorkspace(workspace);
+  closeWorkspaceInbox(workspace);
 
   let harvest: ArchiveResult["harvest"];
   try {
