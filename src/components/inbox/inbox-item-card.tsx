@@ -92,15 +92,17 @@ export function InboxItemCard({
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [reply, setReply] = useState(item.draft ?? "");
-  const [replying, setReplying] = useState(false);
+  const [replying, setReplying] = useState(Boolean(item.draft));
+  const [shownDraft, setShownDraft] = useState(item.draft);
 
-  // A draft that arrives while the card is open fills the reply box, unless it was already edited.
+  // A new draft opens the reply box with it once; closing the box keeps it closed until the next draft.
   useEffect(() => {
-    if (item.draft && !replying) {
+    if (item.draft && item.draft !== shownDraft) {
+      setShownDraft(item.draft);
       setReply(item.draft);
       setReplying(true);
     }
-  }, [item.draft, replying]);
+  }, [item.draft, shownDraft]);
 
   async function run(label: string, url: string, body: object, after?: (data: unknown) => void): Promise<void> {
     setBusy(label);

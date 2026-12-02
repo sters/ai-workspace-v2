@@ -52,6 +52,22 @@ describe("InboxItemCard", () => {
     expect(bodyOf("/api/inbox/reply")).toEqual({ itemId: 7, text: "Looking now, back in 10." });
   });
 
+  it("stays closed after Close until a new draft arrives", () => {
+    const { rerender } = render(<InboxItemCard item={item({ draft: "Looking now." })} canReply onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("textbox", { name: "Reply" })).toBeNull();
+
+    rerender(<InboxItemCard item={item({ draft: "Looking now." })} canReply onChanged={onChanged} />);
+    expect(screen.queryByRole("textbox", { name: "Reply" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+    expect(screen.getByRole("textbox", { name: "Reply" })).toHaveValue("Looking now.");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    rerender(<InboxItemCard item={item({ draft: "Second take." })} canReply onChanged={onChanged} />);
+    expect(screen.getByRole("textbox", { name: "Reply" })).toHaveValue("Second take.");
+  });
+
   it("cannot send without a user token", () => {
     render(<InboxItemCard item={item({ draft: "Looking now." })} canReply={false} onChanged={onChanged} />);
     expect(screen.getByRole("button", { name: "Send as you" })).toBeDisabled();
