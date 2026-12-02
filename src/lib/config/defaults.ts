@@ -92,7 +92,7 @@ export const OVERRIDABLE_SETTINGS_KEYS = new Set<keyof OperationTypeSettings>([
   "steps",
 ]);
 
-export const MODELS_LINE = "#   models: [opus, claude-sonnet-5-5, claude-haiku-5-5]   # the models any model setting may name; others are ignored with a warning";
+export const MODELS_LINE = "#   models: [<model>, ...]         # the models any model setting may name; others are ignored with a warning";
 
 export interface ConfigKeyDef {
   key: string;
@@ -147,11 +147,11 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "botToken", section: "slack", defaultLine: "#   botToken: \"{ENV:AIW_SLACK_BOT_TOKEN}\"   # xoxb-... ; supports {ENV:VAR} substitution" },
   { key: "appToken", section: "slack", defaultLine: "#   appToken: \"{ENV:AIW_SLACK_APP_TOKEN}\"   # xapp-... ; Socket Mode app-level token" },
   { key: "allowedUserIds", section: "slack", defaultLine: "#   allowedUserIds: []              # Slack user IDs allowed to invoke commands; empty = none" },
-  { key: "chatModel", section: "slack", defaultLine: "#   chatModel: claude-sonnet-5-5    # model for read-only conversation (non-init mentions); null = CLI default" },
+  { key: "chatModel", section: "slack", defaultLine: "#   chatModel: <model>              # model for read-only conversation (non-init mentions), one of claude.models; null = CLI default" },
   { key: "chatEffort", section: "slack", defaultLine: "#   chatEffort: medium              # conversation effort level (low / medium / high / max, null = CLI default)" },
   { key: "chatHeartbeatMs", section: "slack", defaultLine: "#   chatHeartbeatMs: 60000          # post interim progress to the thread every N ms while a turn runs" },
   { key: "chatMaxTurnMs", section: "slack", defaultLine: "#   chatMaxTurnMs: 1080000          # hard cap per turn (ms) before giving up (18 min)" },
-  { key: "chatProgressModel", section: "slack", defaultLine: "#   chatProgressModel: claude-haiku-5-5   # model that summarizes interim progress to one line; null = disable" },
+  { key: "chatProgressModel", section: "slack", defaultLine: "#   chatProgressModel: <model>      # model that summarizes interim progress to one line, one of claude.models; null = disable" },
   { key: "memoryEnabled", section: "slack", defaultLine: "#   memoryEnabled: true             # per-user memory the conversation can read/write via sqlite3" },
 ];
 

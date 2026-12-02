@@ -64,11 +64,11 @@ export function generateDefaultConfigContent(): string {
     "#   botToken: \"{ENV:AIW_SLACK_BOT_TOKEN}\"   # xoxb-... ; supports {ENV:VAR} substitution",
     "#   appToken: \"{ENV:AIW_SLACK_APP_TOKEN}\"   # xapp-... ; Socket Mode app-level token",
     "#   allowedUserIds: []              # Slack user IDs allowed to invoke commands; empty = none",
-    "#   chatModel: claude-sonnet-5-5    # model for read-only conversation (non-init mentions); null = CLI default",
+    "#   chatModel: <model>              # model for read-only conversation (non-init mentions), one of claude.models; null = CLI default",
     "#   chatEffort: medium              # conversation effort level (low / medium / high / max, null = CLI default)",
     "#   chatHeartbeatMs: 60000          # post interim progress to the thread every N ms while a turn runs",
     "#   chatMaxTurnMs: 1080000          # hard cap per turn (ms) before giving up (18 min)",
-    "#   chatProgressModel: claude-haiku-5-5   # model that summarizes interim progress to one line; null = disable",
+    "#   chatProgressModel: <model>      # model that summarizes interim progress to one line, one of claude.models; null = disable",
     "#   memoryEnabled: true             # per-user memory the conversation can read/write via sqlite3",
     "",
   ];
@@ -204,11 +204,11 @@ const TYPE_OVERRIDE_HINT_LINES = [
   "#   #   functionTimeoutMinutes: 3",
   "#   #   defaultInteractionLevel: mid",
   "#   #   batchSize: 15",
-  "#   #   model: claude-sonnet-5-5",
+  "#   #   model: <model>",
   "#   #   effort: high",
   "#   #   steps:",
   "#   #     <step-type>:",
-  "#   #       model: claude-haiku-5-5",
+  "#   #       model: <model>",
   "#   #       effort: low",
 ];
 
