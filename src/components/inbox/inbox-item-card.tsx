@@ -10,12 +10,19 @@ import { Textarea } from "@/components/shared/forms/textarea";
 import { apiError, postJson, type InboxListItem } from "@/hooks/use-inbox";
 import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { cn } from "@/lib/utils";
-import type { InboxEntry, InboxReason } from "@/types/inbox";
+import type { InboxEntry, InboxReason, InboxSection } from "@/types/inbox";
 
 /** Entries shown before "Show all". */
 const COLLAPSED_ENTRIES = 3;
 
 const STATUS_LABELS = { open: "open", in_progress: "in progress", done: "done" } as const;
+
+const SECTION_LABELS: Record<InboxSection, { label: string; className: string }> = {
+  personal: { label: "For you", className: "bg-primary text-primary-foreground" },
+  pr: { label: "PR", className: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300" },
+  thread: { label: "Your thread", className: "bg-muted text-foreground" },
+  broadcast: { label: "Everyone", className: "bg-muted text-muted-foreground" },
+};
 
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleString();
@@ -119,6 +126,9 @@ export function InboxItemCard({
   return (
     <Card className="space-y-2 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-2">
+        <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", SECTION_LABELS[item.section].className)}>
+          {SECTION_LABELS[item.section].label}
+        </span>
         {item.url ? (
           isSlack ? (
             <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold hover:underline">

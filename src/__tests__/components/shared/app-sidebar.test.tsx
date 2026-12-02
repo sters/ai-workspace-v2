@@ -123,7 +123,8 @@ describe("AppSidebar", () => {
     localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, "true");
     render(<AppSidebar />);
 
-    // Expand button, Workspace, then New Workspace
+    // Expand button, Inbox, Workspace, then New Workspace
+    await user.tab();
     await user.tab();
     await user.tab();
     await user.tab();
@@ -142,12 +143,13 @@ describe("AppSidebar", () => {
     await user.tab();
     await user.tab();
     await user.tab();
+    await user.tab();
     expect(screen.getByText("Suggestions")).toBeInTheDocument();
 
     // Past the flyout's own link, into the next section
     await user.tab();
     await user.tab();
-    expect(screen.getByRole("link", { name: "Inbox" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Operations" })).toHaveFocus();
     expect(screen.queryByText("Suggestions")).not.toBeInTheDocument();
   });
 

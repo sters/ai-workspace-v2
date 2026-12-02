@@ -91,3 +91,12 @@ describe("InboxItemCard", () => {
     expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
   });
 });
+
+describe("InboxItemCard labels", () => {
+  it("leads with what kind of item it is", () => {
+    const { rerender } = render(<InboxItemCard item={item({ section: "broadcast" })} canReply onChanged={onChanged} />);
+    expect(screen.getByText("Everyone")).toBeInTheDocument();
+    rerender(<InboxItemCard item={item({ section: "personal" })} canReply onChanged={onChanged} />);
+    expect(screen.getByText("For you")).toBeInTheDocument();
+  });
+});

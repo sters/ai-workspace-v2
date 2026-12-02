@@ -13,7 +13,7 @@ export interface InboxResponse {
   slack: { collecting: boolean; canReply: boolean };
 }
 
-const REFRESH_MS = 30_000;
+const REFRESH_MS = 10_000;
 
 export function inboxUrl(opts: { workspace?: string; includeDone?: boolean }): string {
   const params = new URLSearchParams();

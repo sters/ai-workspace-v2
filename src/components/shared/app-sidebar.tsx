@@ -40,6 +40,7 @@ interface NavSection {
 }
 
 const NAV_SECTIONS: NavSection[] = [
+  { label: "Inbox", href: "/inbox", icon: Inbox },
   { label: "Workspace", href: "/", icon: LayoutDashboard, exact: true, match: ["/workspace"] },
   {
     label: "New Workspace",
@@ -50,7 +51,6 @@ const NAV_SECTIONS: NavSection[] = [
       { label: "Suggestions", href: "/suggestions" },
     ],
   },
-  { label: "Inbox", href: "/inbox", icon: Inbox },
   { label: "Operations", href: "/operations", icon: Activity },
   { label: "Scheduled Jobs", href: "/scheduled-jobs", icon: CalendarClock },
   { label: "Repo Lessons", href: "/repo-lessons", icon: Lightbulb },
