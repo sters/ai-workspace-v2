@@ -1,0 +1,93 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { stubGlobal } from "@/__tests__/helpers/mocks";
+import { peekChatHandoff } from "@/lib/chat-handoff";
+import type { InboxListItem } from "@/hooks/use-inbox";
+
+const mockPush = vi.fn();
+vi.mock("@/lib/router/navigation", () => ({
+  useRouter: () => ({ push: mockPush, replace: vi.fn() }),
+  usePathname: () => "/inbox",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const { InboxItemCard } = await import("@/components/inbox/inbox-item-card");
+
+const mockFetch = vi.fn();
+const onChanged = vi.fn();
+
+function item(over: Partial<InboxListItem> = {}): InboxListItem {
+  return {
+    id: 7, source: "slack", key: "C1:100.0", section: "personal", workspace: null, title: "#general",
+    url: "https://acme.slack.com/archives/C1/p1000", meta: { channel: "C1", channelType: "channel" },
+    reasons: [], reasonsDismissedAt: null, draft: null, draftOperationId: null, updatedAt: "", status: "open",
+    drafting: false, draftFailed: false,
+    entries: [{ id: 1, key: "100.0", author: "U2", authorName: "alice", body: "can you review the cache change?", url: null, occurredAt: "2026-12-01T00:00:00.000Z", state: "open", settledBy: null, note: null, operationId: null }],
+    ...over,
+  };
+}
+
+function bodyOf(url: string) {
+  const call = mockFetch.mock.calls.find(([u]) => u === url);
+  return call ? JSON.parse(call[1].body) : undefined;
+}
+
+beforeEach(() => {
+  mockPush.mockReset();
+  onChanged.mockReset();
+  mockFetch.mockReset();
+  mockFetch.mockResolvedValue({ ok: true, json: async () => ({ workspace: "made-ws" }) });
+  stubGlobal("fetch", mockFetch);
+  sessionStorage.clear();
+});
+
+describe("InboxItemCard", () => {
+  it("sends the edited draft as the person", async () => {
+    render(<InboxItemCard item={item({ draft: "Looking now." })} canReply onChanged={onChanged} />);
+    const box = screen.getByRole("textbox", { name: "Reply" });
+    expect(box).toHaveValue("Looking now.");
+    fireEvent.change(box, { target: { value: "Looking now, back in 10." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send as you" }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(bodyOf("/api/inbox/reply")).toEqual({ itemId: 7, text: "Looking now, back in 10." });
+  });
+
+  it("cannot send without a user token", () => {
+    render(<InboxItemCard item={item({ draft: "Looking now." })} canReply={false} onChanged={onChanged} />);
+    expect(screen.getByRole("button", { name: "Send as you" })).toBeDisabled();
+  });
+
+  it("marks the item done or dismissed", async () => {
+    render(<InboxItemCard item={item()} canReply onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(bodyOf("/api/inbox/resolve")).toEqual({ itemId: 7, as: "dismissed" }));
+  });
+
+  it("creates a workspace before opening a chat on the conversation", async () => {
+    render(<InboxItemCard item={item()} canReply onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/workspace/made-ws/chat/interactive"));
+    expect(bodyOf("/api/inbox/workspace")).toEqual({ itemId: 7 });
+    expect(peekChatHandoff("made-ws")?.discussion).toContain("alice: can you review the cache change?");
+  });
+
+  it("opens the chat in the linked workspace without creating another", async () => {
+    render(<InboxItemCard item={item({ workspace: "feat" })} canReply onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/workspace/feat/chat/interactive"));
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("offers only done and dismiss on a PR item, with its reasons", () => {
+    render(
+      <InboxItemCard
+        item={item({ source: "pr", section: "pr", title: "feat", url: "/workspace/feat/pull-requests", reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })}
+        canReply
+        onChanged={onChanged}
+      />,
+    );
+    expect(screen.getByText("CI failing on widgets")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Draft a reply" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  });
+});

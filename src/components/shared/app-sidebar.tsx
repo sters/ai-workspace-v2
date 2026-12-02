@@ -10,6 +10,7 @@ import {
   CircleDollarSign,
   Eraser,
   FolderPlus,
+  Inbox,
   LayoutDashboard,
   Lightbulb,
   RefreshCw,
@@ -23,6 +24,7 @@ import {
 import useSWR from "swr";
 import { cn } from "@/lib/utils";
 import { fetcher } from "@/lib/api";
+import { useInboxOpenCount } from "@/hooks/use-inbox";
 import type { ClientConfig } from "@/lib/api/client-config";
 import { PushToggle } from "./push-toggle";
 
@@ -48,6 +50,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: "Suggestions", href: "/suggestions" },
     ],
   },
+  { label: "Inbox", href: "/inbox", icon: Inbox },
   { label: "Operations", href: "/operations", icon: Activity },
   { label: "Scheduled Jobs", href: "/scheduled-jobs", icon: CalendarClock },
   { label: "Repo Lessons", href: "/repo-lessons", icon: Lightbulb },
@@ -97,6 +100,8 @@ export function AppSidebar() {
   const { data: clientConfig } = useSWR<ClientConfig>("/api/client-config", fetcher);
   const pathname = usePathname();
   const collapsed = useSidebarCollapsed();
+  const inboxOpen = useInboxOpenCount();
+  const countFor = (section: NavSection) => (section.href === "/inbox" ? inboxOpen : 0);
   const [openSection, setOpenSection] = useState<string | null>(null);
 
   const toggle = useCallback(() => {
@@ -159,6 +164,9 @@ export function AppSidebar() {
                       )}
                     >
                       <Icon className="h-4 w-4" />
+                      {countFor(section) > 0 && (
+                        <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-primary" />
+                      )}
                     </Link>
                     {open && (
                       // Padded rather than offset with a margin: the gap has to
@@ -226,6 +234,9 @@ export function AppSidebar() {
                     )}
                   >
                     {section.label}
+                    {countFor(section) > 0 && (
+                      <span className="ml-2 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{countFor(section)}</span>
+                    )}
                   </Link>
                   {section.children && (
                     <div className="ml-3 border-l pl-2">

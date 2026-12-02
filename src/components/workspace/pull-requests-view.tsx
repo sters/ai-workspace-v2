@@ -1,4 +1,5 @@
 import { PrEventTimeline } from "./pr-event-timeline";
+import { WorkspaceSlackInbox } from "@/components/inbox/workspace-slack-inbox";
 import { SELECT_TRIAGE_PARAM } from "./pr-suggestions";
 import { usePrSuggestions } from "@/hooks/use-pr-suggestions";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -447,6 +448,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
 
   return (
     <div className="space-y-4 pb-24">
+      <WorkspaceSlackInbox workspaceName={workspaceName} />
       <PrEventTimeline workspaceName={workspaceName} />
       <div className="flex items-center justify-between">
         <div>

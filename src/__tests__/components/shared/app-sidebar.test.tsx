@@ -144,10 +144,10 @@ describe("AppSidebar", () => {
     await user.tab();
     expect(screen.getByText("Suggestions")).toBeInTheDocument();
 
-    // Past the flyout's own link, into Operations
+    // Past the flyout's own link, into the next section
     await user.tab();
     await user.tab();
-    expect(screen.getByRole("link", { name: "Operations" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Inbox" })).toHaveFocus();
     expect(screen.queryByText("Suggestions")).not.toBeInTheDocument();
   });
 
