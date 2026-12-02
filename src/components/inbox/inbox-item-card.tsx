@@ -16,7 +16,7 @@ import type { InboxEntry, InboxReason, InboxSource } from "@/types/inbox";
 /** Entries shown before "Show all". */
 const COLLAPSED_ENTRIES = 3;
 
-const STATUS_LABELS = { open: "open", in_progress: "in progress", done: "done" } as const;
+const STATUS_LABELS = { open: "TODO", in_progress: "InProgress", done: "DONE" } as const;
 
 const SOURCE_LABELS: Record<InboxSource, { label: string; className: string }> = {
   slack: { label: "Slack", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },

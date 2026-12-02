@@ -116,6 +116,16 @@ describe("InboxItemCard labels", () => {
     expect(screen.getByText("PR")).toBeInTheDocument();
   });
 
+  it("shows the item's status as TODO, InProgress or DONE", () => {
+    const pr = (status: InboxListItem["status"]) => item({ source: "pr", section: "pr", title: "feat", status });
+    const { rerender } = render(<InboxItemCard item={pr("open")} canReply onChanged={onChanged} />);
+    expect(screen.getByText("TODO")).toBeInTheDocument();
+    rerender(<InboxItemCard item={pr("in_progress")} canReply onChanged={onChanged} />);
+    expect(screen.getByText("InProgress")).toBeInTheDocument();
+    rerender(<InboxItemCard item={pr("done")} canReply onChanged={onChanged} />);
+    expect(screen.getByText("DONE")).toBeInTheDocument();
+  });
+
   it("shows a Slack message the way Slack does, with its links", () => {
     const entry = { ...item().entries[0], body: "<!here> see <https://example.com/doc|the doc> for <!subteam^S1|@foo-bar>" };
     render(<InboxItemCard item={item({ entries: [entry] })} canReply onChanged={onChanged} />);
