@@ -471,6 +471,17 @@ const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 28,
+    up: (db) => {
+      const columns = new Set(
+        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map((c) => c.name),
+      );
+      for (const name of ["model", "effort"]) {
+        if (!columns.has(name)) db.exec(`ALTER TABLE scheduled_tasks ADD COLUMN ${name} TEXT`);
+      }
+    },
+  },
 ];
 
 /**

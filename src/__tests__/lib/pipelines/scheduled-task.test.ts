@@ -16,9 +16,16 @@ describe("parseScheduledTaskPlan", () => {
         request: "watch CI",
         kind: "prompt",
         enabled: false,
+        model: null,
+        effort: null,
       },
       updates: null,
     });
+  });
+
+  it("takes the recommended model and effort, an empty one meaning the default", () => {
+    const parsed = parseScheduledTaskPlan(JSON.stringify({ ...plan, model: "claude-haiku-5-5", effort: "" }), "r", []);
+    expect(parsed).toMatchObject({ task: { model: "claude-haiku-5-5", effort: null } });
   });
 
   it("targets an existing task it was offered, carrying both requests", () => {
@@ -36,6 +43,7 @@ describe("parseScheduledTaskPlan", () => {
     ["a cron expression that never comes due", JSON.stringify({ ...plan, cron: "0 0 30 2 *" })],
     ["an unknown overlap", JSON.stringify({ ...plan, overlap: "later" })],
     ["an empty instruction", JSON.stringify({ ...plan, prompt: "  " })],
+    ["an unknown model", JSON.stringify({ ...plan, model: "gpt" })],
   ])("rejects %s with a reason", (_name, raw) => {
     expect(parseScheduledTaskPlan(raw, "r", [])).toEqual({ error: expect.any(String) });
   });

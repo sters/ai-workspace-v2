@@ -36,15 +36,23 @@ export function parseScheduledTaskPlan(
   request: string,
   offered: Pick<ScheduledTask, "id" | "request">[],
 ): { task: ScheduledTaskInput; updates: Pick<ScheduledTask, "id" | "request"> | null } | { error: string } {
-  let parsed: { updatesTaskId?: unknown };
+  let parsed: { updatesTaskId?: unknown; model?: unknown; effort?: unknown };
   try {
-    parsed = JSON.parse(raw) as { updatesTaskId?: unknown };
+    parsed = JSON.parse(raw) as typeof parsed;
   } catch {
     return { error: "The planner's answer was not JSON." };
   }
   const updates = offered.find((t) => t.id === parsed.updatesTaskId) ?? null;
   const fullRequest = updates?.request ? `${updates.request}\n\n${request}` : request;
-  const result = scheduledTaskInputSchema.safeParse({ ...parsed, request: fullRequest, kind: "prompt", enabled: false });
+  const result = scheduledTaskInputSchema.safeParse({
+    ...parsed,
+    // The planner answers "" for "no recommendation, use the default".
+    model: parsed.model || null,
+    effort: parsed.effort || null,
+    request: fullRequest,
+    kind: "prompt",
+    enabled: false,
+  });
   if (!result.success) return { error: result.error.issues.map((i) => i.message).join("; ") };
   return { task: result.data, updates };
 }
@@ -90,7 +98,7 @@ export function buildPlanScheduledTaskPipeline(request: string): PipelinePhase[]
         }
         const task = insertScheduledTask(plan.task);
         ctx.emitResult(
-          `Planned **${task.title}** (\`${task.cron}\`, overlap: ${task.overlap}). It is disabled until you review and enable it in Scheduled Jobs.`,
+          `Planned **${task.title}** (\`${task.cron}\`, overlap: ${task.overlap}, model: ${task.model ?? "default"}, effort: ${task.effort ?? "default"}). It is disabled until you review and enable it in Scheduled Jobs.`,
         );
         return true;
       },
@@ -115,6 +123,8 @@ export function buildScheduledTaskPipeline(task: ScheduledTask): PipelinePhase[]
           jsonSchema: SCHEDULED_TASK_RUN_SCHEMA as unknown as Record<string, unknown>,
           skipAskUserQuestion: true,
           stepType: STEP_TYPES.RUN_SCHEDULED_TASK,
+          model: task.model ?? undefined,
+          effort: task.effort ?? undefined,
           appendSystemPromptFile: await ensureGlobalSystemPrompt("scheduled-task-runner"),
           onResultText: (text) => {
             raw = text;

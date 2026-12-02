@@ -1,3 +1,5 @@
+import { CLAUDE_EFFORTS, CLAUDE_MODELS, type ClaudeEffort, type ClaudeModel } from "./claude";
+
 /**
  * What a due occurrence does while the task's previous run is still going:
  * `skip` drops it, `parallel` starts another run beside it, `queue` runs once
@@ -10,7 +12,17 @@ export type ScheduledTaskOverlap = (typeof SCHEDULED_TASK_OVERLAPS)[number];
 export const SCHEDULED_TASK_KINDS = ["prompt", "command"] as const;
 export type ScheduledTaskKind = (typeof SCHEDULED_TASK_KINDS)[number];
 
-export interface ScheduledTask {
+/** Models a task can pin; the bare `sonnet` / `haiku` aliases are left out, as they reach a previous generation. */
+export const SCHEDULED_TASK_MODELS = [CLAUDE_MODELS.OPUS, CLAUDE_MODELS.SONNET_5_5, CLAUDE_MODELS.HAIKU_5_5] as const;
+export const SCHEDULED_TASK_EFFORTS = Object.values(CLAUDE_EFFORTS);
+
+/** `prompt` only: null leaves the run to the configured / step default (`resolveModel`, `resolveEffort`). */
+interface ScheduledTaskModelChoice {
+  model?: ClaudeModel | null;
+  effort?: ClaudeEffort | null;
+}
+
+export interface ScheduledTask extends Required<ScheduledTaskModelChoice> {
   id: number;
   title: string;
   /** The request as the person wrote it, before planning. */
@@ -38,7 +50,7 @@ export interface ScheduledTask {
   updatedAt: string;
 }
 
-export interface ScheduledTaskProposal {
+export interface ScheduledTaskProposal extends ScheduledTaskModelChoice {
   title: string;
   request: string;
   prompt: string;
@@ -47,7 +59,7 @@ export interface ScheduledTaskProposal {
   proposedAt: string;
 }
 
-export interface ScheduledTaskInput {
+export interface ScheduledTaskInput extends ScheduledTaskModelChoice {
   title: string;
   request: string;
   /** Fixed at creation; an edit keeps the stored kind. */

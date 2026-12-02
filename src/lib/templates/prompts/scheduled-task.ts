@@ -4,7 +4,7 @@
  * time its cron expression comes due (`scheduled-task`).
  */
 
-import { SCHEDULED_TASK_OVERLAPS, type ScheduledTask } from "@/types/scheduled-task";
+import { SCHEDULED_TASK_EFFORTS, SCHEDULED_TASK_MODELS, SCHEDULED_TASK_OVERLAPS, type ScheduledTask } from "@/types/scheduled-task";
 import { STOP_WHEN_ANSWERED } from "./shared";
 
 const AIW_MCP = "mcp__ai-workspace__";
@@ -107,6 +107,15 @@ Everything in the task comes from the request. Where the request is vague — wh
 
 The prompt lists the instruction tasks that already exist. When one of them already watches what the request is about — the same repository, channel or alert, with a different condition, action or timing — fold the request into it rather than planning a second task that reads the same thing: set "updatesTaskId" to its id and return the whole task as it should be after the change, keeping what it already does unless the request replaces it. Under \`## Assumptions\`, say what you kept, changed and added. A person sees the change beside the current task and applies it or not. When no task covers the request, set "updatesTaskId" to 0 and plan a new one; a task that merely shares a repository but watches something else is not a match.
 
+### Model and effort
+
+Each run uses Claude Sonnet 5.5 at \`medium\` effort unless the task pins another. That fits most tasks: reading a few sources and deciding whether the instruction's condition holds. Recommend a different model or effort only for a reason the task itself gives, for example (non-exhaustive):
+- \`claude-haiku-5-5\` when each run only lists or matches against a condition the instruction spells out — new items since the previous run, a status that flipped — with no judgement beyond it. Every occurrence pays again, so the saving grows with the cadence.
+- \`opus\` when each run must make a hard call whose mistake is costly, such as judging from code or a long discussion whether to start an operation.
+- A lower effort for mechanical runs; a higher one when a smaller model has to weigh evidence.
+
+When you recommend either, add the choice and its reason under \`## Assumptions\`. For an existing task, keep its current model and effort unless the request gives a reason to change them.
+
 ${STOP_WHEN_ANSWERED}
 
 ### Result
@@ -116,6 +125,7 @@ Return JSON matching the schema:
 - "title": under 60 characters, naming what is watched, e.g. "Failing CI on acme/widgets main".
 - "cron": a five-field cron expression (minute hour day-of-month month day-of-week) in the server's local time. When the request gives no timing, pick a cadence that fits what is watched and state it as an assumption.
 - "overlap": what happens when the previous run is still going at the next occurrence — "skip" (the default), "queue" when every occurrence must be handled, "parallel" only when runs cannot interfere.
+- "model" / "effort": the recommendation above, or "" to keep the default.
 - "prompt": the instruction the agent runs, self-contained: what to check, with the exact repositories and commands; what counts as a finding (non-exhaustive examples help); what to do on a finding (which operation, with what description); what to report. The agent sees when the previous run was, so "since the previous run" is a usable window.
 
 Write the title and the instruction in the language of the request.`;
@@ -123,11 +133,14 @@ Write the title and the instruction in the language of the request.`;
 
 export function buildScheduledTaskPlanPrompt(
   request: string,
-  existing: Pick<ScheduledTask, "id" | "title" | "cron" | "enabled" | "prompt">[],
+  existing: Pick<ScheduledTask, "id" | "title" | "cron" | "enabled" | "prompt" | "model" | "effort">[],
 ): string {
   const tasks = existing.length
     ? existing
-        .map((t) => `### #${t.id} ${t.title}\n\`${t.cron}\` · ${t.enabled ? "enabled" : "disabled"}\n\n${t.prompt}`)
+        .map(
+          (t) =>
+            `### #${t.id} ${t.title}\n\`${t.cron}\` · ${t.enabled ? "enabled" : "disabled"} · model: ${t.model ?? "default"} · effort: ${t.effort ?? "default"}\n\n${t.prompt}`,
+        )
         .join("\n\n")
     : "None.";
   return `# Plan a scheduled task
@@ -147,8 +160,10 @@ export const SCHEDULED_TASK_PLAN_SCHEMA = {
     title: { type: "string" },
     cron: { type: "string" },
     overlap: { type: "string", enum: [...SCHEDULED_TASK_OVERLAPS] },
+    model: { type: "string", enum: ["", ...SCHEDULED_TASK_MODELS] },
+    effort: { type: "string", enum: ["", ...SCHEDULED_TASK_EFFORTS] },
     prompt: { type: "string" },
   },
-  required: ["updatesTaskId", "title", "cron", "overlap", "prompt"],
+  required: ["updatesTaskId", "title", "cron", "overlap", "model", "effort", "prompt"],
   additionalProperties: false,
 } as const;

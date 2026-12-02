@@ -1,7 +1,7 @@
 import z from "zod";
 import { parsePrUrl } from "./github-pr-url";
 import { quickWorkspaceName } from "./naming";
-import { SCHEDULED_TASK_KINDS, SCHEDULED_TASK_OVERLAPS } from "@/types/scheduled-task";
+import { SCHEDULED_TASK_EFFORTS, SCHEDULED_TASK_KINDS, SCHEDULED_TASK_MODELS, SCHEDULED_TASK_OVERLAPS } from "@/types/scheduled-task";
 import { SNIPPET_KINDS } from "@/types/snippet";
 
 /** Interaction level enum — shared between client and server. */
@@ -343,6 +343,8 @@ export const scheduledTaskInputSchema = z.object({
   cron: cronExpression,
   overlap: z.enum(SCHEDULED_TASK_OVERLAPS),
   enabled: z.boolean(),
+  model: z.enum(SCHEDULED_TASK_MODELS).nullish(),
+  effort: z.enum(SCHEDULED_TASK_EFFORTS).nullish(),
 });
 
 export const scheduledTaskUpdateSchema = scheduledTaskInputSchema.extend({

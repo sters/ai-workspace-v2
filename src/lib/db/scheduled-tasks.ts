@@ -1,4 +1,5 @@
 import { getDb } from "./connection";
+import type { ClaudeEffort, ClaudeModel } from "@/types/claude";
 import type {
   ScheduledTask,
   ScheduledTaskInput,
@@ -23,6 +24,8 @@ interface ScheduledTaskRow {
   queued: number;
   last_run_at: string | null;
   proposed_update: string | null;
+  model: string | null;
+  effort: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -43,6 +46,8 @@ function rowToDomain(row: ScheduledTaskRow): ScheduledTask {
     lastRunAt: row.last_run_at,
     lastExitCode: row.last_exit_code,
     lastOutput: row.last_output,
+    model: row.model as ClaudeModel | null,
+    effort: row.effort as ClaudeEffort | null,
     proposedUpdate: row.proposed_update ? (JSON.parse(row.proposed_update) as ScheduledTaskProposal) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -64,6 +69,8 @@ function params(input: ScheduledTaskInput, now: Date) {
     $cron: input.cron,
     $overlap: input.overlap,
     $enabled: input.enabled ? 1 : 0,
+    $model: input.model ?? null,
+    $effort: input.effort ?? null,
     $nextRunAt: input.enabled ? nextOccurrence(input.cron, now) : null,
   };
 }
@@ -80,8 +87,8 @@ export function listScheduledTasks(): ScheduledTask[] {
 export function insertScheduledTask(input: ScheduledTaskInput, now = new Date(), builtin: string | null = null): ScheduledTask {
   const result = getDb()
     .query(`
-      INSERT INTO scheduled_tasks (title, request, kind, prompt, cron, overlap, enabled, next_run_at, builtin)
-      VALUES ($title, $request, $kind, $prompt, $cron, $overlap, $enabled, $nextRunAt, $builtin)
+      INSERT INTO scheduled_tasks (title, request, kind, prompt, cron, overlap, enabled, next_run_at, model, effort, builtin)
+      VALUES ($title, $request, $kind, $prompt, $cron, $overlap, $enabled, $nextRunAt, $model, $effort, $builtin)
     `)
     .run({ ...params(input, now), $kind: input.kind, $builtin: builtin });
   return getScheduledTask(Number(result.lastInsertRowid))!;
@@ -99,7 +106,7 @@ export function updateScheduledTask(id: number, input: ScheduledTaskInput, now =
     .query(`
       UPDATE scheduled_tasks
       SET title = $title, request = $request, prompt = $prompt, cron = $cron, overlap = $overlap,
-          enabled = $enabled, next_run_at = $nextRunAt, queued = queued * $enabled,
+          enabled = $enabled, model = $model, effort = $effort, next_run_at = $nextRunAt, queued = queued * $enabled,
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE id = $id
     `)

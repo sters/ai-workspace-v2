@@ -57,6 +57,16 @@ describe("db/scheduled-tasks", () => {
     expect(disabled.queued).toBe(false);
   });
 
+  it("keeps no model or effort unless one is given, and replaces them on edit", () => {
+    const task = insertScheduledTask(input(), NOW);
+    expect(task).toMatchObject({ model: null, effort: null });
+
+    const edited = updateScheduledTask(task.id, input({ model: "claude-haiku-5-5", effort: "low" }), NOW)!;
+    expect(getScheduledTask(edited.id)).toMatchObject({ model: "claude-haiku-5-5", effort: "low" });
+
+    expect(updateScheduledTask(task.id, input({ model: null, effort: null }), NOW)).toMatchObject({ model: null, effort: null });
+  });
+
   it("reports a missing task on update and delete", () => {
     expect(updateScheduledTask(999, input(), NOW)).toBeNull();
     expect(deleteScheduledTask(999)).toBe(false);
@@ -113,6 +123,12 @@ describe("db/scheduled-tasks", () => {
       const applied = resolveScheduledTaskProposal(task.id, true, NOW)!;
       expect(applied).toMatchObject({ ...proposal, enabled: true, kind: "prompt", proposedUpdate: null });
       expect(applied.nextRunAt).toBe(new Date("2026-11-19T10:30:00").toISOString());
+    });
+
+    it("applies a proposal's model and effort", () => {
+      const task = insertScheduledTask(input({ model: "opus", effort: "high" }), NOW);
+      proposeScheduledTaskUpdate(task.id, { ...proposal, model: "claude-haiku-5-5", effort: null }, NOW);
+      expect(resolveScheduledTaskProposal(task.id, true, NOW)).toMatchObject({ model: "claude-haiku-5-5", effort: null });
     });
 
     it("dismisses a proposal leaving the task as it was", () => {

@@ -8,7 +8,9 @@ import { StatusText } from "@/components/shared/feedback/status-text";
 import { fetcher, killOperation, postJson } from "@/lib/api";
 import type { OperationListItem } from "@/types/operation";
 import {
+  SCHEDULED_TASK_EFFORTS,
   SCHEDULED_TASK_KINDS,
+  SCHEDULED_TASK_MODELS,
   SCHEDULED_TASK_OVERLAPS,
   type ScheduledTask,
   type ScheduledTaskInput,
@@ -28,7 +30,7 @@ const KIND_LABELS: Record<ScheduledTaskInput["kind"], string> = {
   command: "Command — a shell command run by the worker",
 };
 
-const EMPTY: ScheduledTaskInput = { title: "", request: "", kind: "prompt", prompt: "", cron: "", overlap: "skip", enabled: false };
+const EMPTY: ScheduledTaskInput = { title: "", request: "", kind: "prompt", prompt: "", cron: "", overlap: "skip", enabled: false, model: null, effort: null };
 
 /** Runs and planning operations are filed under these labels in place of a workspace. */
 const PLAN_LABEL = "scheduled-tasks";
@@ -138,6 +140,36 @@ function TaskForm({
             ))}
           </select>
         </div>
+        {value.kind === "prompt" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium">Model</label>
+              <select
+                value={value.model ?? ""}
+                onChange={(e) => set("model", (e.target.value || null) as ScheduledTaskInput["model"])}
+                className={inputClass}
+              >
+                <option value="">Default</option>
+                {SCHEDULED_TASK_MODELS.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium">Effort</label>
+              <select
+                value={value.effort ?? ""}
+                onChange={(e) => set("effort", (e.target.value || null) as ScheduledTaskInput["effort"])}
+                className={inputClass}
+              >
+                <option value="">Default</option>
+                {SCHEDULED_TASK_EFFORTS.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
         <div>
           <label className="mb-1 block text-xs font-medium">{value.kind === "command" ? "Command (sh -c, from the workspace root)" : "Instruction"}</label>
           <textarea
@@ -212,13 +244,16 @@ const PROPOSAL_FIELDS = [
   ["title", "Title"],
   ["cron", "Schedule"],
   ["overlap", "Overlap"],
+  ["model", "Model"],
+  ["effort", "Effort"],
   ["prompt", "Instruction"],
 ] as const;
 
 function ProposedUpdate({ task, onResolve }: { task: ScheduledTask; onResolve: (apply: boolean) => Promise<void> }) {
   const proposal = task.proposedUpdate!;
   const [busy, setBusy] = useState(false);
-  const changed = PROPOSAL_FIELDS.filter(([key]) => proposal[key] !== task[key]);
+  const shown = (v: string | null | undefined) => v ?? "default";
+  const changed = PROPOSAL_FIELDS.filter(([key]) => shown(proposal[key]) !== shown(task[key]));
 
   async function resolve(apply: boolean) {
     setBusy(true);
@@ -237,8 +272,8 @@ function ProposedUpdate({ task, onResolve }: { task: ScheduledTask; onResolve: (
         <div key={key} className="text-xs">
           <p className="mb-1 text-muted-foreground">{label}</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2">{task[key]}</pre>
-            <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2">{proposal[key]}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2">{shown(task[key])}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2">{shown(proposal[key])}</pre>
           </div>
         </div>
       ))}
@@ -352,7 +387,9 @@ export default function ScheduledTasksPage() {
                     {task.proposedUpdate && <span className="ml-2 text-xs font-normal text-muted-foreground">(update proposed)</span>}
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {task.kind} · <code>{task.cron}</code> · overlap: {task.overlap} · next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)}
+                    {task.kind} · <code>{task.cron}</code> · overlap: {task.overlap}
+                    {task.kind === "prompt" && <> · model: {task.model ?? "default"} · effort: {task.effort ?? "default"}</>}
+                    {" "}· next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)}
                     {task.lastExitCode !== null && <> · exit {task.lastExitCode}</>}
                   </p>
                 </div>
