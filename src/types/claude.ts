@@ -14,7 +14,8 @@ export const CLAUDE_MODELS = {
   HAIKU_5_5: "claude-haiku-5-5",
 } as const;
 
-export type ClaudeModel = (typeof CLAUDE_MODELS)[keyof typeof CLAUDE_MODELS];
+/** Any `--model` value; which ones config and pinned tasks may use is `claude.models`. */
+export type ClaudeModel = (typeof CLAUDE_MODELS)[keyof typeof CLAUDE_MODELS] | (string & {});
 
 /** Known Claude CLI --effort levels. */
 export const CLAUDE_EFFORTS = {

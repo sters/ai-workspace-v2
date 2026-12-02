@@ -1,3 +1,4 @@
+import { CLAUDE_MODELS } from "@/types/claude";
 import type { AppConfig, OperationTypeSettings } from "@/types/config";
 import type { OperationType } from "@/types/operation";
 
@@ -11,6 +12,8 @@ export const CONFIG_DEFAULTS: AppConfig = {
   claude: {
     path: null,
     trustClones: false,
+    // Full IDs for the smaller models: the bare `sonnet` / `haiku` aliases reach a previous generation.
+    models: [CLAUDE_MODELS.OPUS, CLAUDE_MODELS.SONNET_5_5, CLAUDE_MODELS.HAIKU_5_5],
   },
   operations: {
     maxConcurrent: 3,
@@ -50,11 +53,11 @@ export const CONFIG_DEFAULTS: AppConfig = {
     botToken: "",
     appToken: "",
     allowedUserIds: [],
-    chatModel: "sonnet",
+    chatModel: CLAUDE_MODELS.SONNET_5_5,
     chatEffort: "medium",
     chatHeartbeatMs: 1 * 60 * 1000,
     chatMaxTurnMs: 18 * 60 * 1000,
-    chatProgressModel: "haiku",
+    chatProgressModel: CLAUDE_MODELS.HAIKU_5_5,
     memoryEnabled: true,
   },
 };
@@ -89,6 +92,8 @@ export const OVERRIDABLE_SETTINGS_KEYS = new Set<keyof OperationTypeSettings>([
   "steps",
 ]);
 
+export const MODELS_LINE = "#   models: [opus, claude-sonnet-5-5, claude-haiku-5-5]   # the models any model setting may name; others are ignored with a warning";
+
 export interface ConfigKeyDef {
   key: string;
   /** null = top-level key or section header */
@@ -107,6 +112,7 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "claude", section: null, defaultLine: "# claude:" },
   { key: "path", section: "claude", defaultLine: "#   path: null           # null = auto-detect" },
   { key: "trustClones", section: "claude", defaultLine: "#   trustClones: false   # true marks each clone trusted in ~/.claude.json, so chats open without the add-dir trust prompt" },
+  { key: "models", section: "claude", defaultLine: MODELS_LINE },
   { key: "operations", section: null, defaultLine: "# operations:" },
   { key: "maxConcurrent", section: "operations", defaultLine: "#   maxConcurrent: 3" },
   { key: "maxGroupConcurrency", section: "operations", defaultLine: "#   maxGroupConcurrency: 8         # Claude children started at once within one parallel group (per group, so it multiplies with maxConcurrent)" },
@@ -116,10 +122,10 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "batchSize", section: "operations", defaultLine: "#   batchSize: 15                  # TODO groups per batch in execute operations" },
   { key: "fetchIntervalMinutes", section: "operations", defaultLine: "#   fetchIntervalMinutes: 10       # reuse a clone fetched less than N minutes ago when setting up a worktree (0 = always fetch)" },
   { key: "waitOutUsageLimit", section: "operations", defaultLine: "#   waitOutUsageLimit: true        # on a usage limit, wait for the reset and retry the Claude child instead of failing" },
-  { key: "model", section: "operations", defaultLine: "#   model: null                    # null = CLI default (opus / sonnet / haiku)" },
+  { key: "model", section: "operations", defaultLine: "#   model: null                    # null = per-step default; one of claude.models" },
   { key: "effort", section: "operations", defaultLine: "#   effort: null                   # null = per-step default (low / medium / high / xhigh / max)" },
   { key: "chat", section: null, defaultLine: "# chat:" },
-  { key: "model", section: "chat", defaultLine: "#   model: null                    # default model for interactive chat (null = CLI default)" },
+  { key: "model", section: "chat", defaultLine: "#   model: null                    # default model for interactive chat, one of claude.models (null = CLI default)" },
   {
     key: "openers",
     section: null,
@@ -141,11 +147,11 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "botToken", section: "slack", defaultLine: "#   botToken: \"{ENV:AIW_SLACK_BOT_TOKEN}\"   # xoxb-... ; supports {ENV:VAR} substitution" },
   { key: "appToken", section: "slack", defaultLine: "#   appToken: \"{ENV:AIW_SLACK_APP_TOKEN}\"   # xapp-... ; Socket Mode app-level token" },
   { key: "allowedUserIds", section: "slack", defaultLine: "#   allowedUserIds: []              # Slack user IDs allowed to invoke commands; empty = none" },
-  { key: "chatModel", section: "slack", defaultLine: "#   chatModel: sonnet               # model for read-only conversation (non-init mentions); null = CLI default" },
+  { key: "chatModel", section: "slack", defaultLine: "#   chatModel: claude-sonnet-5-5    # model for read-only conversation (non-init mentions); null = CLI default" },
   { key: "chatEffort", section: "slack", defaultLine: "#   chatEffort: medium              # conversation effort level (low / medium / high / max, null = CLI default)" },
   { key: "chatHeartbeatMs", section: "slack", defaultLine: "#   chatHeartbeatMs: 60000          # post interim progress to the thread every N ms while a turn runs" },
   { key: "chatMaxTurnMs", section: "slack", defaultLine: "#   chatMaxTurnMs: 1080000          # hard cap per turn (ms) before giving up (18 min)" },
-  { key: "chatProgressModel", section: "slack", defaultLine: "#   chatProgressModel: haiku        # model that summarizes interim progress to one line; null = disable" },
+  { key: "chatProgressModel", section: "slack", defaultLine: "#   chatProgressModel: claude-haiku-5-5   # model that summarizes interim progress to one line; null = disable" },
   { key: "memoryEnabled", section: "slack", defaultLine: "#   memoryEnabled: true             # per-user memory the conversation can read/write via sqlite3" },
 ];
 

@@ -181,6 +181,56 @@ export function mergeConfig(
   fileConfig: Partial<AppConfig> | null,
   env: Partial<AppConfig>,
 ): AppConfig {
+  return restrictModels(mergeSources(defaults, fileConfig, env), defaults);
+}
+
+/** Drops, with a warning, each configured model `claude.models` does not name; the field falls back to its default. */
+function restrictModels(cfg: AppConfig, defaults: AppConfig): AppConfig {
+  const allowed = new Set(cfg.claude.models);
+  const keep = <T extends string | null | undefined>(where: string, value: T, fallback: T): T => {
+    // A field left at its code default is not the person's choice, so the list does not apply to it.
+    if (!value || value === fallback || allowed.has(value)) return value;
+    console.warn(`[app-config] ${where}: model "${value}" is not in claude.models; ignoring it.`);
+    return fallback;
+  };
+
+  const typeOverrides: AppConfig["operations"]["typeOverrides"] = {};
+  for (const [type, override] of Object.entries(cfg.operations.typeOverrides) as [OperationType, Partial<OperationTypeSettings>][]) {
+    const { model, steps, ...rest } = override;
+    const kept: Partial<OperationTypeSettings> = { ...rest };
+    if (keep(`operations.${type}.model`, model, undefined)) kept.model = model;
+    if (steps) {
+      kept.steps = Object.fromEntries(
+        Object.entries(steps).map(([step, { model: stepModel, ...stepRest }]) => [
+          step,
+          keep(`operations.${type}.steps.${step}.model`, stepModel, undefined) ? { ...stepRest, model: stepModel } : stepRest,
+        ]),
+      );
+    }
+    typeOverrides[type] = kept;
+  }
+
+  return {
+    ...cfg,
+    operations: {
+      ...cfg.operations,
+      model: keep("operations.model", cfg.operations.model, defaults.operations.model),
+      typeOverrides,
+    },
+    chat: { ...cfg.chat, model: keep("chat.model", cfg.chat.model, defaults.chat.model) },
+    slack: {
+      ...cfg.slack,
+      chatModel: keep("slack.chatModel", cfg.slack.chatModel, defaults.slack.chatModel),
+      chatProgressModel: keep("slack.chatProgressModel", cfg.slack.chatProgressModel, defaults.slack.chatProgressModel),
+    },
+  };
+}
+
+function mergeSources(
+  defaults: AppConfig,
+  fileConfig: Partial<AppConfig> | null,
+  env: Partial<AppConfig>,
+): AppConfig {
   const file = fileConfig ?? {};
 
   function pick<T>(envVal: T | undefined, fileVal: T | undefined, def: T): T {
@@ -225,6 +275,7 @@ export function mergeConfig(
     claude: {
       path: pick(env.claude?.path, file.claude?.path, defaults.claude.path),
       trustClones: pick(env.claude?.trustClones, file.claude?.trustClones, defaults.claude.trustClones),
+      models: pick(env.claude?.models, file.claude?.models, defaults.claude.models),
     },
     operations: {
       maxConcurrent: pick(

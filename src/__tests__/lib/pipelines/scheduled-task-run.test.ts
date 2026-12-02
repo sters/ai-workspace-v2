@@ -24,6 +24,10 @@ describe("buildScheduledTaskPipeline", () => {
     expect(await runOptions({ model: "claude-haiku-5-5", effort: "low" })).toMatchObject({ model: "claude-haiku-5-5", effort: "low" });
   });
 
+  it("drops a pinned model the configured list no longer names", async () => {
+    expect((await runOptions({ model: "claude-retired-1" as ScheduledTask["model"] })).model).toBeUndefined();
+  });
+
   it("leaves model and effort to the step defaults when the task sets none", async () => {
     const options = await runOptions({});
     expect(options.model).toBeUndefined();

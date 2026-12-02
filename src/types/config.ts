@@ -37,6 +37,11 @@ export interface AppConfig {
     path: string | null;
     /** Mark each clone trusted in ~/.claude.json when a worktree is set up from it, so `--add-dir` of its worktrees asks nothing. */
     trustClones: boolean;
+    /**
+     * The models config may name and a scheduled task may pin. A configured
+     * model outside it is ignored with a warning; code defaults are not checked.
+     */
+    models: ClaudeModel[];
   };
 
   operations: OperationTypeSettings & {

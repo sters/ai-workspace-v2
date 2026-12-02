@@ -1,9 +1,10 @@
+import { getConfig } from "@/lib/config";
 import { insertScheduledTask, listScheduledTasks } from "@/lib/db/scheduled-tasks";
 import { scheduledTaskInputSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";
 
 export function GET() {
-  return Response.json({ tasks: listScheduledTasks() });
+  return Response.json({ tasks: listScheduledTasks(), models: getConfig().claude.models });
 }
 
 export async function POST(request: Request) {

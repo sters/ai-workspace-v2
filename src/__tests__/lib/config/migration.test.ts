@@ -146,10 +146,10 @@ describe("migration: old config upgrade", () => {
         "#   #   (all others: CLI default)",
         "#   # Per-operation-type overrides (any setting above except maxConcurrent):",
         "#   # <operation-type>:              # init / execute / review / create-pr / update-todo / etc.",
-        "#   #   model: sonnet",
+        "#   #   model: claude-sonnet-5-5",
         "#   #   steps:",
         "#   #     <step-type>:",
-        "#   #       model: haiku",
+        "#   #       model: claude-haiku-5-5",
       ],
     },
   ])("replaces the $name with the current hint block", ({ oldHint }) => {
@@ -164,7 +164,7 @@ describe("migration: old config upgrade", () => {
     const result = migrateConfigContent(input);
     expect(result).toContain("#   # Built-in step defaults");
     expect(result).toContain("cost-per-task");
-    expect(result).toContain("#   #   model: sonnet");
+    expect(result).toContain("#   #   model: claude-sonnet-5-5");
     expect(result).toContain("#   #   effort: high");
     expect(result).toContain("#   #       effort: low");
     // Exactly one hint block survives (the stale one is removed, not duplicated)
@@ -243,7 +243,7 @@ describe("migration: old config upgrade", () => {
     const result = migrateConfigContent(oldConfig);
 
     expect(result).toContain("#   model:");
-    expect(result).toContain("#   #   model: sonnet");
+    expect(result).toContain("#   #   model: claude-sonnet-5-5");
     expect(result).toContain("#   #   steps:");
 
     expect(migrateConfigContent(result)).toBe(result);

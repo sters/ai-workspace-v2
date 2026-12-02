@@ -4,7 +4,8 @@
  * time its cron expression comes due (`scheduled-task`).
  */
 
-import { SCHEDULED_TASK_EFFORTS, SCHEDULED_TASK_MODELS, SCHEDULED_TASK_OVERLAPS, type ScheduledTask } from "@/types/scheduled-task";
+import type { ClaudeModel } from "@/types/claude";
+import { SCHEDULED_TASK_EFFORTS, SCHEDULED_TASK_OVERLAPS, type ScheduledTask } from "@/types/scheduled-task";
 import { STOP_WHEN_ANSWERED } from "./shared";
 
 const AIW_MCP = "mcp__ai-workspace__";
@@ -109,9 +110,9 @@ The prompt lists the instruction tasks that already exist. When one of them alre
 
 ### Model and effort
 
-Each run uses Claude Sonnet 5.5 at \`medium\` effort unless the task pins another. That fits most tasks: reading a few sources and deciding whether the instruction's condition holds. Recommend a different model or effort only for a reason the task itself gives, for example (non-exhaustive):
-- \`claude-haiku-5-5\` when each run only lists or matches against a condition the instruction spells out — new items since the previous run, a status that flipped — with no judgement beyond it. Every occurrence pays again, so the saving grows with the cadence.
-- \`opus\` when each run must make a hard call whose mistake is costly, such as judging from code or a long discussion whether to start an operation.
+By default each run uses Claude Sonnet at \`medium\` effort, which fits most tasks: reading a few sources and deciding whether the instruction's condition holds. The prompt lists the models a task may pin. Recommend a different model or effort only for a reason the task itself gives, for example (non-exhaustive):
+- A Haiku model when each run only lists or matches against a condition the instruction spells out — new items since the previous run, a status that flipped — with no judgement beyond it. Every occurrence pays again, so the saving grows with the cadence.
+- An Opus model when each run must make a hard call whose mistake is costly, such as judging from code or a long discussion whether to start an operation.
 - A lower effort for mechanical runs; a higher one when a smaller model has to weigh evidence.
 
 When you recommend either, add the choice and its reason under \`## Assumptions\`. For an existing task, keep its current model and effort unless the request gives a reason to change them.
@@ -133,6 +134,7 @@ Write the title and the instruction in the language of the request.`;
 
 export function buildScheduledTaskPlanPrompt(
   request: string,
+  models: ClaudeModel[],
   existing: Pick<ScheduledTask, "id" | "title" | "cron" | "enabled" | "prompt" | "model" | "effort">[],
 ): string {
   const tasks = existing.length
@@ -148,22 +150,25 @@ export function buildScheduledTaskPlanPrompt(
 ## Request
 ${request}
 
+## Models a task may pin
+${models.map((m) => `- \`${m}\``).join("\n")}
+
 ## Existing tasks
 ${tasks}
 `;
 }
 
-export const SCHEDULED_TASK_PLAN_SCHEMA = {
+export const scheduledTaskPlanSchema = (models: ClaudeModel[]) => ({
   type: "object",
   properties: {
     updatesTaskId: { type: "integer" },
     title: { type: "string" },
     cron: { type: "string" },
     overlap: { type: "string", enum: [...SCHEDULED_TASK_OVERLAPS] },
-    model: { type: "string", enum: ["", ...SCHEDULED_TASK_MODELS] },
+    model: { type: "string", enum: ["", ...models] },
     effort: { type: "string", enum: ["", ...SCHEDULED_TASK_EFFORTS] },
     prompt: { type: "string" },
   },
   required: ["updatesTaskId", "title", "cron", "overlap", "model", "effort", "prompt"],
   additionalProperties: false,
-} as const;
+});

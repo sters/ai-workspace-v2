@@ -10,7 +10,6 @@ import type { OperationListItem } from "@/types/operation";
 import {
   SCHEDULED_TASK_EFFORTS,
   SCHEDULED_TASK_KINDS,
-  SCHEDULED_TASK_MODELS,
   SCHEDULED_TASK_OVERLAPS,
   type ScheduledTask,
   type ScheduledTaskInput,
@@ -68,19 +67,22 @@ function OperationList({ label, limit, refreshMs }: { label: string; limit: numb
 
 function TaskForm({
   initial,
+  models,
   isNew,
   submitLabel,
   onSubmit,
   onCancel,
 }: {
   initial: ScheduledTaskInput;
+  /** `claude.models`; a pinned model it no longer names shows as Default, which is what its runs use. */
+  models: string[];
   /** The kind is chosen at creation and fixed after. */
   isNew: boolean;
   submitLabel: string;
   onSubmit: (value: ScheduledTaskInput) => Promise<string | null>;
   onCancel: () => void;
 }) {
-  const [value, setValue] = useState(initial);
+  const [value, setValue] = useState(() => ({ ...initial, model: initial.model && models.includes(initial.model) ? initial.model : null }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof ScheduledTaskInput>(key: K, v: ScheduledTaskInput[K]) => setValue((prev) => ({ ...prev, [key]: v }));
@@ -150,7 +152,7 @@ function TaskForm({
                 className={inputClass}
               >
                 <option value="">Default</option>
-                {SCHEDULED_TASK_MODELS.map((m) => (
+                {models.map((m) => (
                   <option key={m} value={m}>{m}</option>
                 ))}
               </select>
@@ -296,13 +298,14 @@ function errorMessage(res: { ok: false; error: string }): string {
 
 export default function ScheduledTasksPage() {
   useDocumentTitle("Scheduled Jobs");
-  const { data, error, isLoading, mutate } = useSWR<{ tasks: ScheduledTask[] }>("/api/scheduled-tasks", fetcher, {
+  const { data, error, isLoading, mutate } = useSWR<{ tasks: ScheduledTask[]; models: string[] }>("/api/scheduled-tasks", fetcher, {
     refreshInterval: 10000,
   });
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const tasks = data?.tasks ?? [];
+  const models = data?.models ?? [];
 
   async function save(url: string, body: object): Promise<string | null> {
     const res = await postJson(url, body);
@@ -356,7 +359,7 @@ export default function ScheduledTasksPage() {
 
       {creating && (
         <div className="mb-4">
-          <TaskForm initial={EMPTY} isNew submitLabel="Create" onSubmit={(v) => save("/api/scheduled-tasks", v)} onCancel={() => setCreating(false)} />
+          <TaskForm initial={EMPTY} models={models} isNew submitLabel="Create" onSubmit={(v) => save("/api/scheduled-tasks", v)} onCancel={() => setCreating(false)} />
         </div>
       )}
 
@@ -370,6 +373,7 @@ export default function ScheduledTasksPage() {
             <TaskForm
               key={task.id}
               initial={task}
+              models={models}
               isNew={false}
               submitLabel="Update"
               onSubmit={(v) => save("/api/scheduled-tasks/update", { id: task.id, ...v })}

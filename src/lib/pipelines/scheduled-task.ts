@@ -4,15 +4,15 @@
  * started by the scheduler (`scheduled-tasks/scheduler.ts`) or Run now.
  */
 
-import { getResolvedWorkspaceRoot } from "@/lib/config";
+import { getConfig, getResolvedWorkspaceRoot } from "@/lib/config";
 import { insertScheduledTask, listScheduledTasks, proposeScheduledTaskUpdate } from "@/lib/db/scheduled-tasks";
 import { scheduledTaskInputSchema } from "@/lib/schemas";
 import {
   buildScheduledTaskPlanPrompt,
   buildScheduledTaskRunPrompt,
   SCHEDULED_TASK_ALLOWED_TOOLS,
-  SCHEDULED_TASK_PLAN_SCHEMA,
   SCHEDULED_TASK_RUN_SCHEMA,
+  scheduledTaskPlanSchema,
 } from "@/lib/templates/prompts/scheduled-task";
 import { sendScheduledTaskNotification } from "@/lib/web-push/push";
 import { ensureGlobalSystemPrompt } from "@/lib/workspace/prompts";
@@ -67,11 +67,12 @@ export function buildPlanScheduledTaskPipeline(request: string): PipelinePhase[]
       fn: async (ctx) => {
         const offered = listScheduledTasks().filter((t) => t.kind === "prompt");
         let raw = "";
-        const ok = await ctx.runChild("plan-scheduled-task", buildScheduledTaskPlanPrompt(request, offered), {
+        const models = getConfig().claude.models;
+        const ok = await ctx.runChild("plan-scheduled-task", buildScheduledTaskPlanPrompt(request, models, offered), {
           cwd: getResolvedWorkspaceRoot(),
           aiwMcp: true,
           allowedTools: SCHEDULED_TASK_ALLOWED_TOOLS,
-          jsonSchema: SCHEDULED_TASK_PLAN_SCHEMA as unknown as Record<string, unknown>,
+          jsonSchema: scheduledTaskPlanSchema(models),
           skipAskUserQuestion: true,
           stepType: STEP_TYPES.PLAN_SCHEDULED_TASK,
           appendSystemPromptFile: await ensureGlobalSystemPrompt("scheduled-task-planner"),
@@ -123,7 +124,8 @@ export function buildScheduledTaskPipeline(task: ScheduledTask): PipelinePhase[]
           jsonSchema: SCHEDULED_TASK_RUN_SCHEMA as unknown as Record<string, unknown>,
           skipAskUserQuestion: true,
           stepType: STEP_TYPES.RUN_SCHEDULED_TASK,
-          model: task.model ?? undefined,
+          // A pinned model the list has since dropped falls back like an unpinned one.
+          model: task.model && getConfig().claude.models.includes(task.model) ? task.model : undefined,
           effort: task.effort ?? undefined,
           appendSystemPromptFile: await ensureGlobalSystemPrompt("scheduled-task-runner"),
           onResultText: (text) => {

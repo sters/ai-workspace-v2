@@ -2,6 +2,7 @@ import path from "node:path";
 import os from "node:os";
 import { runClaudeCommand, spawnClaude } from "./cli";
 import { getResolvedWorkspaceRoot } from "../config";
+import { CLAUDE_MODELS } from "@/types/claude";
 import type {
   McpAuthStatus,
   McpConnectionStatus,
@@ -178,7 +179,7 @@ export async function getMcpTools(): Promise<McpServerTools[]> {
       "-p", "-",
       "--output-format", "stream-json",
       "--verbose",
-      "--model", "haiku",
+      "--model", CLAUDE_MODELS.HAIKU_5_5,
     ],
     stdin: "pipe",
   });

@@ -1,4 +1,4 @@
-import { CLAUDE_EFFORTS, CLAUDE_MODELS, type ClaudeEffort, type ClaudeModel } from "./claude";
+import { CLAUDE_EFFORTS, type ClaudeEffort, type ClaudeModel } from "./claude";
 
 /**
  * What a due occurrence does while the task's previous run is still going:
@@ -12,11 +12,12 @@ export type ScheduledTaskOverlap = (typeof SCHEDULED_TASK_OVERLAPS)[number];
 export const SCHEDULED_TASK_KINDS = ["prompt", "command"] as const;
 export type ScheduledTaskKind = (typeof SCHEDULED_TASK_KINDS)[number];
 
-/** Models a task can pin; the bare `sonnet` / `haiku` aliases are left out, as they reach a previous generation. */
-export const SCHEDULED_TASK_MODELS = [CLAUDE_MODELS.OPUS, CLAUDE_MODELS.SONNET_5_5, CLAUDE_MODELS.HAIKU_5_5] as const;
 export const SCHEDULED_TASK_EFFORTS = Object.values(CLAUDE_EFFORTS);
 
-/** `prompt` only: null leaves the run to the configured / step default (`resolveModel`, `resolveEffort`). */
+/**
+ * `prompt` only: null leaves the run to the configured / step default
+ * (`resolveModel`, `resolveEffort`). The model is one of `claude.models`.
+ */
 interface ScheduledTaskModelChoice {
   model?: ClaudeModel | null;
   effort?: ClaudeEffort | null;

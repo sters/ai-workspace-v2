@@ -1,4 +1,8 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { _resetConfig, _setConfigFilePath } from "@/lib/config/resolver";
 import { parseScheduledTaskPlan } from "@/lib/pipelines/scheduled-task";
 import type { ScheduledTask } from "@/types/scheduled-task";
 
@@ -26,6 +30,23 @@ describe("parseScheduledTaskPlan", () => {
   it("takes the recommended model and effort, an empty one meaning the default", () => {
     const parsed = parseScheduledTaskPlan(JSON.stringify({ ...plan, model: "claude-haiku-5-5", effort: "" }), "r", []);
     expect(parsed).toMatchObject({ task: { model: "claude-haiku-5-5", effort: null } });
+  });
+
+  describe("with a configured model list", () => {
+    afterEach(() => {
+      _setConfigFilePath(null);
+      _resetConfig();
+    });
+
+    it("takes only the models the list names", () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scheduled-task-test-"));
+      fs.writeFileSync(path.join(dir, "config.yml"), "claude:\n  models: [claude-opus-5-5]\n");
+      _setConfigFilePath(path.join(dir, "config.yml"));
+      _resetConfig();
+
+      expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, model: "claude-opus-5-5" }), "r", [])).toMatchObject({ task: { model: "claude-opus-5-5" } });
+      expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, model: "claude-haiku-5-5" }), "r", [])).toEqual({ error: expect.any(String) });
+    });
   });
 
   it("targets an existing task it was offered, carrying both requests", () => {
