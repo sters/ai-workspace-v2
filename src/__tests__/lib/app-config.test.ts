@@ -614,6 +614,8 @@ describe("migrateConfigContent", () => {
       "  chatMaxTurnMs: 1080000",
       "  chatProgressModel: haiku",
       "  memoryEnabled: true",
+      "  inboxUserId: null",
+      "  userToken: \"\"",
       "",
     ].join("\n");
     const result = migrateConfigContent(content);

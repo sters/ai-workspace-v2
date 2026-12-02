@@ -11,6 +11,7 @@ import { parseCommand, USAGE, type Command } from "./commands";
 import { converse, hasThreadSession, type BoundWorkspace } from "./conversation";
 import { dispatch } from "./dispatcher";
 import { startNotifier, type Notifier } from "./notifier";
+import { attachInboxReceiver, type InboxReceiverOptions } from "./inbox";
 import { fetchThreadTranscript } from "./thread-fetch";
 import { mergeWithThreadLink } from "./thread-link";
 import {
@@ -34,6 +35,8 @@ export interface SlackServerOptions {
   allowedUserIds: Set<string>;
   /** Local API base URL, e.g. `http://localhost:3741`. */
   apiBaseUrl: string;
+  /** Collect this user's inbox from the messages received on their behalf; absent = no inbox. */
+  inbox?: InboxReceiverOptions;
 }
 
 export interface RunningSlackServer {
@@ -139,6 +142,8 @@ export async function startSlackServer(opts: SlackServerOptions): Promise<Runnin
     }
   });
 
+  const inbox = opts.inbox ? attachInboxReceiver(app, opts.inbox) : null;
+
   await app.start();
   console.log("[slack-server] Socket Mode connection established");
 
@@ -149,6 +154,7 @@ export async function startSlackServer(opts: SlackServerOptions): Promise<Runnin
     app,
     stop: async () => {
       notifier.stop();
+      inbox?.stop();
       await app.stop();
     },
   };

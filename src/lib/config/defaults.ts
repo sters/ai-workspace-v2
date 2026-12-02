@@ -59,6 +59,8 @@ export const CONFIG_DEFAULTS: AppConfig = {
     chatMaxTurnMs: 18 * 60 * 1000,
     chatProgressModel: CLAUDE_MODELS.HAIKU_5_5,
     memoryEnabled: true,
+    inboxUserId: null,
+    userToken: "",
   },
 };
 
@@ -93,6 +95,9 @@ export const OVERRIDABLE_SETTINGS_KEYS = new Set<keyof OperationTypeSettings>([
 ]);
 
 export const MODELS_LINE = "#   models: [<model>, ...]         # the models any model setting may name; others are ignored with a warning";
+
+export const INBOX_USER_LINE = "#   inboxUserId: null               # Slack user ID whose mentions / DMs / threads the inbox collects; null = no inbox";
+export const USER_TOKEN_LINE = '#   userToken: "{ENV:AIW_SLACK_USER_TOKEN}"   # xoxp-... of that user; reads threads for reply drafts and sends replies as them';
 
 export interface ConfigKeyDef {
   key: string;
@@ -153,6 +158,8 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "chatMaxTurnMs", section: "slack", defaultLine: "#   chatMaxTurnMs: 1080000          # hard cap per turn (ms) before giving up (18 min)" },
   { key: "chatProgressModel", section: "slack", defaultLine: "#   chatProgressModel: <model>      # model that summarizes interim progress to one line, one of claude.models; null = disable" },
   { key: "memoryEnabled", section: "slack", defaultLine: "#   memoryEnabled: true             # per-user memory the conversation can read/write via sqlite3" },
+  { key: "inboxUserId", section: "slack", defaultLine: INBOX_USER_LINE },
+  { key: "userToken", section: "slack", defaultLine: USER_TOKEN_LINE },
 ];
 
 /**

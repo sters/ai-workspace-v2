@@ -137,6 +137,17 @@ export interface AppConfig {
      * `sqlite3` CLI to recall/persist facts across threads. Default true.
      */
     memoryEnabled: boolean;
+    /**
+     * The Slack user whose inbox the bot keeps, from the messages the app
+     * receives on their behalf (its user-scoped `message.*` subscriptions).
+     * Messages received for anyone else are dropped. null = no inbox.
+     */
+    inboxUserId: string | null;
+    /**
+     * That user's OAuth token (`xoxp-...`): reads a thread for a reply draft
+     * and posts the reply as them. Empty = the inbox only collects.
+     */
+    userToken: string;
   };
 }
 

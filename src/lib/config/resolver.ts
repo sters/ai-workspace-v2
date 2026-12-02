@@ -362,6 +362,8 @@ function mergeSources(
       chatMaxTurnMs: pick(env.slack?.chatMaxTurnMs, file.slack?.chatMaxTurnMs, defaults.slack.chatMaxTurnMs),
       chatProgressModel: pick(env.slack?.chatProgressModel, file.slack?.chatProgressModel, defaults.slack.chatProgressModel),
       memoryEnabled: pick(env.slack?.memoryEnabled, file.slack?.memoryEnabled, defaults.slack.memoryEnabled),
+      inboxUserId: pick(env.slack?.inboxUserId, file.slack?.inboxUserId, defaults.slack.inboxUserId),
+      userToken: pick(env.slack?.userToken, file.slack?.userToken, defaults.slack.userToken),
     },
   };
 }

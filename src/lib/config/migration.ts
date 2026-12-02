@@ -5,6 +5,8 @@ import {
   KNOWN_CONFIG_KEYS,
   LEGACY_TOP_LEVEL_KEYS,
   MODELS_LINE,
+  INBOX_USER_LINE,
+  USER_TOKEN_LINE,
   OPERATION_TYPE_NAMES,
   OVERRIDABLE_SETTINGS_KEYS,
 } from "./defaults";
@@ -70,6 +72,8 @@ export function generateDefaultConfigContent(): string {
     "#   chatMaxTurnMs: 1080000          # hard cap per turn (ms) before giving up (18 min)",
     "#   chatProgressModel: <model>      # model that summarizes interim progress to one line, one of claude.models; null = disable",
     "#   memoryEnabled: true             # per-user memory the conversation can read/write via sqlite3",
+    INBOX_USER_LINE,
+    USER_TOKEN_LINE,
     "",
   ];
   return lines.join("\n");
