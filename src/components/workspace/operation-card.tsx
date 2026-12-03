@@ -141,9 +141,16 @@ export function OperationCard({
                     onClick={async () => {
                       setRetrying(true);
                       try {
+                        // An autonomous run started from init has its workspace once
+                        // init created it; replaying init would create another.
+                        const resumesWorkspace =
+                          operation.type === "autonomous" &&
+                          operation.inputs?.startWith === "init" &&
+                          !!operation.workspace;
                         await onStartOperation(operation.type, {
                           workspace: operation.workspace,
                           ...operation.inputs,
+                          ...(resumesWorkspace && { startWith: "execute" }),
                         });
                       } finally {
                         setRetrying(false);

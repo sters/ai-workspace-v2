@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "bun:test";
 import { OperationCard } from "@/components/workspace/operation-card";
 import type {
@@ -78,5 +78,44 @@ describe("OperationCard results", () => {
     renderCard({ content: "collected the reviews" });
 
     expect(screen.getByText("collected the reviews")).toBeInTheDocument();
+  });
+});
+
+describe("OperationCard retry", () => {
+  function clickRetry(operation: Partial<OperationListItem>) {
+    sseEvents = [];
+    const onStartOperation = vi.fn(async () => {});
+    render(
+      <OperationCard
+        operation={{
+          id: "op-1",
+          type: "autonomous",
+          workspace: "",
+          status: "failed",
+          startedAt: "2026-09-23T00:00:00.000Z",
+          ...operation,
+        }}
+        onStartOperation={onStartOperation}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    return onStartOperation.mock.calls[0];
+  }
+
+  const initInputs = { startWith: "init", description: "add login", interactionLevel: "mid" };
+
+  it("continues an autonomous run in the workspace its init created", () => {
+    expect(clickRetry({ workspace: "add-login-20260923", inputs: initInputs })).toEqual([
+      "autonomous",
+      { workspace: "add-login-20260923", ...initInputs, startWith: "execute" },
+    ]);
+  });
+
+  it("starts over when the init never created a workspace", () => {
+    expect(clickRetry({ inputs: initInputs })).toEqual([
+      "autonomous",
+      { workspace: "", ...initInputs },
+    ]);
   });
 });
