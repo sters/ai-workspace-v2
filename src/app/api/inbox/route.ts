@@ -23,10 +23,10 @@ export async function GET(request: Request) {
     const draftStatus = item.draftOperationId ? getOperation(item.draftOperationId)?.status : undefined;
     return { ...item, drafting: draftStatus === "running", draftFailed: draftStatus === "failed" && !item.draft };
   });
-  const { inboxUserId, userToken } = getConfig().slack;
+  const { inboxUserId, userToken, inboxReactions } = getConfig().slack;
   return Response.json({
     items,
     gaps: listInboxGaps("slack", new Date(Date.now() - GAPS_SHOWN_MS)),
-    slack: { collecting: Boolean(inboxUserId), canReply: Boolean(inboxUserId && userToken) },
+    slack: { collecting: Boolean(inboxUserId), canReply: Boolean(inboxUserId && userToken), reactions: inboxReactions },
   });
 }

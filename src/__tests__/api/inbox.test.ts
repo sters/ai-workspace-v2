@@ -10,11 +10,13 @@ import { parseInboxDraft } from "@/lib/pipelines/draft-inbox-reply";
 
 const realSlackApi = { ...actualSlackApi };
 const postSlackReply = vi.fn();
-vi.mock("@/lib/inbox/slack-api", () => ({ ...realSlackApi, postSlackReply }));
+const addSlackReaction = vi.fn();
+vi.mock("@/lib/inbox/slack-api", () => ({ ...realSlackApi, postSlackReply, addSlackReaction }));
 
 const { GET } = await import("@/app/api/inbox/route");
 const { POST: resolve } = await import("@/app/api/inbox/resolve/route");
 const { POST: reply } = await import("@/app/api/inbox/reply/route");
+const { POST: react } = await import("@/app/api/inbox/react/route");
 
 function post(handler: (r: Request) => Promise<Response>, payload: unknown) {
   return handler(new Request("http://localhost/", { method: "POST", body: JSON.stringify(payload) }));
@@ -37,6 +39,7 @@ describe("/api/inbox", () => {
     _setDbPath(":memory:");
     getDb();
     postSlackReply.mockReset();
+    addSlackReaction.mockReset();
   });
 
   it("lists open items, and closed ones only when asked", async () => {
@@ -67,6 +70,27 @@ describe("/api/inbox", () => {
     const res = await post(reply, { itemId: id, text: "on it" });
     expect(res.status).toBe(502);
     expect((await res.json()).error).toContain("not_in_channel");
+    expect(getInboxItem(id)!.status).toBe("open");
+  });
+
+  it("reacts to the latest message and settles the item, only with a configured reaction", async () => {
+    const id = slackItem();
+    addSlackReaction.mockResolvedValue({ ok: true });
+
+    expect((await post(react, { itemId: id, reaction: "tada" })).status).toBe(400);
+    expect(addSlackReaction).not.toHaveBeenCalled();
+
+    expect((await post(react, { itemId: id, reaction: "white_check_mark" })).status).toBe(200);
+    expect(addSlackReaction.mock.calls[0].slice(1, 3)).toEqual(["300.0", "white_check_mark"]);
+    expect(getInboxItem(id)!.status).toBe("done");
+  });
+
+  it("reports a reaction Slack refused and changes nothing", async () => {
+    const id = slackItem();
+    addSlackReaction.mockResolvedValue({ ok: false, error: "missing_scope" });
+    const res = await post(react, { itemId: id, reaction: "white_check_mark" });
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toContain("missing_scope");
     expect(getInboxItem(id)!.status).toBe("open");
   });
 });

@@ -73,6 +73,17 @@ describe("InboxItemCard", () => {
     expect(screen.getByRole("button", { name: "Send as you" })).toBeDisabled();
   });
 
+  it("reacts with a configured reaction to mark the item done", async () => {
+    render(<InboxItemCard item={item()} canReply reactions={["white_check_mark", "pray"]} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "React :pray: and mark done" }));
+    await waitFor(() => expect(bodyOf("/api/inbox/react")).toEqual({ itemId: 7, reaction: "pray" }));
+  });
+
+  it("offers no reaction without a user token", () => {
+    render(<InboxItemCard item={item()} canReply={false} reactions={["white_check_mark"]} onChanged={onChanged} />);
+    expect(screen.queryByRole("button", { name: /^React / })).toBeNull();
+  });
+
   it("marks the item done or dismissed", async () => {
     render(<InboxItemCard item={item()} canReply onChanged={onChanged} />);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));

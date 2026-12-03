@@ -365,6 +365,7 @@ function mergeSources(
       inboxUserId: pick(env.slack?.inboxUserId, file.slack?.inboxUserId, defaults.slack.inboxUserId),
       inboxBroadcastMentions: pick(env.slack?.inboxBroadcastMentions, file.slack?.inboxBroadcastMentions, defaults.slack.inboxBroadcastMentions),
       userToken: pick(env.slack?.userToken, file.slack?.userToken, defaults.slack.userToken),
+      inboxReactions: env.slack?.inboxReactions ?? file.slack?.inboxReactions ?? defaults.slack.inboxReactions,
     },
   };
 }

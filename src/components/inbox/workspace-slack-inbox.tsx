@@ -10,7 +10,7 @@ export function WorkspaceSlackInbox({ workspaceName }: { workspaceName: string }
     <section className="space-y-2">
       <h2 className="text-sm font-medium">Slack conversations</h2>
       {items.map((item) => (
-        <InboxItemCard key={item.id} item={item} canReply={data?.slack.canReply ?? false} onChanged={() => void mutate()} />
+        <InboxItemCard key={item.id} item={item} canReply={data?.slack.canReply ?? false} reactions={data?.slack.reactions} onChanged={() => void mutate()} />
       ))}
     </section>
   );

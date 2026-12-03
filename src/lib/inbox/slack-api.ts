@@ -1,7 +1,7 @@
 /**
  * What the web server does on Slack for an inbox item, with the inbox user's
  * own token (`slack.userToken`): read the conversation for a reply draft, and
- * post the reply as them. Without a token the draft reads the stored entries
+ * post the reply or a reaction as them. Without a token the draft reads the stored entries
  * and nothing can be posted.
  */
 
@@ -56,5 +56,18 @@ export async function postSlackReply(item: InboxItem, text: string, userToken: s
     return res.ok && res.ts ? { ok: true, ts: res.ts } : { ok: false, error: res.error ?? "chat.postMessage failed" };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Adds `name` as the inbox user to the message at `ts` in the item's conversation; one already there counts. */
+export async function addSlackReaction(item: InboxItem, ts: string, name: string, userToken: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!userToken) return { ok: false, error: "slack.userToken is not set" };
+  try {
+    await new WebClient(userToken).reactions.add({ channel: item.meta.channel, timestamp: ts, name });
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { data?: { error?: string } }).data?.error;
+    if (code === "already_reacted") return { ok: true };
+    return { ok: false, error: code ?? (err instanceof Error ? err.message : String(err)) };
   }
 }

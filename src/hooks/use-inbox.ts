@@ -10,7 +10,7 @@ export interface InboxListItem extends InboxItem {
 export interface InboxResponse {
   items: InboxListItem[];
   gaps: InboxGap[];
-  slack: { collecting: boolean; canReply: boolean };
+  slack: { collecting: boolean; canReply: boolean; reactions: string[] };
 }
 
 const REFRESH_MS = 10_000;

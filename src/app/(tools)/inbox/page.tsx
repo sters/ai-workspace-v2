@@ -87,7 +87,7 @@ export default function InboxPage() {
 
       <div className="space-y-2">
         {items.map((item) => (
-          <InboxItemCard key={item.id} item={item} canReply={data?.slack.canReply ?? false} onChanged={() => void mutate()} />
+          <InboxItemCard key={item.id} item={item} canReply={data?.slack.canReply ?? false} reactions={data?.slack.reactions} onChanged={() => void mutate()} />
         ))}
       </div>
     </div>

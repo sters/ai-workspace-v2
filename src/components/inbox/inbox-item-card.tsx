@@ -80,11 +80,14 @@ function EntryRow({ entry, slack }: { entry: InboxEntry; slack: boolean }) {
 export function InboxItemCard({
   item,
   canReply,
+  reactions = [],
   onChanged,
 }: {
   item: InboxListItem;
   /** A user token is configured, so a reply can be posted as the user. */
   canReply: boolean;
+  /** Emoji names that react as the user to the latest message and mark the item done. */
+  reactions?: string[];
   onChanged: () => void;
 }) {
   const router = useRouter();
@@ -245,6 +248,20 @@ export function InboxItemCard({
         )}
         {item.status !== "done" && (
           <>
+            {isSlack &&
+              canReply &&
+              reactions.map((name) => (
+                <Button
+                  key={name}
+                  variant="outline-muted"
+                  disabled={busy !== null}
+                  aria-label={`React :${name}: and mark done`}
+                  title={`React :${name}: as you and mark done`}
+                  onClick={() => void run(`react:${name}`, "/api/inbox/react", { itemId: item.id, reaction: name })}
+                >
+                  :{name}:
+                </Button>
+              ))}
             <Button variant="outline-muted" disabled={busy !== null} onClick={() => void resolve("done")}>
               Done
             </Button>

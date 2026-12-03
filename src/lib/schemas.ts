@@ -387,6 +387,10 @@ export const inboxReplySchema = inboxItemIdSchema.extend({
   text: z.string().trim().min(1, "text is required"),
 });
 
+export const inboxReactSchema = inboxItemIdSchema.extend({
+  reaction: z.string().trim().min(1, "reaction is required"),
+});
+
 /** Archive toggle; `closeOpenPrs` is required to archive a workspace with open PRs. */
 export const archiveWorkspaceSchema = z.object({
   closeOpenPrs: z.boolean().optional(),

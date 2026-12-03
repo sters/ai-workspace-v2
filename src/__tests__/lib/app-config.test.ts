@@ -617,6 +617,7 @@ describe("migrateConfigContent", () => {
       "  inboxUserId: null",
       "  inboxBroadcastMentions: false",
       "  userToken: \"\"",
+      "  inboxReactions: [white_check_mark]",
       "",
     ].join("\n");
     const result = migrateConfigContent(content);
