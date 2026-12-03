@@ -258,20 +258,25 @@ export function InboxItemCard({
         )}
         {item.status !== "done" && (
           <>
-            {isSlack &&
-              canReply &&
-              reactions.map((name) => (
-                <Button
-                  key={name}
-                  variant="outline-muted"
-                  disabled={busy !== null}
-                  aria-label={`React :${name}: and mark done`}
-                  title={`React :${name}: as you and mark done`}
-                  onClick={() => void run(`react:${name}`, "/api/inbox/react", { itemId: item.id, reaction: name })}
-                >
-                  :{name}:
-                </Button>
-              ))}
+            {isSlack && canReply && reactions.length > 0 && (
+              <select
+                aria-label="React as you and mark done"
+                title="React to the latest message as you and mark done"
+                value=""
+                disabled={busy !== null}
+                onChange={(e) => void run("react", "/api/inbox/react", { itemId: item.id, reaction: e.target.value })}
+                className="rounded-md border bg-background px-2 py-1.5 text-sm"
+              >
+                <option value="" disabled>
+                  {busy === "react" ? "Reacting…" : "React…"}
+                </option>
+                {reactions.map((name) => (
+                  <option key={name} value={name}>
+                    :{name}:
+                  </option>
+                ))}
+              </select>
+            )}
             <Button variant="outline-muted" disabled={busy !== null} onClick={() => void resolve("done")}>
               Done
             </Button>
