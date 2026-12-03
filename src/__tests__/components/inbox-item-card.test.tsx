@@ -84,6 +84,22 @@ describe("InboxItemCard", () => {
     expect(screen.queryByRole("button", { name: /^React / })).toBeNull();
   });
 
+  it("folds a long PR comment to its last lines until asked", () => {
+    const body = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`).join("\n");
+    const pr = item({
+      source: "pr", title: "acme/widgets#1", url: null,
+      entries: [{ ...item().entries[0], body }],
+    });
+    const { container } = render(<InboxItemCard item={pr} canReply={false} onChanged={onChanged} />);
+    const shown = () => container.querySelector("li p")?.textContent;
+    expect(shown()).toBe(body.split("\n").slice(4).join("\n"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Show 4 earlier lines" }));
+    expect(shown()).toBe(body);
+    fireEvent.click(screen.getByRole("button", { name: "Fold earlier lines" }));
+    expect(shown()).toBe(body.split("\n").slice(4).join("\n"));
+  });
+
   it("marks the item done or dismissed", async () => {
     render(<InboxItemCard item={item()} canReply onChanged={onChanged} />);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));

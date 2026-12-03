@@ -15,6 +15,8 @@ import type { InboxEntry, InboxReason, InboxSource } from "@/types/inbox";
 
 /** Entries shown before "Show all". */
 const COLLAPSED_ENTRIES = 3;
+/** A PR entry's trailing lines shown before "Show earlier lines". */
+const COLLAPSED_PR_LINES = 8;
 
 export const STATUS_LABELS = { open: "TODO", in_progress: "InProgress", done: "DONE" } as const;
 
@@ -57,6 +59,11 @@ export function inboxChatTopic(item: InboxListItem): string {
 }
 
 function EntryRow({ entry, slack }: { entry: InboxEntry; slack: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const lines = entry.body.split("\n");
+  const foldable = slack ? 0 : Math.max(0, lines.length - COLLAPSED_PR_LINES);
+  const folded = expanded ? 0 : foldable;
+  const body = folded ? lines.slice(folded).join("\n") : entry.body;
   return (
     <li className={cn("text-xs", entry.state === "done" && "text-muted-foreground")}>
       <div className="flex flex-wrap items-center gap-x-2">
@@ -69,9 +76,12 @@ function EntryRow({ entry, slack }: { entry: InboxEntry; slack: boolean }) {
           </a>
         )}
       </div>
-      {entry.body && (
-        <p className="mt-0.5 whitespace-pre-wrap break-words">{slack ? <SlackText text={entry.body} /> : entry.body}</p>
+      {foldable > 0 && (
+        <Button variant="ghost" onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Fold earlier lines" : `Show ${foldable} earlier lines`}
+        </Button>
       )}
+      {entry.body && <p className="mt-0.5 whitespace-pre-wrap break-words">{slack ? <SlackText text={entry.body} /> : body}</p>}
       {entry.note && <p className="mt-0.5 text-muted-foreground">Judge: {entry.note}</p>}
     </li>
   );
