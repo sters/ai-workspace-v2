@@ -80,15 +80,15 @@ describe("/api/inbox", () => {
     expect((await post(react, { itemId: id, reaction: "tada" })).status).toBe(400);
     expect(addSlackReaction).not.toHaveBeenCalled();
 
-    expect((await post(react, { itemId: id, reaction: "white_check_mark" })).status).toBe(200);
-    expect(addSlackReaction.mock.calls[0].slice(1, 3)).toEqual(["300.0", "white_check_mark"]);
+    expect((await post(react, { itemId: id, reaction: "eyes" })).status).toBe(200);
+    expect(addSlackReaction.mock.calls[0].slice(1, 3)).toEqual(["300.0", "eyes"]);
     expect(getInboxItem(id)!.status).toBe("done");
   });
 
   it("reports a reaction Slack refused and changes nothing", async () => {
     const id = slackItem();
     addSlackReaction.mockResolvedValue({ ok: false, error: "missing_scope" });
-    const res = await post(react, { itemId: id, reaction: "white_check_mark" });
+    const res = await post(react, { itemId: id, reaction: "eyes" });
     expect(res.status).toBe(502);
     expect((await res.json()).error).toContain("missing_scope");
     expect(getInboxItem(id)!.status).toBe("open");
