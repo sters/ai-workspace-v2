@@ -30,6 +30,7 @@ import ScheduledJobsPage from "@/app/(tools)/scheduled-jobs/page";
 import InboxPage from "@/app/(tools)/inbox/page";
 import AiwSettingsPage from "@/app/(tools)/settings/aiw/page";
 import InboxReactionsPage from "@/app/(tools)/settings/inbox-reactions/page";
+import OpenersPage from "@/app/(tools)/settings/openers/page";
 import ClaudeAuthPage from "@/app/(tools)/settings/claude/auth/page";
 import ClaudeMcpServersPage from "@/app/(tools)/settings/claude/mcp-servers/page";
 import ClaudeUsagePage from "@/app/(tools)/settings/claude/usage/page";
@@ -156,6 +157,7 @@ const routeTree = rootRoute.addChildren([
     page(toolsRoute, "inbox", InboxPage),
     page(toolsRoute, "settings/aiw", AiwSettingsPage),
     page(toolsRoute, "settings/inbox-reactions", InboxReactionsPage),
+    page(toolsRoute, "settings/openers", OpenersPage),
     page(toolsRoute, "settings/claude/auth", ClaudeAuthPage),
     page(toolsRoute, "settings/claude/mcp-servers", ClaudeMcpServersPage),
     page(toolsRoute, "settings/claude/usage", ClaudeUsagePage),

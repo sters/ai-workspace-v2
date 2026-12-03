@@ -21,8 +21,6 @@ export {
   loadConfigFile,
   normalizeRawConfig,
   setWorkspaceRoot,
-  ConfigValidationError,
-  validateOpeners,
   _resetConfig,
   _resetWorkspaceRoot,
   _setConfigFilePath,

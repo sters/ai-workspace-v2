@@ -37,10 +37,6 @@ export const CONFIG_DEFAULTS: AppConfig = {
   chat: {
     model: null,
   },
-  openers: [
-    { name: "Editor (VSCode)", command: "code {path}" },
-    { name: "Terminal", command: "open -a Terminal {path}" },
-  ],
   suggest: {
     enabled: true,
   },
@@ -133,17 +129,6 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "effort", section: "operations", defaultLine: "#   effort: null                   # null = per-step default (low / medium / high / xhigh / max)" },
   { key: "chat", section: null, defaultLine: "# chat:" },
   { key: "model", section: "chat", defaultLine: "#   model: null                    # default model for interactive chat, one of claude.models (null = CLI default)" },
-  {
-    key: "openers",
-    section: null,
-    defaultLine: [
-      "# openers:",
-      "#   - name: Editor (VSCode)",
-      "#     command: code {path}",
-      "#   - name: Terminal",
-      "#     command: open -a Terminal {path}",
-    ].join("\n"),
-  },
   { key: "suggest", section: null, defaultLine: "# suggest:" },
   { key: "enabled", section: "suggest", defaultLine: "#   enabled: true                  # false disables the post-operation workspace-suggestion feature" },
   { key: "hooks", section: null, defaultLine: "# hooks:" },
@@ -168,12 +153,14 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
 /**
  * Legacy top-level keys that the migrator should recognize (and therefore not
  * comment out as "unknown") but should never add to a new or partial config
- * file. `editor` / `terminal` are converted to `openers` at runtime by
- * `normalizeRawConfig`; `watcher` is read once by the worker to seed the
- * built-in PR watcher task.
+ * file. `openers` (and the older `editor` / `terminal`, converted to it by
+ * `normalizeRawConfig`) is read once by a database migration to seed the
+ * `openers` table; `watcher` is read once by the worker to seed the built-in
+ * PR watcher task.
  */
 export const LEGACY_TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([
   "editor",
   "terminal",
+  "openers",
   "watcher",
 ]);

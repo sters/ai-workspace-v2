@@ -2,7 +2,8 @@ import { pathExists } from "@/lib/fs";
 import path from "node:path";
 import { openSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";
-import { getConfig, resolveWorkspacePath } from "@/lib/config";
+import { resolveWorkspacePath } from "@/lib/config";
+import { listOpeners } from "@/lib/db/settings-lists";
 import { getCleanEnv } from "@/lib/env";
 
 export async function POST(request: Request) {
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Workspace not found" }, { status: 404 });
   }
 
-  const opener = getConfig().openers.find((o) => o.name === parsed.data.openerName);
+  const opener = listOpeners().find((o) => o.name === parsed.data.openerName);
   if (!opener) {
     return Response.json(
       { error: `Unknown opener: ${parsed.data.openerName}` },
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   // `tmux new -s ws "{path}"`, etc.) and so paths with spaces are handled
   // correctly. The path is shell-quoted defensively even though it can only
   // come from a validated workspace + subPath; users can shoot themselves
-  // in the foot via `command` (it's their config) but injected paths
+  // in the foot via `command` (it's their own setting) but injected paths
   // shouldn't be able to.
   const quotedPath = `'${targetPath.replace(/'/g, `'\\''`)}'`;
   const finalCmd = opener.command.replaceAll("{path}", quotedPath);

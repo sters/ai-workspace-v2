@@ -1,5 +1,28 @@
 import type { Database } from "bun:sqlite";
+import { getConfigFilePath, loadConfigFile } from "@/lib/config/resolver";
 import { parseRunUsage } from "@/lib/parsers/run-usage";
+import { openerSchema } from "@/lib/schemas";
+import type { Opener } from "@/types/opener";
+
+const DEFAULT_OPENERS: Opener[] = [
+  { name: "Editor (VSCode)", command: "code {path}" },
+  { name: "Terminal", command: "open -a Terminal {path}" },
+];
+
+/** The openers config.yml had before they moved to the database, the defaults when it named none. */
+function openersFromConfigFile(): Opener[] {
+  let listed: unknown;
+  try {
+    listed = (loadConfigFile(getConfigFilePath()) as { openers?: unknown } | null)?.openers;
+  } catch {
+    listed = undefined;
+  }
+  if (!Array.isArray(listed)) return DEFAULT_OPENERS;
+  return listed.flatMap((entry) => {
+    const parsed = openerSchema.safeParse(entry);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
 
 interface Migration {
   version: number;
@@ -554,6 +577,20 @@ const migrations: Migration[] = [
         );
         INSERT OR IGNORE INTO inbox_reactions (name, position) VALUES ('+1', 0), ('eyes', 1), ('ok_men', 2);
       `);
+    },
+  },
+  {
+    version: 31,
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS openers (
+          name     TEXT PRIMARY KEY,
+          command  TEXT NOT NULL,
+          position INTEGER NOT NULL
+        );
+      `);
+      const insert = db.query("INSERT OR IGNORE INTO openers (name, command, position) VALUES (?, ?, ?)");
+      openersFromConfigFile().forEach((o, i) => insert.run(o.name, o.command, i));
     },
   },
 ];

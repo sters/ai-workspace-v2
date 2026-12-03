@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
-import type { AppConfig, Opener, OperationTypeSettings } from "@/types/config";
+import type { AppConfig, OperationTypeSettings } from "@/types/config";
+import type { Opener } from "@/types/opener";
 import type { OperationType } from "@/types/operation";
 import { CONFIG_DEFAULTS, OPERATION_TYPE_NAMES } from "./defaults";
 import { substituteEnvVars } from "./env-substitution";
@@ -68,52 +69,6 @@ export function normalizeRawConfig(raw: Record<string, unknown>): Partial<AppCon
   delete (result as Record<string, unknown>).terminal;
 
   return result as Partial<AppConfig>;
-}
-
-/**
- * Validate the `openers` array. Throws ConfigValidationError on the first
- * problem encountered (so the error message is actionable). Called by the
- * `/api/config` route — not at config load time, so a malformed `openers`
- * doesn't break unrelated parts of the dashboard.
- */
-export function validateOpeners(value: unknown): asserts value is Opener[] {
-  if (!Array.isArray(value)) {
-    throw new ConfigValidationError("openers must be an array");
-  }
-  const seen = new Set<string>();
-  for (let i = 0; i < value.length; i++) {
-    const entry = value[i];
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      throw new ConfigValidationError(
-        `openers[${i}] must be an object with name + command`,
-      );
-    }
-    const e = entry as Record<string, unknown>;
-    if (typeof e.name !== "string" || e.name.trim() === "") {
-      throw new ConfigValidationError(
-        `openers[${i}].name must be a non-empty string`,
-      );
-    }
-    if (typeof e.command !== "string" || !e.command.includes("{path}")) {
-      throw new ConfigValidationError(
-        `openers[${i}].command must contain the "{path}" placeholder`,
-      );
-    }
-    if (seen.has(e.name)) {
-      throw new ConfigValidationError(
-        `openers[${i}].name "${e.name}" is duplicated; names must be unique`,
-      );
-    }
-    seen.add(e.name);
-  }
-}
-
-/** Thrown when the `openers` array fails validation. */
-export class ConfigValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ConfigValidationError";
-  }
 }
 
 /**
@@ -333,8 +288,6 @@ function mergeSources(
     chat: {
       model: pick(env.chat?.model, file.chat?.model, defaults.chat.model),
     },
-    // openers is an array — file fully replaces defaults if present (no per-entry merging).
-    openers: env.openers ?? file.openers ?? defaults.openers,
     suggest: {
       enabled: pick(env.suggest?.enabled, file.suggest?.enabled, defaults.suggest.enabled),
     },

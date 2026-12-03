@@ -13,7 +13,6 @@ import {
   generateDefaultConfigContent,
   migrateConfigContent,
   migrateConfigFile,
-  validateOpeners,
 } from "@/lib/config";
 
 describe("loadConfigFile", () => {
@@ -103,7 +102,7 @@ describe("normalizeRawConfig", () => {
   it("migrates legacy editor + terminal keys into openers", () => {
     const raw = { editor: "vim {path}", terminal: "open -a iTerm {path}" };
     const result = normalizeRawConfig(raw);
-    expect(result.openers).toEqual([
+    expect((result as Record<string, unknown>).openers).toEqual([
       { name: "Editor (VSCode)", command: "vim {path}" },
       { name: "Terminal", command: "open -a iTerm {path}" },
     ]);
@@ -117,54 +116,8 @@ describe("normalizeRawConfig", () => {
       openers: [{ name: "Custom", command: "cursor {path}" }],
     };
     const result = normalizeRawConfig(raw);
-    expect(result.openers).toEqual([{ name: "Custom", command: "cursor {path}" }]);
+    expect((result as Record<string, unknown>).openers).toEqual([{ name: "Custom", command: "cursor {path}" }]);
     expect((result as Record<string, unknown>).editor).toBeUndefined();
-  });
-
-  it("does not validate openers (validation is deferred to API)", () => {
-    // Malformed openers must NOT throw at parse time — that would break
-    // every API route that calls getConfig(). Validation runs in /api/config.
-    expect(() =>
-      normalizeRawConfig({
-        openers: [{ name: "Bad", command: "code" }],
-      }),
-    ).not.toThrow();
-  });
-});
-
-describe("validateOpeners", () => {
-  it("accepts valid openers", () => {
-    expect(() =>
-      validateOpeners([
-        { name: "Editor", command: "code {path}" },
-        { name: "Term", command: "open {path}" },
-      ]),
-    ).not.toThrow();
-  });
-
-  it("throws when command is missing {path}", () => {
-    expect(() => validateOpeners([{ name: "Bad", command: "code" }])).toThrow(
-      /\{path\}/,
-    );
-  });
-
-  it("throws when names are duplicated", () => {
-    expect(() =>
-      validateOpeners([
-        { name: "Same", command: "a {path}" },
-        { name: "Same", command: "b {path}" },
-      ]),
-    ).toThrow(/duplicated/);
-  });
-
-  it("throws when name is empty", () => {
-    expect(() => validateOpeners([{ name: "  ", command: "a {path}" }])).toThrow(
-      /non-empty/,
-    );
-  });
-
-  it("throws when value is not an array", () => {
-    expect(() => validateOpeners("nope" as unknown)).toThrow(/array/);
   });
 
   it("returns config unchanged when no type overrides present", () => {
@@ -229,15 +182,6 @@ describe("mergeConfig", () => {
     expect(result.operations.claudeTimeoutMinutes).toBe(20);
     expect(result.operations.functionTimeoutMinutes).toBe(3);
     expect(result.operations.defaultInteractionLevel).toBe("mid");
-  });
-
-  // Arrays are replaced wholesale, not merged element-wise.
-  it("file config replaces openers default", () => {
-    const fileConfig: Partial<AppConfig> = {
-      openers: [{ name: "Custom", command: "cursor {path}" }],
-    };
-    const result = mergeConfig(CONFIG_DEFAULTS, fileConfig, {});
-    expect(result.openers).toEqual([{ name: "Custom", command: "cursor {path}" }]);
   });
 
   it("merges typeOverrides from file config", () => {
@@ -398,8 +342,7 @@ describe("ensureConfigFile", () => {
       expect(fs.existsSync(tmpPath)).toBe(true);
       const content = fs.readFileSync(tmpPath, "utf-8");
       expect(content).toContain("# ai-workspace configuration");
-      expect(content).toContain("# openers:");
-      expect(content).toContain("#   - name: Editor (VSCode)");
+      expect(content).not.toContain("openers:");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
@@ -415,9 +358,8 @@ describe("ensureConfigFile", () => {
       const created = ensureConfigFile(tmpPath);
       expect(created).toBe(false);
       const content = fs.readFileSync(tmpPath, "utf-8");
-      // Legacy `editor:` key is left intact (runtime auto-migrates it to openers)
+      // Legacy `editor:` key is left intact (the openers migration reads it once)
       expect(content).toContain("editor: vim {path}");
-      expect(content).toContain("# openers:");
       expect(content).toContain("# operations:");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });

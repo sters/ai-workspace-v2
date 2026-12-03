@@ -67,6 +67,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: "Snippet: Chat", href: "/settings/snippet/chat" },
       { label: "Snippet: Verify", href: "/settings/snippet/verify" },
       { label: "Inbox Reactions", href: "/settings/inbox-reactions" },
+      { label: "Openers", href: "/settings/openers" },
       { label: "Claude Auth", href: "/settings/claude/auth" },
       { label: "Claude Settings", href: "/settings/claude/settings" },
       { label: "Claude MCP Servers", href: "/settings/claude/mcp-servers" },

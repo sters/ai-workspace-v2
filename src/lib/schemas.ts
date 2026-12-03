@@ -402,6 +402,17 @@ export const inboxReactionsSchema = z.object({
   ),
 });
 
+export const openerSchema = z.object({
+  name: z.string().trim().min(1, "an opener needs a name"),
+  command: z.string().trim().includes("{path}", { message: 'an opener\'s command must contain the "{path}" placeholder' }),
+});
+
+export const openersSchema = z.object({
+  openers: z
+    .array(openerSchema)
+    .refine((list) => new Set(list.map((o) => o.name)).size === list.length, "opener names must be unique"),
+});
+
 /** Archive toggle; `closeOpenPrs` is required to archive a workspace with open PRs. */
 export const archiveWorkspaceSchema = z.object({
   closeOpenPrs: z.boolean().optional(),
