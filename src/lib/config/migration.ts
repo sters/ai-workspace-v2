@@ -8,7 +8,6 @@ import {
   INBOX_USER_LINE,
   USER_TOKEN_LINE,
   INBOX_BROADCAST_LINE,
-  INBOX_REACTIONS_LINE,
   OPERATION_TYPE_NAMES,
   OVERRIDABLE_SETTINGS_KEYS,
 } from "./defaults";
@@ -77,8 +76,7 @@ export function generateDefaultConfigContent(): string {
     INBOX_USER_LINE,
     INBOX_BROADCAST_LINE,
     USER_TOKEN_LINE,
-    INBOX_REACTIONS_LINE,
-    "",
+      "",
   ];
   return lines.join("\n");
 }

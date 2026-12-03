@@ -391,6 +391,17 @@ export const inboxReactSchema = inboxItemIdSchema.extend({
   reaction: z.string().trim().min(1, "reaction is required"),
 });
 
+/** Slack emoji names, written with or without the surrounding colons. */
+export const inboxReactionsSchema = z.object({
+  reactions: z.array(
+    z
+      .string()
+      .trim()
+      .transform((s) => s.replace(/^:|:$/g, ""))
+      .pipe(z.string().regex(/^[a-z0-9_+'-]+$/i, "an emoji name is letters, digits, _ + - ' only")),
+  ),
+});
+
 /** Archive toggle; `closeOpenPrs` is required to archive a workspace with open PRs. */
 export const archiveWorkspaceSchema = z.object({
   closeOpenPrs: z.boolean().optional(),

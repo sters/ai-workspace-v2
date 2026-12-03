@@ -17,6 +17,7 @@ const { GET } = await import("@/app/api/inbox/route");
 const { POST: resolve } = await import("@/app/api/inbox/resolve/route");
 const { POST: reply } = await import("@/app/api/inbox/reply/route");
 const { POST: react } = await import("@/app/api/inbox/react/route");
+const reactions = await import("@/app/api/inbox/reactions/route");
 
 function post(handler: (r: Request) => Promise<Response>, payload: unknown) {
   return handler(new Request("http://localhost/", { method: "POST", body: JSON.stringify(payload) }));
@@ -78,6 +79,7 @@ describe("/api/inbox", () => {
     addSlackReaction.mockResolvedValue({ ok: true });
 
     expect((await post(react, { itemId: id, reaction: "tada" })).status).toBe(400);
+    expect((await list()).slack.reactions).toEqual(["+1", "eyes", "ok_men"]);
     expect(addSlackReaction).not.toHaveBeenCalled();
 
     expect((await post(react, { itemId: id, reaction: "eyes" })).status).toBe(200);
@@ -92,6 +94,22 @@ describe("/api/inbox", () => {
     expect(res.status).toBe(502);
     expect((await res.json()).error).toContain("missing_scope");
     expect(getInboxItem(id)!.status).toBe("open");
+  });
+});
+
+describe("/api/inbox/reactions", () => {
+  beforeEach(() => {
+    _resetDb();
+    _setDbPath(":memory:");
+    getDb();
+  });
+
+  it("replaces the list, trimming colons and refusing a name Slack cannot have", async () => {
+    const put = (names: unknown) => reactions.PUT(new Request("http://localhost/", { method: "PUT", body: JSON.stringify({ reactions: names }) }));
+    expect((await put([":tada:", " pray "])).status).toBe(200);
+    expect((await (await reactions.GET()).json()).reactions).toEqual(["tada", "pray"]);
+    expect((await put(["two words"])).status).toBe(400);
+    expect((await (await reactions.GET()).json()).reactions).toEqual(["tada", "pray"]);
   });
 });
 

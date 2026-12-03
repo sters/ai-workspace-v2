@@ -544,6 +544,18 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 30,
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS inbox_reactions (
+          name     TEXT PRIMARY KEY,
+          position INTEGER NOT NULL
+        );
+        INSERT OR IGNORE INTO inbox_reactions (name, position) VALUES ('+1', 0), ('eyes', 1), ('ok_men', 2);
+      `);
+    },
+  },
 ];
 
 /**

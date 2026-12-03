@@ -62,7 +62,6 @@ export const CONFIG_DEFAULTS: AppConfig = {
     inboxUserId: null,
     inboxBroadcastMentions: false,
     userToken: "",
-    inboxReactions: ["+1", "eyes", "ok_men"],
   },
 };
 
@@ -101,8 +100,6 @@ export const MODELS_LINE = "#   models: [<model>, ...]         # the models any 
 export const INBOX_USER_LINE = "#   inboxUserId: null               # Slack user ID whose mentions / DMs / threads the inbox collects; null = no inbox";
 export const INBOX_BROADCAST_LINE = "#   inboxBroadcastMentions: false   # whether @here / @channel / @everyone alone put a message in the inbox";
 export const USER_TOKEN_LINE = '#   userToken: "{ENV:AIW_SLACK_USER_TOKEN}"   # xoxp-... of that user; reads threads for reply drafts and sends replies as them';
-
-export const INBOX_REACTIONS_LINE = "#   inboxReactions: [\"+1\", eyes, ok_men]   # emoji an inbox item offers to react with as that user and mark done (needs reactions:write)";
 
 export interface ConfigKeyDef {
   key: string;
@@ -166,7 +163,6 @@ export const KNOWN_CONFIG_KEYS: ConfigKeyDef[] = [
   { key: "inboxUserId", section: "slack", defaultLine: INBOX_USER_LINE },
   { key: "inboxBroadcastMentions", section: "slack", defaultLine: INBOX_BROADCAST_LINE },
   { key: "userToken", section: "slack", defaultLine: USER_TOKEN_LINE },
-  { key: "inboxReactions", section: "slack", defaultLine: INBOX_REACTIONS_LINE },
 ];
 
 /**

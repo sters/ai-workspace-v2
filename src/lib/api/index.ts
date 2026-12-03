@@ -1,4 +1,4 @@
-export { fetcher, postJson } from "./client";
+export { fetcher, postJson, putJson } from "./client";
 export type { ApiResult } from "./client";
 
 export { killOperation, openWith } from "./operations";

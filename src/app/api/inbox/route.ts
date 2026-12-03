@@ -1,6 +1,7 @@
 import { getConfig } from "@/lib/config";
 import { getOperation } from "@/lib/db/operations";
 import { listInboxGaps, listInboxItems, pruneInbox } from "@/lib/db/inbox";
+import { listInboxReactions } from "@/lib/db/settings-lists";
 import { listUnarchivedWorkspaceNames, reopenEntriesOfFailedOperations, syncPrInbox } from "@/lib/pr-watcher";
 
 const GAPS_SHOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -23,10 +24,10 @@ export async function GET(request: Request) {
     const draftStatus = item.draftOperationId ? getOperation(item.draftOperationId)?.status : undefined;
     return { ...item, drafting: draftStatus === "running", draftFailed: draftStatus === "failed" && !item.draft };
   });
-  const { inboxUserId, userToken, inboxReactions } = getConfig().slack;
+  const { inboxUserId, userToken } = getConfig().slack;
   return Response.json({
     items,
     gaps: listInboxGaps("slack", new Date(Date.now() - GAPS_SHOWN_MS)),
-    slack: { collecting: Boolean(inboxUserId), canReply: Boolean(inboxUserId && userToken), reactions: inboxReactions },
+    slack: { collecting: Boolean(inboxUserId), canReply: Boolean(inboxUserId && userToken), reactions: listInboxReactions() },
   });
 }

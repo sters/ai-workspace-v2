@@ -150,8 +150,6 @@ export interface AppConfig {
      * and posts the reply as them. Empty = the inbox only collects.
      */
     userToken: string;
-    /** Emoji names (no colons) offered on an inbox item to react with as the user and mark it done. */
-    inboxReactions: string[];
   };
 }
 
