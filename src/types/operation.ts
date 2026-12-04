@@ -31,7 +31,9 @@ export type OperationType =
   | "harvest-lessons"
   | "plan-scheduled-task"
   | "scheduled-task"
-  | "draft-inbox-reply";
+  | "draft-inbox-reply"
+  // Recorded by the Slack bot once a conversation turn settles; never started here.
+  | "slack-chat";
 
 export type OperationStatus = "running" | "completed" | "failed";
 

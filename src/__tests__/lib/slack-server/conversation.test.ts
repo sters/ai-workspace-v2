@@ -26,11 +26,13 @@ vi.mock("@/lib/slack-server/progress-summary", () => ({
 
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
 import { setSession, getSession } from "@/lib/db/slack-sessions";
+import { getEvents, listOperations } from "@/lib/db";
 import { converse } from "@/lib/slack-server/conversation";
 
 interface FakeEvent {
   type: string;
   data?: string;
+  timestamp?: string;
 }
 
 /** A stub ClaudeProcess that replays scripted events when onEvent is attached. */
@@ -56,7 +58,9 @@ function fakeProc(opts: {
 const complete = (exitCode = 0): FakeEvent => ({
   type: "complete",
   data: JSON.stringify({ exitCode }),
+  timestamp: "2026-12-04T00:00:01.000Z",
 });
+const output = (data: string): FakeEvent => ({ type: "output", data, timestamp: "2026-12-04T00:00:00.000Z" });
 
 function lastPrompt(): string {
   return runClaudeMock.mock.calls.at(-1)![1] as string;
@@ -345,5 +349,48 @@ describe("converse", () => {
       expect(opts.aiwMcp).toBe(true);
       expect(opts.allowedTools).toEqual(["mcp__ai-workspace"]);
     }
+  });
+  describe("records each turn as a slack-chat operation", () => {
+    it("files an unbound thread's turn under the slack-chat label, with its log and reply", async () => {
+      runClaudeMock.mockReturnValue(
+        fakeProc({ sessionId: "s", resultText: "hello!", events: [output('{"type":"assistant"}'), complete(0)] }),
+      );
+
+      await converse("1700000000.000100", "what changed?");
+
+      const [op] = listOperations("slack-chat");
+      expect(op).toMatchObject({
+        type: "slack-chat",
+        status: "completed",
+        inputs: { message: "what changed?", thread: "1700000000.000100" },
+        resultSummary: { content: "hello!" },
+      });
+      expect(getEvents(op.id).map((e) => [e.type, e.data, e.operationId])).toEqual([
+        ["output", '{"type":"assistant"}', op.id],
+        ["complete", JSON.stringify({ exitCode: 0 }), op.id],
+      ]);
+    });
+
+    it("files a bound thread's turn under its workspace", async () => {
+      runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }));
+
+      await converse("t", "fix it", { workspace: { path: "/ws/workspace/feature-login-20261020" } });
+
+      expect(listOperations("feature-login-20261020").map((op) => op.type)).toEqual(["slack-chat"]);
+      expect(listOperations("slack-chat")).toEqual([]);
+    });
+
+    it("keeps a stale-session retry in the same operation, and a failed turn as failed", async () => {
+      setSession("t", "gone", Date.now());
+      runClaudeMock
+        .mockReturnValueOnce(fakeProc({ events: [output("first"), complete(1)] }))
+        .mockReturnValueOnce(fakeProc({ events: [output("second"), complete(1)] }));
+
+      await converse("t", "hi");
+
+      const ops = listOperations("slack-chat");
+      expect(ops.map((op) => op.status)).toEqual(["failed"]);
+      expect(getEvents(ops[0].id).filter((e) => e.type === "output").map((e) => e.data)).toEqual(["first", "second"]);
+    });
   });
 });

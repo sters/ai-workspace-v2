@@ -30,12 +30,22 @@
  * (`@/lib/slack-server/memory-db`) it may read/write via `sqlite3` to recall
  * and persist facts across threads. The prompt scopes all access to the
  * current user's rows.
+ *
+ * Each `converse` call is recorded, once it settles, as a completed
+ * `slack-chat` operation: filed under the bound workspace, or under the
+ * `slack-chat` label, so its log reads like any other operation's in the WebUI.
+ * Never written while running — the web server lists running operations from
+ * its own memory, and a running row here would read as the bound workspace's
+ * running operation (`bound-workspace.ts`).
  */
 
+import path from "node:path";
 import { runClaude } from "@/lib/claude";
 import { AIW_MCP_SERVER } from "@/lib/claude/aiw-mcp";
 import { getConfig, getResolvedWorkspaceRoot } from "@/lib/config";
+import { appendEvents, insertOperation, updateOperationMeta } from "@/lib/db";
 import { deleteSession, getSession, setSession } from "@/lib/db/slack-sessions";
+import type { OperationEvent } from "@/types/operation";
 import { buildSlackChatPrompt, buildSlackWorkspaceChatPrompt } from "@/lib/templates/prompts";
 import { ensureGlobalSystemPrompt } from "@/lib/workspace/prompts";
 import { getSlackScratchDir } from "./chat-scratch";
@@ -47,6 +57,9 @@ import { summarizeProgress } from "./progress-summary";
  * by the handler to decide whether this is the first turn (and therefore
  * whether to fetch and fold in the thread transcript).
  */
+/** Where an unbound thread's turns are filed, in place of a workspace. */
+export const SLACK_CHAT_LABEL = "slack-chat";
+
 export function hasThreadSession(threadKey: string): boolean {
   return getSession(threadKey, Date.now()) !== undefined;
 }
@@ -111,6 +124,8 @@ export async function converse(
   opts: ConverseOptions = {},
 ): Promise<string> {
   const now = Date.now();
+  const startedAt = new Date(now).toISOString();
+  const events: OperationEvent[] = [];
   const resumeSessionId = getSession(threadKey, now);
   const workspaceRoot = getResolvedWorkspaceRoot();
   const config = getConfig();
@@ -134,7 +149,7 @@ export async function converse(
         threadContext: opts.threadContext,
         ...memoryOpts(),
       });
-      return runTurn(threadKey, prompt, resume, config, opts.onProgress, {
+      return runTurn(threadKey, prompt, resume, config, opts.onProgress, events, {
         cwd: bound.path,
         agent: "slack-workspace-chat",
       });
@@ -144,7 +159,7 @@ export async function converse(
       threadContext: opts.threadContext,
       ...memoryOpts(),
     });
-    return runTurn(threadKey, prompt, resume, config, opts.onProgress, {
+    return runTurn(threadKey, prompt, resume, config, opts.onProgress, events, {
       cwd: workspaceRoot,
       agent: "slack-chat",
     });
@@ -160,7 +175,40 @@ export async function converse(
     result = await runAttempt(undefined);
   }
 
+  recordTurn({
+    workspace: opts.workspace ? path.basename(opts.workspace.path) : SLACK_CHAT_LABEL,
+    inputs: { message, thread: threadKey },
+    startedAt,
+    events,
+    result,
+  });
   return result.text;
+}
+
+/** Best-effort: a turn whose log cannot be written still answers in Slack. */
+function recordTurn(turn: {
+  workspace: string;
+  inputs: Record<string, string>;
+  startedAt: string;
+  events: OperationEvent[];
+  result: TurnResult;
+}): void {
+  const id = crypto.randomUUID();
+  try {
+    insertOperation({
+      id,
+      type: "slack-chat",
+      workspace: turn.workspace,
+      status: turn.result.ok ? "completed" : "failed",
+      startedAt: turn.startedAt,
+      completedAt: new Date().toISOString(),
+      inputs: turn.inputs,
+    });
+    appendEvents(turn.events.map((event) => ({ ...event, operationId: id })));
+    updateOperationMeta(id, { resultSummary: { content: turn.result.text } });
+  } catch (err) {
+    console.warn("[slack-chat] could not record the turn's log:", err instanceof Error ? err.message : String(err));
+  }
 }
 
 async function runTurn(
@@ -169,6 +217,7 @@ async function runTurn(
   resumeSessionId: string | undefined,
   config: ReturnType<typeof getConfig>,
   onProgress: ((progress: string) => void | Promise<void>) | undefined,
+  events: OperationEvent[],
   where: { cwd: string; agent: "slack-chat" | "slack-workspace-chat" },
 ): Promise<TurnResult> {
   const proc = runClaude(where.agent, prompt, {
@@ -249,6 +298,7 @@ async function runTurn(
     }, maxTurnMs);
 
     proc.onEvent((event) => {
+      events.push(event);
       if (event.type === "error") {
         finish({ ok: false, reason: "error", text: "Sorry, something went wrong while I was thinking." });
         return;

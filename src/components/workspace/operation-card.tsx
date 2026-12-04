@@ -134,7 +134,7 @@ export function OperationCard({
                   View
                 </Link>
               ) : (
-                operation.type !== "delete" && (
+                operation.type !== "delete" && operation.type !== "slack-chat" && (
                   <Button
                     variant="outline"
                     disabled={retrying}

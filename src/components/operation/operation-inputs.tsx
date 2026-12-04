@@ -7,6 +7,8 @@ const INPUT_LABELS: Record<string, string> = {
   draft: "Draft PR",
   repository: "Repository",
   interactionLevel: "Interaction Level",
+  message: "Message",
+  thread: "Slack thread",
 };
 
 /** Collapsible display for user-provided operation inputs. */
