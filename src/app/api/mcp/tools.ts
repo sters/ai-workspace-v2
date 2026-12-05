@@ -1,7 +1,8 @@
 import z from "zod";
 import type { McpTool } from "@/lib/mcp/protocol";
 import type { OperationEvent, OperationListItem } from "@/types/operation";
-import { getWorkspaceDir, resolveWorkspaceName } from "@/lib/config";
+import { WebClient } from "@slack/web-api";
+import { getConfig, getWorkspaceDir, resolveWorkspaceName } from "@/lib/config";
 import { unarchiveWorkspace } from "@/lib/db/archives";
 import { archiveWorkspaceWithPrs, OpenPullRequestsError } from "@/lib/workspace/archive";
 import { getOperation, getOperationEvents, getOperationSummaries } from "@/lib/pipeline-manager";
@@ -66,6 +67,17 @@ function routeTool(
 const STARTS_OPERATION = "Returns the started operation at once; follow it with get_operation.";
 const INTERACTION_LEVEL =
   "interactionLevel (low / mid / high) sets how readily the agents stop to ask; omitted, the configured default applies.";
+
+const slackBotMessageInput = z.object({
+  channel: z.string().trim().min(1).describe("Channel or DM id (C…, G…, D…); the bot must be a member of it."),
+  text: z.string().min(1).describe("The message exactly as the user agreed to it, in Slack mrkdwn."),
+  threadTs: z.string().trim().optional().describe("The parent message's ts, to reply in its thread."),
+  userRequest: z
+    .string()
+    .trim()
+    .min(1, "userRequest is required: quote the user's words telling or agreeing to send this as the bot")
+    .describe("The user's words, quoted verbatim, telling you to send this as the bot or agreeing to it."),
+});
 
 const workspaceInput = z.object({ workspace: z.string().min(1, "workspace is required") });
 
@@ -488,4 +500,30 @@ export const MCP_TOOLS: McpTool[] = [
     postAnswer,
   ),
   routeTool("kill_operation", "Stop a running operation.", operationKillSchema, postKill),
+  {
+    name: "send_slack_message_as_bot",
+    description:
+      "Post a message to Slack as this server's Slack bot (slack.botToken). " +
+      "Prefer any other Slack tool you have, which posts as the user. Use this one when the user tells you to send as the bot, " +
+      "or when no other Slack tool is available and the user agrees to the bot sending it, having seen the channel and the text.",
+    input: slackBotMessageInput,
+    call: async (args) => {
+      const { channel, text, threadTs } = args as z.infer<typeof slackBotMessageInput>;
+      const token = getConfig().slack.botToken;
+      // The client's default retries span about half an hour; the caller is waiting on this answer.
+      if (!token) return { data: "slack.botToken is not set in config.yml; nothing was sent.", isError: true };
+      try {
+        const res = (await new WebClient(token, { retryConfig: { retries: 1 } }).chat.postMessage({ channel, text, ...(threadTs && { thread_ts: threadTs }) })) as {
+          ok?: boolean;
+          ts?: string;
+          error?: string;
+        };
+        if (!res.ok || !res.ts) return { data: `Slack refused the message: ${res.error ?? "chat.postMessage failed"}`, isError: true };
+        return { data: { channel, ts: res.ts, ...(threadTs && { threadTs }) } };
+      } catch (err) {
+        const code = (err as { data?: { error?: string } }).data?.error;
+        return { data: `Slack refused the message: ${code ?? (err instanceof Error ? err.message : String(err))}`, isError: true };
+      }
+    },
+  },
 ];
