@@ -1,5 +1,5 @@
 import type { Database, Statement } from "bun:sqlite";
-import type { Operation, OperationListItem, OperationResultSummary } from "@/types/operation";
+import type { Operation, OperationListFilter, OperationListItem, OperationResultSummary } from "@/types/operation";
 import type { OperationLogAgeInfo } from "@/lib/operation-store/types";
 import { getDb, _onDbReset } from "./connection";
 
@@ -90,7 +90,12 @@ function stmts(db: Database) {
   }
   if (!_listRecentFinished) {
     _listRecentFinished = db.prepare(
-      "SELECT * FROM operations WHERE status IN ('completed', 'failed') ORDER BY completed_at DESC LIMIT ?",
+      `SELECT * FROM operations
+       WHERE status IN ('completed', 'failed')
+         AND ($type IS NULL OR type = $type)
+         AND ($status IS NULL OR status = $status)
+         AND ($workspace IS NULL OR instr(lower(workspace), lower($workspace)) > 0)
+       ORDER BY completed_at DESC LIMIT $limit`,
     );
   }
   if (!_listLatestPerWorkspace) {
@@ -342,11 +347,21 @@ export function listRecentCompletedOperations(limit: number = 20): OperationList
   return rows.map(rowToListItem);
 }
 
-export function listRecentFinishedOperations(limit: number = 50): OperationListItem[] {
+/** Filtered before the limit, so `limit` matching rows come back however many others are newer. */
+export function listRecentFinishedOperations(limit: number = 50, filter: OperationListFilter = {}): OperationListItem[] {
   const db = getDb();
   const s = stmts(db);
-  const rows = s.listRecentFinished.all(limit) as OperationRow[];
+  const rows = s.listRecentFinished.all({
+    $limit: limit,
+    $type: filter.type ?? null,
+    $status: filter.status ?? null,
+    $workspace: filter.workspace ?? null,
+  }) as OperationRow[];
   return rows.map(rowToListItem);
+}
+
+export function listOperationTypes(): string[] {
+  return (getDb().query("SELECT DISTINCT type FROM operations ORDER BY type").all() as { type: string }[]).map((r) => r.type);
 }
 
 /**

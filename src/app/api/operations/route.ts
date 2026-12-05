@@ -1,6 +1,6 @@
 import { getOperationSummaries } from "@/lib/pipeline-manager";
 import { listStoredOperations, listRecentFinishedOperations } from "@/lib/operation-store";
-import type { OperationListItem } from "@/types/operation";
+import type { OperationListFilter, OperationListItem } from "@/types/operation";
 
 const COMPLETED_LIMIT_DEFAULT = 50;
 const COMPLETED_LIMIT_MAX = 200;
@@ -11,15 +11,34 @@ function parseLimit(raw: string | null): number {
   return Math.min(parsed, COMPLETED_LIMIT_MAX);
 }
 
+/** `type`, `outcome` (completed / failed) and `q` (part of the workspace name); `outcome` never matches a running operation. */
+function parseFilter(params: URLSearchParams): OperationListFilter {
+  const outcome = params.get("outcome");
+  return {
+    type: params.get("type") || undefined,
+    status: outcome === "completed" || outcome === "failed" ? outcome : undefined,
+    workspace: params.get("q")?.trim() || undefined,
+  };
+}
+
+function matches(op: OperationListItem, filter: OperationListFilter): boolean {
+  return (
+    (!filter.type || op.type === filter.type) &&
+    (!filter.status || op.status === filter.status) &&
+    (!filter.workspace || op.workspace.toLowerCase().includes(filter.workspace.toLowerCase()))
+  );
+}
+
 export function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const workspace = url.searchParams.get("workspace");
     const status = url.searchParams.get("status");
+    const filter = parseFilter(url.searchParams);
 
     // Fast path: only return in-memory running operations (no disk I/O)
     if (status === "running") {
-      let running = getOperationSummaries().filter((op) => op.status === "running");
+      let running = getOperationSummaries().filter((op) => op.status === "running" && matches(op, filter));
       if (workspace) {
         running = running.filter((op) => op.workspace === workspace);
       }
@@ -31,9 +50,10 @@ export function GET(request: Request) {
     // dedups by id (in-memory wins), sorts by completedAt desc, caps at limit.
     if (status === "completed") {
       const limit = parseLimit(url.searchParams.get("limit"));
-      const inMemory = getOperationSummaries().filter((op) => op.status !== "running");
-      const inMemoryIds = new Set(inMemory.map((op) => op.id));
-      const stored = listRecentFinishedOperations(limit).filter((op) => !inMemoryIds.has(op.id));
+      const finishedInMemory = getOperationSummaries().filter((op) => op.status !== "running");
+      const inMemoryIds = new Set(finishedInMemory.map((op) => op.id));
+      const inMemory = finishedInMemory.filter((op) => matches(op, filter));
+      const stored = listRecentFinishedOperations(limit, filter).filter((op) => !inMemoryIds.has(op.id));
       let merged: OperationListItem[] = [...inMemory, ...stored];
       if (workspace) {
         merged = merged.filter((op) => op.workspace === workspace);

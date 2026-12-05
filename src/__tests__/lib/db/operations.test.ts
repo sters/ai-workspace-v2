@@ -71,6 +71,41 @@ describe("db/operations: listRecentFinishedOperations", () => {
   });
 });
 
+describe("db/operations: listRecentFinishedOperations with a filter", () => {
+  beforeEach(() => {
+    _resetDb();
+    _setDbPath(":memory:");
+    getDb();
+  });
+
+  function finish(id: string, type: Operation["type"], status: "completed" | "failed", minute: number, workspace = "ws-1") {
+    const at = `2026-01-01T00:${String(minute).padStart(2, "0")}:00Z`;
+    insertOperation({ ...makeOp(id, "running", at, workspace), type });
+    updateOperationStatus(id, status, at);
+  }
+
+  it("filters before applying the limit, so older matches still fill it", () => {
+    finish("review-old", "review", "completed", 0);
+    for (let i = 1; i <= 5; i++) finish(`noise-${i}`, "harvest-lessons", "completed", i);
+    expect(listRecentFinishedOperations(3, { type: "review" }).map((o) => o.id)).toEqual(["review-old"]);
+  });
+
+  it("narrows by outcome and by part of the workspace name", () => {
+    finish("a", "execute", "failed", 1, "acme-widgets");
+    finish("b", "execute", "completed", 2, "acme-widgets");
+    finish("c", "execute", "failed", 3, "other");
+    expect(listRecentFinishedOperations(10, { status: "failed" }).map((o) => o.id)).toEqual(["c", "a"]);
+    expect(listRecentFinishedOperations(10, { workspace: "widg" }).map((o) => o.id)).toEqual(["b", "a"]);
+    expect(listRecentFinishedOperations(10, { status: "failed", workspace: "widg" }).map((o) => o.id)).toEqual(["a"]);
+  });
+
+  it("treats a workspace filter's LIKE wildcards as plain text", () => {
+    finish("a", "execute", "completed", 1, "acme_widgets");
+    finish("b", "execute", "completed", 2, "acmeXwidgets");
+    expect(listRecentFinishedOperations(10, { workspace: "e_w" }).map((o) => o.id)).toEqual(["a"]);
+  });
+});
+
 describe("db/operations: listLatestOperationPerWorkspace", () => {
   beforeEach(() => {
     _resetDb();

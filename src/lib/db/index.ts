@@ -16,6 +16,7 @@ export {
   deleteOperationsForWorkspace,
   listRecentCompletedOperations,
   listRecentFinishedOperations,
+  listOperationTypes,
   listLatestOperationPerWorkspace,
   listRecentOperationsByTypes,
   _resetStatements,

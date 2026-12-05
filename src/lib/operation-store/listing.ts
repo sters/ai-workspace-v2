@@ -1,4 +1,4 @@
-import type { OperationListItem } from "@/types/operation";
+import type { OperationListFilter, OperationListItem } from "@/types/operation";
 import type { OperationLogAgeInfo } from "./types";
 import {
   listOperations as dbListOperations,
@@ -29,6 +29,6 @@ export function listAllOperationLogsWithAge(staleDays: number): OperationLogAgeI
  * List recent finished (completed + failed) operations as lightweight summaries.
  * Returns summaries sorted by completedAt descending (newest first), capped at `limit`.
  */
-export function listRecentFinishedOperations(limit: number): OperationListItem[] {
-  return dbListRecentFinishedOperations(limit);
+export function listRecentFinishedOperations(limit: number, filter?: OperationListFilter): OperationListItem[] {
+  return dbListRecentFinishedOperations(limit, filter);
 }

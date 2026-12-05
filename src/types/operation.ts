@@ -114,6 +114,14 @@ export interface OperationListItem {
   usageLimitWaitUntil?: string;
 }
 
+/** Narrows an operation listing; every field left out matches everything. */
+export interface OperationListFilter {
+  type?: string;
+  status?: "completed" | "failed";
+  /** Part of the workspace name, case-insensitive. */
+  workspace?: string;
+}
+
 /**
  * A workspace whose latest operation stopped because the account's Claude
  * allowance ran out — the run is unfinished and no retry will get past it until
