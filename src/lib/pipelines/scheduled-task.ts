@@ -144,7 +144,7 @@ export function buildScheduledTaskPipeline(task: ScheduledTask): PipelinePhase[]
           // An unstructured answer is still the run's report; keep it as the summary.
         }
         ctx.emitResult(details ? `${summary}\n\n${details}` : summary);
-        sendScheduledTaskNotification(task.id, task.title, summary);
+        if (task.notify) sendScheduledTaskNotification(task.id, task.title, summary);
         return true;
       },
     },

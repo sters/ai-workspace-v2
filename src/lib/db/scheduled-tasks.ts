@@ -17,6 +17,7 @@ interface ScheduledTaskRow {
   cron: string;
   overlap: string;
   enabled: number;
+  notify: number;
   builtin: string | null;
   last_exit_code: number | null;
   last_output: string | null;
@@ -40,6 +41,7 @@ function rowToDomain(row: ScheduledTaskRow): ScheduledTask {
     cron: row.cron,
     overlap: row.overlap as ScheduledTaskOverlap,
     enabled: row.enabled === 1,
+    notify: row.notify === 1,
     builtin: row.builtin,
     nextRunAt: row.next_run_at,
     queued: row.queued === 1,
@@ -69,6 +71,7 @@ function params(input: ScheduledTaskInput, now: Date) {
     $cron: input.cron,
     $overlap: input.overlap,
     $enabled: input.enabled ? 1 : 0,
+    $notify: input.notify === undefined ? null : input.notify ? 1 : 0,
     $model: input.model ?? null,
     $effort: input.effort ?? null,
     $nextRunAt: input.enabled ? nextOccurrence(input.cron, now) : null,
@@ -87,8 +90,8 @@ export function listScheduledTasks(): ScheduledTask[] {
 export function insertScheduledTask(input: ScheduledTaskInput, now = new Date(), builtin: string | null = null): ScheduledTask {
   const result = getDb()
     .query(`
-      INSERT INTO scheduled_tasks (title, request, kind, prompt, cron, overlap, enabled, next_run_at, model, effort, builtin)
-      VALUES ($title, $request, $kind, $prompt, $cron, $overlap, $enabled, $nextRunAt, $model, $effort, $builtin)
+      INSERT INTO scheduled_tasks (title, request, kind, prompt, cron, overlap, enabled, notify, next_run_at, model, effort, builtin)
+      VALUES ($title, $request, $kind, $prompt, $cron, $overlap, $enabled, COALESCE($notify, 1), $nextRunAt, $model, $effort, $builtin)
     `)
     .run({ ...params(input, now), $kind: input.kind, $builtin: builtin });
   return getScheduledTask(Number(result.lastInsertRowid))!;
@@ -106,7 +109,7 @@ export function updateScheduledTask(id: number, input: ScheduledTaskInput, now =
     .query(`
       UPDATE scheduled_tasks
       SET title = $title, request = $request, prompt = $prompt, cron = $cron, overlap = $overlap,
-          enabled = $enabled, model = $model, effort = $effort, next_run_at = $nextRunAt, queued = queued * $enabled,
+          enabled = $enabled, notify = COALESCE($notify, notify), model = $model, effort = $effort, next_run_at = $nextRunAt, queued = queued * $enabled,
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE id = $id
     `)

@@ -35,6 +35,8 @@ export interface ScheduledTask extends Required<ScheduledTaskModelChoice> {
   cron: string;
   overlap: ScheduledTaskOverlap;
   enabled: boolean;
+  /** `prompt` only: push each successful run's summary. A failed run still sends the generic failure notice. */
+  notify: boolean;
   /** Set on a task aiw itself registers; such a task cannot be deleted. */
   builtin: string | null;
   /** ISO time of the next occurrence; null while disabled. */
@@ -69,4 +71,6 @@ export interface ScheduledTaskInput extends ScheduledTaskModelChoice {
   cron: string;
   overlap: ScheduledTaskOverlap;
   enabled: boolean;
+  /** Omitted: on for a new task, unchanged on an edit. */
+  notify?: boolean;
 }

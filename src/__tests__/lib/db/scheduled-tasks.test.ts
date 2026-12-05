@@ -67,6 +67,15 @@ describe("db/scheduled-tasks", () => {
     expect(updateScheduledTask(task.id, input({ model: null, effort: null }), NOW)).toMatchObject({ model: null, effort: null });
   });
 
+  it("pushes by default, and keeps a turned-off push across an edit that leaves it out", () => {
+    const task = insertScheduledTask(input(), NOW);
+    expect(task.notify).toBe(true);
+
+    expect(updateScheduledTask(task.id, input({ notify: false }), NOW)!.notify).toBe(false);
+    expect(updateScheduledTask(task.id, input({ cron: "30 10 * * *" }), NOW)!.notify).toBe(false);
+    expect(updateScheduledTask(task.id, input({ notify: true }), NOW)!.notify).toBe(true);
+  });
+
   it("reports a missing task on update and delete", () => {
     expect(updateScheduledTask(999, input(), NOW)).toBeNull();
     expect(deleteScheduledTask(999)).toBe(false);
@@ -123,6 +132,12 @@ describe("db/scheduled-tasks", () => {
       const applied = resolveScheduledTaskProposal(task.id, true, NOW)!;
       expect(applied).toMatchObject({ ...proposal, enabled: true, kind: "prompt", proposedUpdate: null });
       expect(applied.nextRunAt).toBe(new Date("2026-11-19T10:30:00").toISOString());
+    });
+
+    it("applies a proposal keeping the task's push setting", () => {
+      const task = insertScheduledTask(input({ notify: false }), NOW);
+      proposeScheduledTaskUpdate(task.id, proposal, NOW);
+      expect(resolveScheduledTaskProposal(task.id, true, NOW)!.notify).toBe(false);
     });
 
     it("applies a proposal's model and effort", () => {

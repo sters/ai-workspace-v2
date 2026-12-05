@@ -593,6 +593,15 @@ const migrations: Migration[] = [
       openersFromConfigFile().forEach((o, i) => insert.run(o.name, o.command, i));
     },
   },
+  {
+    version: 32,
+    up: (db) => {
+      const columns = db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[];
+      if (!columns.some((c) => c.name === "notify")) {
+        db.exec("ALTER TABLE scheduled_tasks ADD COLUMN notify INTEGER NOT NULL DEFAULT 1");
+      }
+    },
+  },
 ];
 
 /**

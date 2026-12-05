@@ -29,7 +29,7 @@ const KIND_LABELS: Record<ScheduledTaskInput["kind"], string> = {
   command: "Command — a shell command run by the worker",
 };
 
-const EMPTY: ScheduledTaskInput = { title: "", request: "", kind: "prompt", prompt: "", cron: "", overlap: "skip", enabled: false, model: null, effort: null };
+const EMPTY: ScheduledTaskInput = { title: "", request: "", kind: "prompt", prompt: "", cron: "", overlap: "skip", enabled: false, notify: true, model: null, effort: null };
 
 /** Runs and planning operations are filed under these labels in place of a workspace. */
 const PLAN_LABEL = "scheduled-tasks";
@@ -185,6 +185,12 @@ function TaskForm({
           <input type="checkbox" checked={value.enabled} onChange={(e) => set("enabled", e.target.checked)} />
           Enabled
         </label>
+        {value.kind === "prompt" && (
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={value.notify ?? true} onChange={(e) => set("notify", e.target.checked)} />
+            Push notification after each successful run
+          </label>
+        )}
         {error && <StatusText variant="error">{error}</StatusText>}
         <div className="flex gap-2">
           <Button type="submit" disabled={saving || invalid}>{saving ? "Saving..." : submitLabel}</Button>
@@ -343,7 +349,7 @@ export default function ScheduledTasksPage() {
     <div>
       <PageHeader
         title="Scheduled Jobs"
-        description="Run an instruction or a shell command on a schedule. An instruction run reads workspaces and GitHub, may start operations, and sends its summary as a push notification; a command runs in the background worker."
+        description="Run an instruction or a shell command on a schedule. An instruction run reads workspaces and GitHub, may start operations, and sends its summary as a push notification unless the task turns that off; a command runs in the background worker."
         action={
           !creating ? (
             <Button variant="outline-muted" onClick={() => { setCreating(true); setEditingId(null); }}>
@@ -392,7 +398,7 @@ export default function ScheduledTasksPage() {
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {task.kind} · <code>{task.cron}</code> · overlap: {task.overlap}
-                    {task.kind === "prompt" && <> · model: {task.model ?? "default"} · effort: {task.effort ?? "default"}</>}
+                    {task.kind === "prompt" && <> · model: {task.model ?? "default"} · effort: {task.effort ?? "default"}{!task.notify && " · push off"}</>}
                     {" "}· next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)}
                     {task.lastExitCode !== null && <> · exit {task.lastExitCode}</>}
                   </p>

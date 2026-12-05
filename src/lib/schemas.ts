@@ -344,6 +344,7 @@ export const scheduledTaskInputSchema = z.object({
   cron: cronExpression,
   overlap: z.enum(SCHEDULED_TASK_OVERLAPS),
   enabled: z.boolean(),
+  notify: z.boolean().optional(),
   model: z
     .string()
     .refine((m) => getConfig().claude.models.includes(m), "model must be one of claude.models")
