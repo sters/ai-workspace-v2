@@ -40,12 +40,14 @@ describe("GET /api/operations filters", () => {
     expect(await list("status=completed&type=review")).toEqual(["done-review", "stored-review"]);
     expect(await list("status=completed&outcome=failed")).toEqual(["stored-review"]);
     expect(await list("status=completed&q=acme")).toEqual(["done-review", "stored-review"]);
-    expect(await list("status=completed&type=review&type=harvest-lessons&outcome=completed")).toEqual(["done-review", "stored-harvest"]);
+    expect(await list("status=completed&type=review,harvest-lessons&outcome=completed")).toEqual(["done-review", "stored-harvest"]);
+    expect(await list("status=completed&type=")).toEqual([]);
   });
 
   it("narrows running operations by type and workspace, and an outcome leaves none running", async () => {
     expect(await list("status=running&type=harvest-lessons")).toEqual(["live-harvest"]);
     expect(await list("status=running&q=widgets")).toEqual(["live-review"]);
     expect(await list("status=running&outcome=completed")).toEqual([]);
+    expect(await list("status=running&type=")).toEqual([]);
   });
 });

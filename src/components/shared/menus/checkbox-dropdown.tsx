@@ -6,9 +6,11 @@ export interface CheckboxOption {
 }
 
 /**
- * A trigger that opens a list of checkboxes, for picking any number of values.
- * It stays open while values are toggled and closes on Escape or a click
- * outside. Nothing picked means no narrowing, which the trigger shows as `allLabel`.
+ * A trigger that opens a list of checkboxes, for picking any number of values,
+ * headed by an All box that turns every one on or off. `selected` is null when
+ * everything is picked — no narrowing — which is also what checking every
+ * option by hand gives, so values added later are included too. It stays open
+ * while values are toggled and closes on Escape or a click outside.
  */
 export function CheckboxDropdown({
   label,
@@ -20,9 +22,9 @@ export function CheckboxDropdown({
   label: string;
   allLabel: string;
   options: CheckboxOption[];
-  selected: string[];
-  /** The new selection, in `options` order. */
-  onChange: (selected: string[]) => void;
+  selected: string[] | null;
+  /** The new selection in `options` order, or null for all of them. */
+  onChange: (selected: string[] | null) => void;
 }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -43,19 +45,21 @@ export function CheckboxDropdown({
     };
   }, [open]);
 
+  const isChecked = (value: string) => selected === null || selected.includes(value);
+
   const toggle = (value: string) => {
-    const next = new Set(selected);
-    if (next.has(value)) next.delete(value);
-    else next.add(value);
-    onChange(options.map((o) => o.value).filter((v) => next.has(v)));
+    const next = options.map((o) => o.value).filter((v) => (v === value ? !isChecked(v) : isChecked(v)));
+    onChange(next.length === options.length ? null : next);
   };
 
   const summary =
-    selected.length === 0
+    selected === null
       ? allLabel
-      : selected.length === 1
-        ? `${label}: ${options.find((o) => o.value === selected[0])?.label ?? selected[0]}`
-        : `${label}: ${selected.length} selected`;
+      : selected.length === 0
+        ? `${label}: none`
+        : selected.length === 1
+          ? `${label}: ${options.find((o) => o.value === selected[0])?.label ?? selected[0]}`
+          : `${label}: ${selected.length} selected`;
 
   return (
     <div ref={wrapperRef} className="relative inline-flex">
@@ -71,19 +75,16 @@ export function CheckboxDropdown({
       </button>
       {open && (
         <div className="absolute left-0 top-full z-50 mt-1 max-h-80 min-w-[200px] overflow-y-auto rounded-md border bg-background py-1 shadow-md">
+          <label className="flex cursor-pointer items-center gap-2 border-b px-3 py-1 pb-1.5 text-sm font-medium hover:bg-accent">
+            <input type="checkbox" checked={selected === null} onChange={() => onChange(selected === null ? [] : null)} />
+            All
+          </label>
           {options.map((o) => (
             <label key={o.value} className="flex cursor-pointer items-center gap-2 px-3 py-1 text-sm hover:bg-accent">
-              <input type="checkbox" checked={selected.includes(o.value)} onChange={() => toggle(o.value)} />
+              <input type="checkbox" checked={isChecked(o.value)} onChange={() => toggle(o.value)} />
               {o.label}
             </label>
           ))}
-          {selected.length > 0 && (
-            <div className="mt-1 border-t px-3 pt-1">
-              <button type="button" onClick={() => onChange([])} className="text-xs text-muted-foreground hover:underline">
-                Clear
-              </button>
-            </div>
-          )}
         </div>
       )}
     </div>

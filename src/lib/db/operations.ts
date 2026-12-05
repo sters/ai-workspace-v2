@@ -353,8 +353,8 @@ export function listRecentFinishedOperations(limit: number = 50, filter: Operati
   const s = stmts(db);
   const rows = s.listRecentFinished.all({
     $limit: limit,
-    $types: filter.types?.length ? JSON.stringify(filter.types) : null,
-    $statuses: filter.statuses?.length ? JSON.stringify(filter.statuses) : null,
+    $types: filter.types ? JSON.stringify(filter.types) : null,
+    $statuses: filter.statuses ? JSON.stringify(filter.statuses) : null,
     $workspace: filter.workspace ?? null,
   }) as OperationRow[];
   return rows.map(rowToListItem);

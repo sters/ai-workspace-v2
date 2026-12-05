@@ -116,9 +116,9 @@ export interface OperationListItem {
 
 /** Narrows an operation listing; every field left out matches everything. */
 export interface OperationListFilter {
-  /** Any of these; empty or omitted matches every type. */
+  /** Any of these; omitted matches every type, empty matches none. */
   types?: string[];
-  /** Any of these; empty or omitted matches both. */
+  /** Any of these; omitted matches both, empty matches none. */
   statuses?: ("completed" | "failed")[];
   /** Part of the workspace name, case-insensitive. */
   workspace?: string;

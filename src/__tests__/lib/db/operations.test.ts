@@ -105,6 +105,7 @@ describe("db/operations: listRecentFinishedOperations with a filter", () => {
     finish("h", "harvest-lessons", "completed", 3);
     expect(listRecentFinishedOperations(10, { types: ["review", "execute"] }).map((o) => o.id)).toEqual(["e", "r"]);
     expect(listRecentFinishedOperations(10, { statuses: ["completed", "failed"] }).map((o) => o.id)).toEqual(["h", "e", "r"]);
+    expect(listRecentFinishedOperations(10, { types: [] })).toEqual([]);
   });
 
   it("treats a workspace filter's LIKE wildcards as plain text", () => {

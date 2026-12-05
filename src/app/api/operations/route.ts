@@ -11,23 +11,29 @@ function parseLimit(raw: string | null): number {
   return Math.min(parsed, COMPLETED_LIMIT_MAX);
 }
 
+/** A comma-separated list; absent is undefined (no narrowing), empty is [] (matches nothing). */
+function listParam(params: URLSearchParams, key: string): string[] | undefined {
+  const raw = params.get(key);
+  return raw === null ? undefined : raw.split(",").filter(Boolean);
+}
+
 /**
- * `type` and `outcome` (completed / failed), each repeatable and matching any
- * of its values, and `q` (part of the workspace name). An `outcome` never
- * matches a running operation.
+ * `type` and `outcome` (completed / failed), each a comma-separated list
+ * matching any of its values, and `q` (part of the workspace name). An
+ * `outcome` never matches a running operation.
  */
 function parseFilter(params: URLSearchParams): OperationListFilter {
   return {
-    types: params.getAll("type").filter(Boolean),
-    statuses: params.getAll("outcome").filter((o): o is "completed" | "failed" => o === "completed" || o === "failed"),
+    types: listParam(params, "type"),
+    statuses: listParam(params, "outcome")?.filter((o): o is "completed" | "failed" => o === "completed" || o === "failed"),
     workspace: params.get("q")?.trim() || undefined,
   };
 }
 
 function matches(op: OperationListItem, filter: OperationListFilter): boolean {
   return (
-    (!filter.types?.length || filter.types.includes(op.type)) &&
-    (!filter.statuses?.length || filter.statuses.includes(op.status as "completed" | "failed")) &&
+    (!filter.types || filter.types.includes(op.type)) &&
+    (!filter.statuses || filter.statuses.includes(op.status as "completed" | "failed")) &&
     (!filter.workspace || op.workspace.toLowerCase().includes(filter.workspace.toLowerCase()))
   );
 }

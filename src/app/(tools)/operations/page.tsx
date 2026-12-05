@@ -19,36 +19,45 @@ function viewHref(op: OperationListItem): string {
 
 const COMPLETED_LIMIT = 50;
 
-/** The page's filter, kept in the URL as the API's own parameters; `type` and `outcome` repeat. */
+/**
+ * The page's filter, kept in the URL as the API's own parameters. `type` and
+ * `outcome` are comma-separated lists (the router keeps one value per key):
+ * absent is all, empty is none.
+ */
 const FILTER_KEYS = ["type", "outcome", "q"] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
+
+function listParam(params: URLSearchParams, key: FilterKey): string[] | null {
+  const raw = params.get(key);
+  return raw === null ? null : raw.split(",").filter(Boolean);
+}
 
 const OUTCOME_OPTIONS = [
   { value: "completed", label: "Completed" },
   { value: "failed", label: "Failed" },
 ];
 
-function Filters({ value, types, onChange }: { value: URLSearchParams; types: string[]; onChange: (key: FilterKey, v: string[]) => void }) {
+function Filters({ value, types, onChange }: { value: URLSearchParams; types: string[]; onChange: (key: FilterKey, v: string[] | null) => void }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <CheckboxDropdown
         label="Type"
         allLabel="All types"
         options={types.map((t) => ({ value: t, label: t }))}
-        selected={value.getAll("type")}
+        selected={listParam(value, "type")}
         onChange={(v) => onChange("type", v)}
       />
       <CheckboxDropdown
         label="Outcome"
         allLabel="Any outcome"
         options={OUTCOME_OPTIONS}
-        selected={value.getAll("outcome")}
+        selected={listParam(value, "outcome")}
         onChange={(v) => onChange("outcome", v)}
       />
       <input
         aria-label="Workspace"
         value={value.get("q") ?? ""}
-        onChange={(e) => onChange("q", e.target.value ? [e.target.value] : [])}
+        onChange={(e) => onChange("q", e.target.value ? [e.target.value] : null)}
         placeholder="Workspace"
         className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 text-sm sm:max-w-xs"
       />
@@ -62,14 +71,15 @@ export default function OperationsPage() {
   const searchParams = useSearchParams();
   const filter = new URLSearchParams();
   for (const key of FILTER_KEYS) {
-    for (const v of searchParams.getAll(key)) if (v) filter.append(key, v);
+    const v = searchParams.get(key);
+    if (v !== null && (v !== "" || key !== "q")) filter.set(key, v);
   }
   const filterQuery = filter.toString();
   const filtering = filterQuery !== "";
-  const setFilter = (key: FilterKey, values: string[]) => {
+  const setFilter = (key: FilterKey, values: string[] | null) => {
     const next = new URLSearchParams(filter);
-    next.delete(key);
-    for (const v of values) next.append(key, v);
+    if (values === null) next.delete(key);
+    else next.set(key, values.join(","));
     const query = next.toString();
     router.replace(query ? `/operations?${query}` : "/operations", { scroll: false });
   };
