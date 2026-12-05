@@ -92,8 +92,8 @@ function stmts(db: Database) {
     _listRecentFinished = db.prepare(
       `SELECT * FROM operations
        WHERE status IN ('completed', 'failed')
-         AND ($type IS NULL OR type = $type)
-         AND ($status IS NULL OR status = $status)
+         AND ($types IS NULL OR type IN (SELECT value FROM json_each($types)))
+         AND ($statuses IS NULL OR status IN (SELECT value FROM json_each($statuses)))
          AND ($workspace IS NULL OR instr(lower(workspace), lower($workspace)) > 0)
        ORDER BY completed_at DESC LIMIT $limit`,
     );
@@ -353,8 +353,8 @@ export function listRecentFinishedOperations(limit: number = 50, filter: Operati
   const s = stmts(db);
   const rows = s.listRecentFinished.all({
     $limit: limit,
-    $type: filter.type ?? null,
-    $status: filter.status ?? null,
+    $types: filter.types?.length ? JSON.stringify(filter.types) : null,
+    $statuses: filter.statuses?.length ? JSON.stringify(filter.statuses) : null,
     $workspace: filter.workspace ?? null,
   }) as OperationRow[];
   return rows.map(rowToListItem);

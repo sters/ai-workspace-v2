@@ -11,20 +11,23 @@ function parseLimit(raw: string | null): number {
   return Math.min(parsed, COMPLETED_LIMIT_MAX);
 }
 
-/** `type`, `outcome` (completed / failed) and `q` (part of the workspace name); `outcome` never matches a running operation. */
+/**
+ * `type` and `outcome` (completed / failed), each repeatable and matching any
+ * of its values, and `q` (part of the workspace name). An `outcome` never
+ * matches a running operation.
+ */
 function parseFilter(params: URLSearchParams): OperationListFilter {
-  const outcome = params.get("outcome");
   return {
-    type: params.get("type") || undefined,
-    status: outcome === "completed" || outcome === "failed" ? outcome : undefined,
+    types: params.getAll("type").filter(Boolean),
+    statuses: params.getAll("outcome").filter((o): o is "completed" | "failed" => o === "completed" || o === "failed"),
     workspace: params.get("q")?.trim() || undefined,
   };
 }
 
 function matches(op: OperationListItem, filter: OperationListFilter): boolean {
   return (
-    (!filter.type || op.type === filter.type) &&
-    (!filter.status || op.status === filter.status) &&
+    (!filter.types?.length || filter.types.includes(op.type)) &&
+    (!filter.statuses?.length || filter.statuses.includes(op.status as "completed" | "failed")) &&
     (!filter.workspace || op.workspace.toLowerCase().includes(filter.workspace.toLowerCase()))
   );
 }

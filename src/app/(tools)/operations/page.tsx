@@ -11,6 +11,7 @@ import { StatusText } from "@/components/shared/feedback/status-text";
 import { fetcher, killOperation, killChatSession } from "@/lib/api";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useRouter, useSearchParams } from "@/lib/router/navigation";
+import { CheckboxDropdown } from "@/components/shared/menus/checkbox-dropdown";
 
 function viewHref(op: OperationListItem): string {
   return `/operations/${encodeURIComponent(op.id)}`;
@@ -18,32 +19,38 @@ function viewHref(op: OperationListItem): string {
 
 const COMPLETED_LIMIT = 50;
 
-/** The page's filter, kept in the URL as the API's own parameters. */
+/** The page's filter, kept in the URL as the API's own parameters; `type` and `outcome` repeat. */
 const FILTER_KEYS = ["type", "outcome", "q"] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
 
-const selectClass = "rounded-md border bg-background px-2 py-1.5 text-sm";
+const OUTCOME_OPTIONS = [
+  { value: "completed", label: "Completed" },
+  { value: "failed", label: "Failed" },
+];
 
-function Filters({ value, types, onChange }: { value: URLSearchParams; types: string[]; onChange: (key: FilterKey, v: string) => void }) {
+function Filters({ value, types, onChange }: { value: URLSearchParams; types: string[]; onChange: (key: FilterKey, v: string[]) => void }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <select aria-label="Type" value={value.get("type") ?? ""} onChange={(e) => onChange("type", e.target.value)} className={selectClass}>
-        <option value="">All types</option>
-        {types.map((t) => (
-          <option key={t} value={t}>{t}</option>
-        ))}
-      </select>
-      <select aria-label="Outcome" value={value.get("outcome") ?? ""} onChange={(e) => onChange("outcome", e.target.value)} className={selectClass}>
-        <option value="">Any outcome</option>
-        <option value="completed">Completed</option>
-        <option value="failed">Failed</option>
-      </select>
+      <CheckboxDropdown
+        label="Type"
+        allLabel="All types"
+        options={types.map((t) => ({ value: t, label: t }))}
+        selected={value.getAll("type")}
+        onChange={(v) => onChange("type", v)}
+      />
+      <CheckboxDropdown
+        label="Outcome"
+        allLabel="Any outcome"
+        options={OUTCOME_OPTIONS}
+        selected={value.getAll("outcome")}
+        onChange={(v) => onChange("outcome", v)}
+      />
       <input
         aria-label="Workspace"
         value={value.get("q") ?? ""}
-        onChange={(e) => onChange("q", e.target.value)}
+        onChange={(e) => onChange("q", e.target.value ? [e.target.value] : [])}
         placeholder="Workspace"
-        className={`${selectClass} min-w-0 flex-1 sm:max-w-xs`}
+        className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 text-sm sm:max-w-xs"
       />
     </div>
   );
@@ -55,15 +62,14 @@ export default function OperationsPage() {
   const searchParams = useSearchParams();
   const filter = new URLSearchParams();
   for (const key of FILTER_KEYS) {
-    const v = searchParams.get(key);
-    if (v) filter.set(key, v);
+    for (const v of searchParams.getAll(key)) if (v) filter.append(key, v);
   }
   const filterQuery = filter.toString();
   const filtering = filterQuery !== "";
-  const setFilter = (key: FilterKey, v: string) => {
+  const setFilter = (key: FilterKey, values: string[]) => {
     const next = new URLSearchParams(filter);
-    if (v) next.set(key, v);
-    else next.delete(key);
+    next.delete(key);
+    for (const v of values) next.append(key, v);
     const query = next.toString();
     router.replace(query ? `/operations?${query}` : "/operations", { scroll: false });
   };
