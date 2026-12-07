@@ -6,6 +6,7 @@
  *   Phase 1 — Findings (N+1 parallel): per-repo + cross-repo
  *   Phase 2 — Recommendations & Next Steps (N+1 parallel): reads findings
  *   Phase 3 — Integration (single): produces summary + others
+ *   Phase 4 — Follow-up Actions (single, only when the README lists any)
  */
 
 import type {
@@ -14,6 +15,7 @@ import type {
   ResearchRecommendationsRepoInput,
   ResearchRecommendationsCrossInput,
   ResearchIntegrationInput,
+  ResearchFollowUpInput,
 } from "@/types/prompts";
 import {
   NO_CD_RULES,
@@ -172,6 +174,37 @@ ${fileSections}
 
 - \`${input.workspacePath}/templates/research-summary.md\`
 - \`${input.workspacePath}/templates/research-findings-others.md\`
+`;
+}
+
+/** Build prompt for the follow-up agent (Phase 4), which carries out what the request asks for once the research is written. */
+export function buildResearchFollowUpPrompt(input: ResearchFollowUpInput): string {
+  return `## Workspace: ${input.workspaceName}
+## Workspace Path: ${input.workspacePath}
+
+## Workspace README
+
+${input.readmeContent}
+
+## Follow-up Actions
+
+${input.followUpActions}
+
+## Research Output
+
+\`${input.reportDir}/\` — start from \`summary.md\` and the files it points to.
+
+## Your task
+
+The research is written. Carry out the Follow-up Actions above, in order.
+
+- Do what each action says, with the tools it names. Take the content from the research output rather than investigating again, and follow the action's own rules on language, format and what to leave out.
+- Take no outward action the list does not name: no other messages, comments, reactions or writes anywhere outside \`${input.reportDir}/\`.
+- Do each action once. This step is not retried, and a repeat would send everything twice.
+- When an action cannot be done (a tool is missing, a call is refused), do not work around it: append a \`## Follow-up Actions\` section to \`${input.reportDir}/summary.md\` saying what failed and the content you would have sent.
+- Finish with one line per action: done, or why not.
+
+${NO_CD_RULES}
 `;
 }
 

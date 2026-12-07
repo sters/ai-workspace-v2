@@ -71,20 +71,31 @@ export function parseReadmeMeta(content: string): WorkspaceMeta {
   };
 }
 
+/** The body of `## <heading>` up to the next `##` / `#` heading, or null when the README has no such section. */
+function readmeSection(content: string, heading: string): string | null {
+  const startMatch = content.match(new RegExp(`^##\\s+${heading}\\s*$`, "m"));
+  if (!startMatch) return null;
+  const startIdx = startMatch.index! + startMatch[0].length;
+  const endMatch = content.slice(startIdx).match(/\n## |\n# /);
+  return endMatch ? content.slice(startIdx, startIdx + endMatch.index!) : content.slice(startIdx);
+}
+
+/**
+ * A research workspace's `## Follow-up Actions`: what the request asks to be done once the research
+ * is written (e.g. post the report somewhere). Empty when the section is absent or holds only comments.
+ */
+export function parseFollowUpActions(content: string): string {
+  return (readmeSection(content, "Follow-up Actions") ?? "").replace(/<!--[\s\S]*?-->/g, "").trim();
+}
+
 /**
  * Extract the `## Acceptance Criteria` checklist. Each item is a checkbox
  * optionally tagged `(auto)` or `(manual)`; untagged items default to `auto`
  * (held to evidence) so a malformed README never silently lets work pass.
  */
 export function parseAcceptanceCriteria(content: string): AcceptanceCriterion[] {
-  const startMatch = content.match(/^##\s+Acceptance Criteria\s*$/m);
-  if (!startMatch) return [];
-
-  const startIdx = startMatch.index! + startMatch[0].length;
-  const endMatch = content.slice(startIdx).match(/\n## |\n# /);
-  const section = endMatch
-    ? content.slice(startIdx, startIdx + endMatch.index!)
-    : content.slice(startIdx);
+  const section = readmeSection(content, "Acceptance Criteria");
+  if (section === null) return [];
 
   const itemPattern = /^\s*[-*]\s*\[([ xX~!])\]\s*(?:\((auto|manual)\)\s*)?(.*?)\s*$/gm;
   const results: AcceptanceCriterion[] = [];
@@ -124,14 +135,8 @@ export function parseConstraintLines(block: string): RepoConstraint[] {
 }
 
 export function parseConstraints(content: string): RepoConstraints[] {
-  const startMatch = content.match(/^## Repository Constraints\s*$/m);
-  if (!startMatch) return [];
-
-  const startIdx = startMatch.index! + startMatch[0].length;
-  const endMatch = content.slice(startIdx).match(/\n## |\n# /);
-  const section = endMatch
-    ? content.slice(startIdx, startIdx + endMatch.index!)
-    : content.slice(startIdx);
+  const section = readmeSection(content, "Repository Constraints");
+  if (section === null) return [];
 
   const repoBlocks = section.split(/^### /m).slice(1); // skip text before first ###
 

@@ -307,6 +307,14 @@ export interface ResearchIntegrationInput {
   allFiles: { name: string; content: string }[];
 }
 
+export interface ResearchFollowUpInput {
+  workspaceName: string;
+  readmeContent: string;
+  workspacePath: string;
+  reportDir: string;
+  followUpActions: string;
+}
+
 export interface ReadmeUpdaterInput {
   workspaceName: string;
   readmeContent: string;

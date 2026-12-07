@@ -2,7 +2,7 @@ import { globScan } from "@/lib/fs";
 import path from "node:path";
 import { getWorkspaceDir, getOperationConfig } from "@/lib/config";
 import { getReadme } from "@/lib/workspace/reader";
-import { parseReadmeMeta } from "@/lib/parsers/readme";
+import { parseReadmeMeta, parseFollowUpActions } from "@/lib/parsers/readme";
 import {
   parseTodoItems,
   groupTodoItemsWithParents,
@@ -18,7 +18,10 @@ import {
   buildResearchRecommendationsRepoPrompt,
   buildResearchRecommendationsCrossRepoPrompt,
   buildResearchIntegrationPrompt,
+  buildResearchFollowUpPrompt,
 } from "@/lib/templates";
+import { AIW_MCP_SERVER } from "@/lib/claude/aiw-mcp";
+import { writeGrants } from "@/lib/claude/read-only-tools";
 import { writeReportTemplates, writeResearchTemplates } from "@/lib/workspace";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
 import { readRepoGuidance } from "@/lib/workspace/repo-guidance";
@@ -237,7 +240,33 @@ function buildResearchPipeline(input: ResearchPipelineInput): PipelinePhase[] {
     },
   };
 
-  return [findingsPhase, recommendationsPhase, integrationPhase];
+  const followUpPhase: PipelinePhase = {
+    kind: "function",
+    label: "Follow-up Actions",
+    // The actions reach outside the workspace (e.g. post a message); a retry would repeat them.
+    maxRetries: 0,
+    fn: async (ctx: PhaseFunctionContext) => {
+      // Integration rewrites the README, so read it as it stands now.
+      const readme = (await getReadme(workspace)) ?? "";
+      const followUpActions = parseFollowUpActions(readme);
+      if (!followUpActions) {
+        ctx.emitStatus("No follow-up actions in the README; skipping");
+        return true;
+      }
+      return ctx.runChild(
+        "Follow-up Actions",
+        buildResearchFollowUpPrompt({ workspaceName: workspace, readmeContent: readme, workspacePath: wsPath, reportDir, followUpActions }),
+        {
+          addDirs: [wsPath],
+          allowedTools: [...writeGrants([wsPath]), AIW_MCP_SERVER],
+          aiwMcp: true,
+          stepType: STEP_TYPES.RESEARCH,
+        },
+      );
+    },
+  };
+
+  return [findingsPhase, recommendationsPhase, integrationPhase, followUpPhase];
 }
 
 async function estimateMaxBatches(

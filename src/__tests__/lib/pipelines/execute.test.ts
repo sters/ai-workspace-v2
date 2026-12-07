@@ -11,7 +11,10 @@ vi.mock("@/lib/workspace/reader", () => ({
   getReadme: vi.fn(async () => ""),
 }));
 
+import * as actualReadmeParser from "@/lib/parsers/readme";
+const realReadmeParser = { ...actualReadmeParser };
 vi.mock("@/lib/parsers/readme", () => ({
+  ...realReadmeParser,
   parseReadmeMeta: vi.fn(() => ({ taskType: "feature" })),
 }));
 
@@ -30,6 +33,7 @@ vi.mock("@/lib/templates", () => ({
   buildResearchRecommendationsRepoPrompt: vi.fn(() => "recommendations-repo-prompt"),
   buildResearchRecommendationsCrossRepoPrompt: vi.fn(() => "recommendations-cross-prompt"),
   buildResearchIntegrationPrompt: vi.fn(() => "integration-prompt"),
+  buildResearchFollowUpPrompt: vi.fn(() => "follow-up-prompt"),
 }));
 
 vi.mock("@/lib/workspace/prompts", () => ({
@@ -58,6 +62,8 @@ afterAll(() => {
 
 import { buildExecutePipeline } from "@/lib/pipelines/execute";
 import { listWorkspaceRepos } from "@/lib/workspace";
+import { getReadme } from "@/lib/workspace/reader";
+import { parseReadmeMeta } from "@/lib/parsers/readme";
 
 const mockListWorkspaceRepos = mocked(listWorkspaceRepos);
 
@@ -211,5 +217,46 @@ describe("buildExecutePipeline — phase budget scales with item count, not batc
     const phase = phases[0];
     if (phase.kind !== "function") throw new Error("expected function phase");
     expect(phase.timeoutMs).toBe(15 * 3 * MINUTE + 5 * MINUTE);
+  });
+});
+
+describe("buildExecutePipeline — research follow-up actions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFileMap.clear();
+    mocked(parseReadmeMeta).mockReturnValue({ taskType: "research" } as ReturnType<typeof parseReadmeMeta>);
+    mockListWorkspaceRepos.mockReturnValue([
+      { repoName: "r", repoPath: "/repos/r", worktreePath: "/ws/test-ws/r" } as ReturnType<typeof listWorkspaceRepos>[number],
+    ]);
+  });
+
+  async function followUpPhase() {
+    const phases = await buildExecutePipeline({ workspace: "test-ws" });
+    const phase = phases.at(-1)!;
+    if (phase.kind !== "function" || phase.label !== "Follow-up Actions") throw new Error("expected the follow-up phase last");
+    return phase;
+  }
+
+  it("runs no child when the README asks for nothing after the research", async () => {
+    mocked(getReadme).mockResolvedValue("# Task: x\n\n## Goal\n\nLearn how it works\n");
+    const ctx = createMockCtx();
+    expect(await (await followUpPhase()).fn(ctx)).toBe(true);
+    expect(ctx.runChild).not.toHaveBeenCalled();
+  });
+
+  it("runs the actions read from the README as it stands after integration, without retries", async () => {
+    mocked(getReadme)
+      .mockResolvedValueOnce("# Task: x\n")
+      .mockResolvedValue("# Task: x\n\n## Follow-up Actions\n\n- Post the summary to C123\n");
+    const phase = await followUpPhase();
+    expect(phase.maxRetries).toBe(0);
+
+    const ctx = createMockCtx();
+    expect(await phase.fn(ctx)).toBe(true);
+    expect(ctx.runChild).toHaveBeenCalledWith(
+      "Follow-up Actions",
+      "follow-up-prompt",
+      expect.objectContaining({ aiwMcp: true }),
+    );
   });
 });

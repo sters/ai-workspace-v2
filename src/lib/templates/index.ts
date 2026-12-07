@@ -36,6 +36,7 @@ export {
   buildResearchRecommendationsRepoPrompt,
   buildResearchRecommendationsCrossRepoPrompt,
   buildResearchIntegrationPrompt,
+  buildResearchFollowUpPrompt,
   getUpdaterSystemPrompt,
   buildUpdaterPrompt,
   getReadmeUpdaterSystemPrompt,

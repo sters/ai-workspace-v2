@@ -25,6 +25,7 @@ export {
   buildResearchRecommendationsRepoPrompt,
   buildResearchRecommendationsCrossRepoPrompt,
   buildResearchIntegrationPrompt,
+  buildResearchFollowUpPrompt,
 } from "./researcher";
 export { getUpdaterSystemPrompt, buildUpdaterPrompt } from "./updater";
 export { getReadmeUpdaterSystemPrompt, buildReadmeUpdaterPrompt } from "./readme-updater";

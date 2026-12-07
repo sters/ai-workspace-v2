@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   parseReadmeMeta,
   parseAcceptanceCriteria,
+  parseFollowUpActions,
   normalizeRepoPath,
   denormalizeRepoPath,
 } from "@/lib/parsers/readme";
@@ -182,5 +183,29 @@ describe("normalizeRepoPath / denormalizeRepoPath", () => {
   it("leaves paths without an alias unchanged", () => {
     expect(normalizeRepoPath("github.com/org/repo")).toBe("github.com/org/repo");
     expect(denormalizeRepoPath("github.com/org/repo")).toBe("github.com/org/repo");
+  });
+});
+
+describe("parseFollowUpActions", () => {
+  it("returns the section body up to the next heading", () => {
+    const content = `## Requirements
+
+- Investigate the alert
+
+## Follow-up Actions
+
+<!-- what to do once the research is written -->
+- Post the summary to channel C123 as the bot
+
+## Acceptance Criteria
+
+- [ ] (auto) summary.md exists
+`;
+    expect(parseFollowUpActions(content)).toBe("- Post the summary to channel C123 as the bot");
+  });
+
+  it("is empty when the section is missing or holds only a comment", () => {
+    expect(parseFollowUpActions("# Task: x\n\n## Goal\n\nLearn how it works\n")).toBe("");
+    expect(parseFollowUpActions("## Follow-up Actions\n\n<!-- none -->\n\n## Context\n\nbg\n")).toBe("");
   });
 });

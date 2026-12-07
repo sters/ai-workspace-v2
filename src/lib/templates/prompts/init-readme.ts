@@ -93,6 +93,7 @@ Then, per section:
     - \`- [ ] (auto) GET /api/users supports \\\`?page=\\\` and returns paginated results\`
     - \`- [ ] (manual) Open the user search screen in dev and confirm pagination controls render correctly\`
   - Include at least one \`(auto)\` criterion whenever the task involves code changes. Keep the list short and concrete; drop the placeholder \`- [ ] (auto)\` line if it stays empty.
+- **Follow-up Actions** (research only): research ends with written reports and runs nothing listed in Requirements. When the request asks for something to be done once the research is written — e.g. post the report to a chat channel, file an issue, send the summary to someone — add a \`## Follow-up Actions\` section right after \`## Requirements\` listing each such action as a bullet, with every detail the request gives for it (destination, tool to use, format, language, what to leave out), keeping any literal text to send in its original language. A later step carries them out after the reports exist. Leave the research itself in Requirements, and omit the section when the request asks for nothing after the research; never add it for other task types.
 5. **List repositories** in the Repositories section using one of two formats:
    - **Single worktree per repo (default):**
      \`- **repoName**: \\\`repoPath\\\` (base: \\\`main\\\`)\`
