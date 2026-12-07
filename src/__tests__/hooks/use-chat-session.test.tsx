@@ -331,3 +331,20 @@ describe("useChatSession continueSlackThread", () => {
     expect(sockets[1].firstFrame()).toMatchObject({ type: "resume", sessionId: "chat-1" });
   });
 });
+
+describe("useChatSession resumeLatestSession", () => {
+  it("asks the server to resume the latest session, carrying no handoff along", async () => {
+    stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
+    const { result } = renderHook(() => useChatSession("ws", { task: "do the thing" }));
+    await waitFor(() => expect(sockets[0]?.sent).toHaveLength(1));
+    sockets[0].receive({ type: "started", sessionId: "chat-1" });
+    sockets[0].receive({ type: "exited", code: 1 });
+
+    await act(() => result.current.resumeLatestSession());
+    await waitFor(() => expect(sockets[1]?.sent).toHaveLength(1));
+
+    const frame = sockets[1].firstFrame();
+    expect(frame).toMatchObject({ type: "start", workspaceId: "ws", resumeLatest: true, replaces: "chat-1" });
+    expect(frame.task).toBeUndefined();
+  });
+});

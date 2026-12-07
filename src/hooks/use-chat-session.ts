@@ -298,8 +298,8 @@ export function useChatSession(
     [workspaceId, cleanup, init, dispose, termRef, deliverHandoff],
   );
 
-  const startSession = useCallback(async (opening: { startPrompt?: string; slackThread?: string } = {}) => {
-    const { startPrompt, slackThread } = opening;
+  const startSession = useCallback(async (opening: { startPrompt?: string; slackThread?: string; resumeLatest?: boolean } = {}) => {
+    const { startPrompt, slackThread, resumeLatest } = opening;
     const replaces = sessionIdRef.current ?? loadChatSession(workspaceId);
     cleanup();
     const gen = ++generationRef.current;
@@ -342,13 +342,14 @@ export function useChatSession(
     wsRef.current = ws;
 
     ws.onopen = () => {
-      const spent = handoffSpentRef.current;
+      // A resumed conversation already has its opening; the handoff would be a second one.
+      const spent = handoffSpentRef.current || resumeLatest;
       const prompt = spent ? undefined : initialPromptRef.current;
       const review = spent ? undefined : reviewTimestampRef.current;
       const research = spent ? undefined : researchChatRef.current;
       const task = spent ? undefined : taskRef.current;
       const discussion = spent ? undefined : discussionRef.current;
-      ws.send(JSON.stringify({ type: "start", workspaceId, cols: term.cols, rows: term.rows, ...(prompt && { initialPrompt: prompt }), ...(review && { reviewTimestamp: review }), ...(research && { researchChat: true }), ...(task && { task }), ...(discussion && { discussion }), ...(startPrompt && { startPrompt }), ...(slackThread && { slackThread }), ...(replaces && { replaces }) }));
+      ws.send(JSON.stringify({ type: "start", workspaceId, cols: term.cols, rows: term.rows, ...(prompt && { initialPrompt: prompt }), ...(review && { reviewTimestamp: review }), ...(research && { researchChat: true }), ...(task && { task }), ...(discussion && { discussion }), ...(startPrompt && { startPrompt }), ...(slackThread && { slackThread }), ...(resumeLatest && { resumeLatest }), ...(replaces && { replaces }) }));
     };
 
     ws.onmessage = (event) => {
@@ -453,6 +454,20 @@ export function useChatSession(
     }
   }, [workspaceId, resumeSession, startSession]);
 
+  /**
+   * Reopen the workspace's latest chat conversation in a new process, for when
+   * the one that ran it has ended. It replaces a live chat, like a start prompt.
+   */
+  const resumeLatestSession = useCallback(async () => {
+    if (openingRef.current) return;
+    openingRef.current = true;
+    try {
+      await startSession({ resumeLatest: true });
+    } finally {
+      openingRef.current = false;
+    }
+  }, [startSession]);
+
   const cancelResume = useCallback(() => {
     clearChatSession(workspaceId);
     setError(null);
@@ -511,6 +526,7 @@ export function useChatSession(
     error,
     openSession,
     continueSlackThread,
+    resumeLatestSession,
     cancelResume,
     stopSession,
   };

@@ -9,6 +9,7 @@ import type { ChatSession, ClientMessage, ServerMessage, WsData } from "@/types/
 import { getConfig, getResolvedWorkspaceRoot } from "@/lib/config";
 import { unarchiveWorkspace } from "@/lib/db/archives";
 import { setSession } from "@/lib/db/slack-sessions";
+import { getLatestChatCliSession, setLatestChatCliSession } from "@/lib/db/chat-sessions";
 
 export function send(ws: { send(data: string): void }, msg: ServerMessage) {
   ws.send(JSON.stringify(msg));
@@ -94,6 +95,7 @@ function endSession(sessionId: string): void {
  */
 export async function refuseStart(msg: StartMsg): Promise<string | null> {
   if (msg.slackThread) return refuseSlackThread(msg.slackThread, msg.workspaceId);
+  if (msg.resumeLatest) return refuseResumeLatest(msg.workspaceId, msg.replaces);
   if (msg.initialPrompt) return null;
   const workspacePath = path.join(getResolvedWorkspaceRoot(), "workspace", msg.workspaceId);
   if (await pathExists(path.join(workspacePath, "README.md"))) return null;
@@ -109,6 +111,18 @@ function refuseSlackThread(threadKey: string, workspaceId: string): string | nul
   }
   const resolved = resolveSlackThread(threadKey, workspaceId, Date.now());
   return resolved.ok ? null : resolved.error;
+}
+
+/** Two live chats on one CLI session would interleave their turns; the one being replaced is ending. */
+function refuseResumeLatest(workspaceId: string, replaces: string | undefined): string | null {
+  const latest = getLatestChatCliSession(workspaceId);
+  if (!latest) return `Workspace "${workspaceId}" has no chat session to resume.`;
+  for (const session of getStore().__chatSessions!.values()) {
+    if (session.cliSessionId === latest.cliSessionId && !session.exited && session.id !== replaces) {
+      return "The latest session is still running in another chat.";
+    }
+  }
+  return null;
 }
 
 export type SpawnOutcome = { ok: true; sessionId: string } | { ok: false; error: string };
@@ -134,18 +148,23 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
   let slack: { threadKey: string; cliSessionId: string } | null = null;
   // A known CLI session id is what lets the chat's cost be read back from its transcript.
   let cliSessionId: string;
+  const latest = msg.resumeLatest && !msg.slackThread ? getLatestChatCliSession(msg.workspaceId) : null;
   if (msg.slackThread) {
     const resolved = resolveSlackThread(msg.slackThread, msg.workspaceId, Date.now());
     if (!resolved.ok) return { ok: false, error: resolved.error };
     slack = { threadKey: msg.slackThread, cliSessionId: resolved.cliSessionId };
     cliSessionId = resolved.cliSessionId;
     opening = { leadingArgs: ["--resume", resolved.cliSessionId], trailingArgs: [], agentName: "chat", cwd: workspacePath };
+  } else if (msg.resumeLatest) {
+    if (!latest) return { ok: false, error: `Workspace "${msg.workspaceId}" has no chat session to resume.` };
+    cliSessionId = latest.cliSessionId;
+    opening = { leadingArgs: ["--resume", latest.cliSessionId], trailingArgs: [], agentName: latest.agentName, cwd: root };
   } else {
     const built = buildChatOpening(msg, workspacePath);
     cliSessionId = crypto.randomUUID();
     opening = { leadingArgs: ["--session-id", cliSessionId], trailingArgs: [built.prompt], agentName: built.agentName, cwd: root };
   }
-  await beginChatCost({ workspace: msg.workspaceId, agentName: opening.agentName }, cliSessionId, { resumed: slack !== null });
+  await beginChatCost({ workspace: msg.workspaceId, agentName: opening.agentName }, cliSessionId, { resumed: slack !== null || latest !== null });
 
   const sessionId = nextSessionId();
   if (ws) ws.data.sessionId = sessionId;
@@ -207,6 +226,7 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
   };
   store.__chatSessions!.set(sessionId, session);
   persistSessionCreated(session);
+  if (!slack) setLatestChatCliSession(msg.workspaceId, cliSessionId, opening.agentName);
   unarchiveWorkspace(msg.workspaceId);
 
   // Forward PTY output to buffer (raw bytes) + active WebSocket (decoded text)

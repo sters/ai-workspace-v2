@@ -87,6 +87,11 @@ interface StartMessage {
    * thread's CLI session instead of opening on a prompt of its own.
    */
   slackThread?: string;
+  /**
+   * Reopen the CLI session of the workspace's latest plain chat with
+   * `--resume`, so a chat whose process ended keeps its conversation.
+   */
+  resumeLatest?: boolean;
   /** Size of the browser terminal, so the PTY is born at the right size. */
   cols?: number;
   rows?: number;

@@ -120,3 +120,26 @@ export function markAllSessionsExited(): void {
   const s = stmts(db);
   s.markAllExited.run({ $exited_at: Date.now() });
 }
+
+/**
+ * The CLI session of the workspace's latest plain chat, which "Resume latest
+ * session" reopens with `--resume`. Kept apart from `chat_sessions`, whose rows
+ * go when a chat is stopped, replaced or collected: the transcript outlives all
+ * of those. `agentName` picks the system prompt the session ran under.
+ */
+export function setLatestChatCliSession(workspaceId: string, cliSessionId: string, agentName: string): void {
+  getDb()
+    .query(`
+      INSERT INTO chat_latest_cli_sessions (workspace_id, cli_session_id, agent_name)
+      VALUES (?, ?, ?)
+      ON CONFLICT(workspace_id) DO UPDATE SET cli_session_id = excluded.cli_session_id, agent_name = excluded.agent_name
+    `)
+    .run(workspaceId, cliSessionId, agentName);
+}
+
+export function getLatestChatCliSession(workspaceId: string): { cliSessionId: string; agentName: string } | null {
+  const row = getDb()
+    .query("SELECT cli_session_id, agent_name FROM chat_latest_cli_sessions WHERE workspace_id = ?")
+    .get(workspaceId) as { cli_session_id: string; agent_name: string } | null;
+  return row ? { cliSessionId: row.cli_session_id, agentName: row.agent_name } : null;
+}

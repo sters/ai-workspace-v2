@@ -32,6 +32,7 @@ export function ChatTerminal({
     error,
     openSession,
     continueSlackThread,
+    resumeLatestSession,
     cancelResume,
     stopSession,
   } = useChatSession(workspaceId, {
@@ -73,7 +74,7 @@ export function ChatTerminal({
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b px-4 py-2">
         {state === "idle" && (
-          <StartChatButton label="Start Chat" message={message} onStart={openSession} />
+          <StartChatButton label="Start Chat" message={message} onStart={openSession} onResumeLatest={resumeLatestSession} />
         )}
         {state === "connecting" && (
           <StatusText>Connecting...</StatusText>
@@ -92,7 +93,7 @@ export function ChatTerminal({
             <StatusText>
               Session ended{exitCode !== null ? ` (code ${exitCode})` : ""}
             </StatusText>
-            <StartChatButton label="New Session" onStart={openSession} />
+            <StartChatButton label="New Session" onStart={openSession} onResumeLatest={resumeLatestSession} />
           </>
         )}
         {state !== "idle" && continueSlackButton}
@@ -125,7 +126,7 @@ export function ChatTerminal({
               onChange={(e) => setMessage(e.target.value)}
             />
             <div className="flex items-center justify-center gap-2">
-              <StartChatButton label="Start Chat" message={message} onStart={openSession} />
+              <StartChatButton label="Start Chat" message={message} onStart={openSession} onResumeLatest={resumeLatestSession} />
               {continueSlackButton}
             </div>
           </div>

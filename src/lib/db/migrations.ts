@@ -602,6 +602,18 @@ const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 33,
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS chat_latest_cli_sessions (
+          workspace_id   TEXT PRIMARY KEY,
+          cli_session_id TEXT NOT NULL,
+          agent_name     TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 /**

@@ -160,6 +160,7 @@ const wsStartSchema = z.object({
   startPrompt: z.string().optional(),
   replaces: z.string().optional(),
   slackThread: z.string().min(1).optional(),
+  resumeLatest: z.boolean().optional(),
   cols: z.number().optional(),
   rows: z.number().optional(),
 });

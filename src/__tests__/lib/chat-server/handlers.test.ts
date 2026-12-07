@@ -71,11 +71,17 @@ vi.mock("@/lib/workspace/prompts", () => ({
   cleanupSessionSystemPrompt: (...args: unknown[]) => mockCleanupSessionSystemPrompt(...args),
 }));
 
+/** The latest chat's CLI session per workspace, as the DB would hold it. */
+const latestCliSessions = new Map<string, { cliSessionId: string; agentName: string }>();
+
 vi.mock("@/lib/db/chat-sessions", () => ({
   ...realChatSessions,
   upsertChatSession: vi.fn(),
   markChatSessionExited: vi.fn(),
   deleteChatSession: vi.fn(),
+  getLatestChatCliSession: (id: string) => latestCliSessions.get(id) ?? null,
+  setLatestChatCliSession: (id: string, cliSessionId: string, agentName: string) =>
+    latestCliSessions.set(id, { cliSessionId, agentName }),
 }));
 
 const mockUnarchiveWorkspace = vi.fn();
@@ -127,6 +133,7 @@ beforeEach(() => {
   mockCleanupSessionSystemPrompt.mockReset();
   setChatModel("sonnet");
   slackThreads.clear();
+  latestCliSessions.clear();
   mockSetSession.mockReset();
   mockUnarchiveWorkspace.mockReset();
 
@@ -547,6 +554,66 @@ describe("handleStart slackThread", () => {
     await new Promise((r) => setTimeout(r, 0));
 
     expect(mockSetSession).toHaveBeenCalledWith(THREAD, "cli-sess-1", expect.any(Number));
+  });
+});
+
+describe("handleStart resumeLatest", () => {
+  async function start(msg: Record<string, unknown>) {
+    const { handleStart } = await import("@/lib/chat-server/handlers");
+    const ws = makeWs();
+    await handleStart(ws, { type: "start", workspaceId: WITH_README, ...msg });
+    const errors = ws.sent.map((m) => JSON.parse(m)).filter((m) => m.type === "error");
+    return { ws, errors };
+  }
+
+  it("resumes the CLI session the workspace's last chat ran, from the root, under its system prompt", async () => {
+    await start({ task: "fix it" });
+    const [first] = mockSpawnClaudeTerminal.mock.calls[0];
+    const cliSessionId = first.args[first.args.indexOf("--session-id") + 1];
+    exitSpawnedProcess(1);
+    await new Promise((r) => setTimeout(r, 0));
+
+    const { errors } = await start({ resumeLatest: true });
+
+    expect(errors).toEqual([]);
+    const [opts] = mockSpawnClaudeTerminal.mock.calls[1];
+    expect(opts.args.slice(0, 2)).toEqual(["--resume", cliSessionId]);
+    expect(opts.args).not.toContain("task-prompt-body:fix it");
+    expect(opts.cwd).toBe(tmpRoot);
+    expect(mockEnsureSessionSystemPrompt.mock.calls[1][1]).toBe("task-chat");
+  });
+
+  it("does not count a Slack thread's chat as the latest", async () => {
+    latestCliSessions.set(WITH_README, { cliSessionId: "cli-plain", agentName: "chat" });
+    slackThreads.set("t1", { workspace: WITH_README, sessionId: "cli-slack" });
+    await start({ slackThread: "t1" });
+
+    expect(latestCliSessions.get(WITH_README)?.cliSessionId).toBe("cli-plain");
+  });
+
+  it("refuses a workspace whose chats left no session", async () => {
+    const { errors } = await start({ resumeLatest: true });
+
+    expect(mockSpawnClaudeTerminal).not.toHaveBeenCalled();
+    expect(errors).toHaveLength(1);
+  });
+
+  it("refuses while another live chat runs that CLI session", async () => {
+    await start({});
+    const { errors } = await start({ resumeLatest: true });
+
+    expect(mockSpawnClaudeTerminal).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveLength(1);
+  });
+
+  it("resumes a live session it replaces, instead of refusing", async () => {
+    const { ws } = await start({});
+    const replaces = JSON.parse(ws.sent.find((m) => JSON.parse(m).type === "started")!).sessionId;
+
+    const { errors } = await start({ resumeLatest: true, replaces });
+
+    expect(errors).toEqual([]);
+    expect(mockSpawnClaudeTerminal).toHaveBeenCalledTimes(2);
   });
 });
 
