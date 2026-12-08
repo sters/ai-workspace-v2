@@ -1,6 +1,7 @@
 import {
   GIT_HISTORY_BOUNDS,
   LISTED_SKILLS,
+  MEASURED_NUMBERS,
   NO_CD_RULES,
   NO_WORKSPACE_REFERENCES,
   RECURRING_FINDINGS_POLICY,
@@ -51,6 +52,7 @@ import {
 } from "@/lib/templates/prompts/chat";
 import { getSlackWorkspaceChatSystemPrompt } from "@/lib/templates/prompts/slack-workspace-chat";
 import { getConflictResolverSystemPrompt } from "@/lib/templates/prompts/conflict-resolver";
+import { getVerifierSystemPrompt } from "@/lib/templates/prompts/verifier";
 
 const researchPrompts: Record<string, string> = {
   researchFindingsRepo: getResearchFindingsRepoSystemPrompt(),
@@ -263,6 +265,15 @@ describe("SUBAGENT_DELEGATION_POLICY", () => {
     "%s states when delegation is warranted",
     (_name, prompt) => {
       expect(prompt).toContain(SUBAGENT_DELEGATION_POLICY);
+    },
+  );
+});
+
+describe("MEASURED_NUMBERS", () => {
+  it.each(Object.entries({ ...researchPrompts, verifier: getVerifierSystemPrompt() }))(
+    "%s qualifies the numbers it reports",
+    (_name, prompt) => {
+      expect(prompt).toContain(MEASURED_NUMBERS);
     },
   );
 });

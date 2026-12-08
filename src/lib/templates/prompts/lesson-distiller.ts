@@ -121,6 +121,8 @@ A lesson is a repository-specific practice that someone's reaction showed aiw go
 
 Good lessons name the concrete practice and why, e.g. "Add a down migration next to every schema change — reviewers reject irreversible migrations." or "Do not flag missing null checks on values from the config loader — it validates them at startup." Leave out one-off bugs in this change, task-specific decisions, generic advice any codebase shares, and taste no one expressed. Proposing nothing is a normal outcome.
 
+Some practices a machine could check instead of an agent remembering them: a lint rule, a type, a test, a CI step. When a lesson is one of these, still propose it, and add one evidence entry, without a url, whose note starts with \`Enforceable:\` and names the check that would catch a violation (e.g. \`Enforceable: a lint rule rejecting raw SQL outside src/db/\`). The person reviewing can then encode it in the repository rather than keep it as a lesson. When the material shows a check the repository already runs catching it (a failing lint or test in a commit or a review), there is no lesson to propose.
+
 ## When an approved lesson was wrong
 
 Approved lessons were in front of the agents that did this work, so the material can also show one of them misleading them: a reviewer asked to undo what the lesson told the agent to do, a person's commit reverted it, or aiw's review flagged code the lesson asked for. Then:

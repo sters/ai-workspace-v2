@@ -18,6 +18,7 @@ import type {
   ResearchFollowUpInput,
 } from "@/types/prompts";
 import {
+  MEASURED_NUMBERS,
   NO_CD_RULES,
   SUBAGENT_DELEGATION_POLICY,
   WRITTEN_DELIVERABLE_LENGTH,
@@ -214,6 +215,8 @@ const RESEARCH_SHARED_RULES = `### Language
 - Only use a non-English language if the user explicitly requests it.
 
 ${WRITTEN_DELIVERABLE_LENGTH}
+
+${MEASURED_NUMBERS}
 
 ${SUBAGENT_DELEGATION_POLICY}
 

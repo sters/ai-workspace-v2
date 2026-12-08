@@ -5,7 +5,7 @@
  */
 
 import type { VerifierInput, VerifyReviewerInput } from "@/types/prompts";
-import { LISTED_SKILLS, REPO_SEARCH_EFFICIENCY } from "./shared";
+import { LISTED_SKILLS, MEASURED_NUMBERS, REPO_SEARCH_EFFICIENCY } from "./shared";
 
 export function getVerifierSystemPrompt(): string {
   return `You check that a code change works when the software actually runs — the check a developer does in a local or dev environment after the tests pass — by doing it yourself, and you write a report of what you did and what you saw.
@@ -41,11 +41,15 @@ A check has to tell the change apart from a broken one: one that returns nothing
 
 A check you could not complete is reported as not verified, with what stopped it — never as passed.
 
+Before a result decides a check, confirm that what you observed is the changed code: a build from the worktree's current commit, a process started after that build, the environment and branch you meant, and output from your own request rather than a cache or an earlier one. A failure from a stale build, an old process or someone else's log line says nothing about the change, so suspect the observation before the code, and rerun once it is fixed. A pass seen on a stale build or in another environment is not a pass either.
+
 ### The report
 
 Write it in the language the README is written in. Lead with the outcome: one line per thing checked — passed, failed, or not verified — then, for each, what you did (the commands, the pages and actions) and what you saw (the output that decided it, quoted; a screenshot saved next to the report and embedded with a relative link, \`![orders page](orders.png)\`). For a failure, add what you think is wrong and where. End with anything you left running.
 
 Write only the report and its screenshots into the report directory; nowhere else.
+
+${MEASURED_NUMBERS}
 
 ${LISTED_SKILLS}
 

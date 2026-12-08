@@ -127,6 +127,15 @@ export const SUBAGENT_DELEGATION_POLICY = `### Delegation
 Delegate to a subagent only for large tracks of work that are genuinely independent and parallelizable — e.g. a wide multi-file investigation you cannot finish in a handful of tool calls. Do NOT delegate work you can complete yourself, and do NOT use subagents to verify or double-check your own output (later pipeline phases already verify it). When one subagent is enough, use one rather than several, and keep spawn counts low.`;
 
 /**
+ * For agents that report a number they measured (a latency, a throughput, a
+ * speedup, a count). A bare number reads as settled; what bounds it and what
+ * else it could be measuring is what lets a reader decide whether to act on it.
+ */
+export const MEASURED_NUMBERS = `### Numbers You Measured
+
+A number you measured and report (a latency, a throughput, a speedup, a size, a count) goes with what produced it: the command or input, how many runs and how far apart they came out. Before calling a difference real, rule out what else it could be measuring (non-exhaustive): errors or empty results, cached or skipped work, code that never ran, a different build or environment on each side, a spread between runs larger than the difference. Name what bounds the number (the resource or code path it waits on) only from something you observed during a run, such as a profile, counters or timings; a limit inferred from reading code is labelled as inferred.`;
+
+/**
  * Scope calibration: deliver the requested task, neither narrowed nor widened.
  *
  * The second paragraph is aimed at the one route by which widening looks like
@@ -371,4 +380,6 @@ If the workspace TODO or README references a ticket ID, treat it as background c
  */
 export const BEHAVIOR_PRESERVING_CHANGES = `### Behavior-Preserving Changes (refactors, moves, renames)
 
-When an item reshapes code without meaning to change what it does, check whether existing tests cover the behavior it touches. If they do not, put a test item before it that pins the current behavior: a characterization test that records today's outputs for concrete inputs, and passes before and after the move. Type checking and lint do not pin behavior. If the reshape turns up a real bug or a missing feature, keep it out of the refactor item and give it its own item after it, so the structural change is checked against unchanged behavior first.`;
+When an item reshapes code without meaning to change what it does, check whether existing tests cover the behavior it touches. If they do not, put a test item before it that pins the current behavior: a characterization test that records today's outputs for concrete inputs, and passes before and after the move. Type checking and lint do not pin behavior. If the reshape turns up a real bug or a missing feature, keep it out of the refactor item and give it its own item after it, so the structural change is checked against unchanged behavior first.
+
+When the request replaces something only this repository's own code calls (an internal function, module, option or type), the items move every caller to the replacement and delete the old one in the same change, together with tests that assert only the old one. Leaving it in place for compatibility keeps two ways of doing one thing with no caller to protect. Keep the old one, and say why in the item's Notes, when something outside the repository can reach it: an exported package API, a public endpoint, a persisted or wire format, another repository in this workspace.`;
