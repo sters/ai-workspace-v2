@@ -43,6 +43,15 @@ export async function readSlackConversation(item: InboxItem, userToken: string):
   return transcript || transcriptFromEntries(item);
 }
 
+/** The Slack error code, and for `missing_scope` which user token scope to add. */
+function slackErrorText(err: unknown): string {
+  const data = (err as { data?: { error?: string; needed?: string } }).data;
+  if (data?.error === "missing_scope" && data.needed) {
+    return `missing_scope: add the user token scope ${data.needed} in the Slack app and reinstall it`;
+  }
+  return data?.error ?? (err instanceof Error ? err.message : String(err));
+}
+
 /** Posts `text` as the inbox user: in the item's thread, or at the end of a DM. */
 export async function postSlackReply(item: InboxItem, text: string, userToken: string): Promise<{ ok: true; ts: string } | { ok: false; error: string }> {
   if (!userToken) return { ok: false, error: "slack.userToken is not set" };
@@ -55,7 +64,7 @@ export async function postSlackReply(item: InboxItem, text: string, userToken: s
     })) as { ok?: boolean; ts?: string; error?: string };
     return res.ok && res.ts ? { ok: true, ts: res.ts } : { ok: false, error: res.error ?? "chat.postMessage failed" };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    return { ok: false, error: slackErrorText(err) };
   }
 }
 
@@ -66,8 +75,7 @@ export async function addSlackReaction(item: InboxItem, ts: string, name: string
     await new WebClient(userToken).reactions.add({ channel: item.meta.channel, timestamp: ts, name });
     return { ok: true };
   } catch (err) {
-    const code = (err as { data?: { error?: string } }).data?.error;
-    if (code === "already_reacted") return { ok: true };
-    return { ok: false, error: code ?? (err instanceof Error ? err.message : String(err)) };
+    if ((err as { data?: { error?: string } }).data?.error === "already_reacted") return { ok: true };
+    return { ok: false, error: slackErrorText(err) };
   }
 }
