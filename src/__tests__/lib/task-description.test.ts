@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { SELECTED_REPOS_HEADING, withSelectedRepositories } from "@/lib/task-description";
+import {
+  SELECTED_REPOS_HEADING,
+  withResearchContext,
+  withSelectedRepositories,
+} from "@/lib/task-description";
 
 describe("withSelectedRepositories", () => {
   it("appends the ticked repositories as one list under the heading", () => {
@@ -27,5 +31,24 @@ describe("withSelectedRepositories", () => {
     expect(withSelectedRepositories("line one\n\nline two\n\n", ["github.com/acme/web"])).toBe(
       `line one\n\nline two\n\n${SELECTED_REPOS_HEADING}\n- github.com/acme/web`,
     );
+  });
+});
+
+describe("withResearchContext", () => {
+  const summary = "## Findings\n\n1. Cache misses on /orders\n2. N+1 query in users list";
+
+  it("keeps the request first and carries the research summary verbatim beneath it", () => {
+    const out = withResearchContext("調査結果1を実装して", { workspace: "research-cache", summary });
+    expect(out.startsWith("調査結果1を実装して\n\n")).toBe(true);
+    expect(out).toContain(summary);
+  });
+
+  it("points at the source workspace's other reports by their path from the workspace root", () => {
+    const out = withResearchContext("Implement finding 2", { workspace: "research-cache", summary });
+    expect(out).toContain("workspace/research-cache/artifacts/research/");
+  });
+
+  it("does not turn a blank request into one made of the research", () => {
+    expect(withResearchContext("  \n", { workspace: "research-cache", summary })).toBe("");
   });
 });

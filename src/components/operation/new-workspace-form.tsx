@@ -6,25 +6,13 @@ import { StatusText } from "@/components/shared/feedback/status-text";
 import { Input } from "@/components/shared/forms";
 import { RepositoryPicker } from "@/components/shared/forms/repository-picker";
 import { SnippetPicker } from "@/components/shared/forms/snippet-picker";
-import { postJson } from "@/lib/api";
+import { postJson, refusalReason } from "@/lib/api";
 import { SELECTED_REPOS_HEADING, withSelectedRepositories } from "@/lib/task-description";
 import type { OperationType } from "@/types/operation";
 
 /** Repository paths or PR URLs as typed: whitespace- or comma-separated. */
 function parseExtraRepositories(raw: string): string[] {
   return raw.split(/[\s,]+/).filter(Boolean);
-}
-
-/** The routes answer a refusal with `{ error }`; anything else is shown as it came. */
-function refusalReason(raw: string): string {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    const error = (parsed as { error?: unknown } | null)?.error;
-    if (typeof error === "string" && error.trim()) return error;
-  } catch {
-    // Not JSON — the text is the best answer there is.
-  }
-  return raw;
 }
 
 export function NewWorkspaceForm({

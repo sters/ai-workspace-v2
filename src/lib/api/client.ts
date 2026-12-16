@@ -40,3 +40,15 @@ async function sendJson<TResponse>(method: "POST" | "PUT", url: string, body: ob
   const data: TResponse = await res.json();
   return { ok: true, data };
 }
+
+/** The routes answer a refusal with `{ error }`; anything else is shown as it came. */
+export function refusalReason(raw: string): string {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const error = (parsed as { error?: unknown } | null)?.error;
+    if (typeof error === "string" && error.trim()) return error;
+  } catch {
+    // Not JSON — the text is the best answer there is.
+  }
+  return raw;
+}
