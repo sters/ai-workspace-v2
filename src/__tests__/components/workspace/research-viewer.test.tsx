@@ -25,7 +25,7 @@ function request(value: string) {
 describe("ResearchViewer implement form", () => {
   it("starts autonomous init with the request and the research summary", async () => {
     render(<ResearchViewer workspaceName="research-cache" summary={SUMMARY} files={[]} />);
-    request("調査結果1についてworkspaceつくって実装して");
+    request("調査結果1の対策を実装して");
     fireEvent.click(screen.getByRole("button", { name: /start autonomous/i }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -33,7 +33,7 @@ describe("ResearchViewer implement form", () => {
     expect(url).toBe("/api/operations/autonomous");
     const body = JSON.parse(init.body as string);
     expect(body.startWith).toBe("init");
-    expect(body.description.startsWith("調査結果1についてworkspaceつくって実装して")).toBe(true);
+    expect(body.description.startsWith("調査結果1の対策を実装して")).toBe(true);
     expect(body.description).toContain(SUMMARY);
     await screen.findByText(/started/i);
   });

@@ -49,7 +49,7 @@ function ImplementFromResearch({ workspaceName, summary }: { workspaceName: stri
           setRequest(e.target.value);
           setStarted(false);
         }}
-        placeholder="e.g., 調査結果1について workspace をつくって実装して"
+        placeholder="e.g., 調査結果1の対策を実装して"
         className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
         rows={3}
       />
