@@ -44,7 +44,7 @@ export function VerificationBrowser({ workspaceName }: { workspaceName: string }
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(14rem,20rem)_1fr]">
       <div className="space-y-4">
-        <VerifyForm workspaceName={workspaceName} report={selected} />
+        <VerifyForm workspaceName={workspaceName} />
         {reports.length > 0 && (
           <Card variant="flush" className="h-fit overflow-hidden py-1">
             <ul className="text-sm">
@@ -69,7 +69,10 @@ export function VerificationBrowser({ workspaceName }: { workspaceName: string }
 
       <div className="min-w-0">
         {selected && file ? (
-          <Card>
+          <Card className="space-y-2">
+            <div className="flex justify-end">
+              <ReportChatButton workspaceName={workspaceName} report={selected} />
+            </div>
             <MarkdownRenderer
               content={file.content}
               resolveImageSrc={(src) =>
@@ -92,21 +95,66 @@ function appendSnippet(text: string, snippet: string): string {
 }
 
 /**
- * The opening instruction of a chat started from the Verify tab: the person
- * checks the change together with the session instead of leaving it to the
- * operation, so the session runs the software and stops for what is theirs.
+ * The opening instruction of a chat about one verification report: the
+ * session reads the report and answers about it, and running the check again
+ * or changing code waits until the person asks.
  */
-function verifyChatPrompt(text: string, report: string | null): string {
+function reportChatPrompt(report: string, text: string): string {
   return [
-    "Check this change with me in the running software: run it, look at what it actually does, and ask me for sign-ins, judgements and before any write to a shared environment. Change no code unless I ask.",
-    "",
-    text.trim(),
-    ...(report ? ["", `The verification report I am looking at is \`artifacts/verification/${report}/report.md\`.`] : []),
+    `Read the verification report \`artifacts/verification/${report}/report.md\` (and the screenshots beside it that it refers to), then ${text.trim() ? "answer me about it:" : "summarise briefly what it found and wait for me."} Running the check again or changing code waits until I ask.`,
+    ...(text.trim() ? ["", text.trim()] : []),
   ].join("\n");
 }
 
-function VerifyForm({ workspaceName, report }: { workspaceName: string; report: string | null }) {
+/** Chat about the report on screen, with an optional question asked in a modal first. */
+function ReportChatButton({ workspaceName, report }: { workspaceName: string; report: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const start = () => {
+    stashChatHandoff(workspaceName, { startPrompt: reportChatPrompt(report, text) });
+    router.push(chatPagePath(workspaceName));
+  };
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        <MessageSquare className="h-4 w-4" />
+        Chat about this
+      </Button>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => e.target === e.currentTarget && setOpen(false)}
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        >
+          <div role="dialog" aria-modal="true" aria-label="Chat about this report" className="w-full max-w-lg">
+            <Card className="space-y-3">
+              <p className="text-sm font-medium">Chat about this report</p>
+              <Textarea
+                autoFocus
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="What to ask about it (optional). Empty starts with a short summary of what it found."
+                rows={4}
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={start}>
+                  <MessageSquare className="h-4 w-4" />
+                  Start chat
+                </Button>
+              </div>
+            </Card>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function VerifyForm({ workspaceName }: { workspaceName: string }) {
   const startAndNavigate = useStartAndNavigate(workspaceName);
   const { isWorkspaceRunning } = useRunningOperations();
   const [instruction, setInstruction] = useState("");
@@ -119,7 +167,7 @@ function VerifyForm({ workspaceName, report }: { workspaceName: string; report: 
       <Textarea
         value={instruction}
         onChange={(e) => setInstruction(e.target.value)}
-        placeholder="What to check, or how (e.g. which environment). Verify without it checks the README's acceptance criteria; Chat starts a conversation on it."
+        placeholder="Optional: what to check, or how (e.g. which environment). Without it, the README's acceptance criteria."
         rows={3}
       />
       <div className="flex flex-wrap gap-2">
@@ -131,18 +179,6 @@ function VerifyForm({ workspaceName, report }: { workspaceName: string; report: 
         >
           <Play className="h-3.5 w-3.5" />
           Verify with Claude
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={!instruction.trim()}
-          title="Start a chat on this text, to check the change together"
-          onClick={() => {
-            stashChatHandoff(workspaceName, { startPrompt: verifyChatPrompt(instruction, report) });
-            router.push(chatPagePath(workspaceName));
-          }}
-        >
-          <MessageSquare className="h-3.5 w-3.5" />
-          Chat
         </Button>
       </div>
     </Card>

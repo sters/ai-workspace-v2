@@ -76,21 +76,23 @@ describe("VerificationBrowser", () => {
     expect(verifyButton().disabled).toBe(true);
   });
 
-  it("starts a chat on the typed text, pointing it at the report on screen", () => {
+  it("starts a chat about the report on screen, carrying the typed question", () => {
     mockUseArtifacts.mockReturnValue({
       entries: [file("verification/20260101-090000/report.md"), file("verification/20260102-090000/report.md")],
       isLoading: false,
     });
-    mockUseArtifactFile.mockReturnValue({ file: undefined });
+    mockUseArtifactFile.mockReturnValue({
+      file: { path: "", size: 1, modifiedAt: 0, kind: "markdown", content: "report", truncated: false },
+    });
     render(<VerificationBrowser workspaceName="ws" />);
-    const chatButton = () => screen.getByRole("button", { name: /Chat/ }) as HTMLButtonElement;
 
-    expect(chatButton().disabled).toBe(true);
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "check the login page on staging" } });
-    fireEvent.click(chatButton());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Chat about this/ }));
+    fireEvent.change(screen.getByRole("dialog").querySelector("textarea")!, { target: { value: "why did step 3 fail?" } });
+    fireEvent.click(screen.getByRole("button", { name: /Start chat/ }));
 
     const startPrompt = peekChatHandoff("ws")?.startPrompt ?? "";
-    expect(startPrompt).toContain("check the login page on staging");
+    expect(startPrompt).toContain("why did step 3 fail?");
     expect(startPrompt).toContain("artifacts/verification/20260102-090000/report.md");
     expect(push).toHaveBeenCalledWith("/workspace/ws/chat/interactive");
   });
