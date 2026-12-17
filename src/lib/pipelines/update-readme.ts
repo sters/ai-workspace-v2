@@ -25,8 +25,10 @@ export async function buildUpdateReadmePipeline(input: {
   interject?: boolean;
   /** Inputs of the autonomous run this update interrupted; it is restarted afterwards. */
   interruptedAutonomous?: Record<string, string>;
+  /** Start autonomous afterwards whatever the follow-up judge says; it only picks where from. */
+  startAutonomous?: boolean;
 }): Promise<PipelinePhase[]> {
-  const { workspace, instruction, interject, interruptedAutonomous } = input;
+  const { workspace, instruction, interject, interruptedAutonomous, startAutonomous } = input;
   const workspacePath = path.join(getWorkspaceDir(), workspace);
 
   const readmeFile = Bun.file(path.join(workspacePath, "README.md"));
@@ -103,25 +105,30 @@ export async function buildUpdateReadmePipeline(input: {
     // path, so this is where a rewritten contract gets checked. Runs after
     // repository setup because the judge reads every declared worktree.
     buildCriteriaFeasibilityPhase(workspace),
-    buildFollowUpPhase(workspace, workspacePath, instruction, readmeContent, interruptedAutonomous),
+    buildFollowUpPhase(workspace, workspacePath, instruction, readmeContent, {
+      interruptedAutonomous,
+      startAutonomous: startAutonomous === true,
+    }),
   ];
 }
 
 /**
  * Judges whether the updated README needs the TODOs re-planned and/or the
  * autonomous loop run, and schedules that to start once this operation
- * succeeds. An interrupted autonomous run is always restarted — only where it
- * restarts from is judged. With no verdict, an interrupted run restarts from
- * update-todo (re-planning against a changed contract is the safe side) and an
- * idle workspace is left alone.
+ * succeeds. An interrupted autonomous run, or one the request asked for, always
+ * starts — only where it starts from is judged. With no verdict, such a run
+ * starts from update-todo (re-planning against a changed contract is the safe
+ * side) and an idle workspace is left alone.
  */
 function buildFollowUpPhase(
   workspace: string,
   workspacePath: string,
   instruction: string,
   previousReadme: string,
-  interruptedAutonomous: Record<string, string> | undefined,
+  follow: { interruptedAutonomous?: Record<string, string>; startAutonomous: boolean },
 ): PipelinePhase {
+  const { interruptedAutonomous } = follow;
+  const mustRunAutonomous = interruptedAutonomous != null || follow.startAutonomous;
   return {
     kind: "function",
     label: README_FOLLOW_UP_PHASE_LABEL,
@@ -172,8 +179,8 @@ function buildFollowUpPhase(
         }
       }
 
-      const updateTodo = verdict ? verdict.updateTodo : interruptedAutonomous != null;
-      const autonomous = interruptedAutonomous != null || (verdict?.autonomous ?? false);
+      const updateTodo = verdict ? verdict.updateTodo : mustRunAutonomous;
+      const autonomous = mustRunAutonomous || (verdict?.autonomous ?? false);
       const reason = verdict?.reason ? ` ${verdict.reason}` : "";
       const todoInstruction =
         `The README was updated (${instruction}).${reason} Re-plan the TODO items to match the updated README.`;

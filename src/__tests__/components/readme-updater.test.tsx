@@ -44,16 +44,31 @@ describe("ReadmeUpdater", () => {
     );
   });
 
-  it("submits without interject when nothing is running", () => {
+  it("starts autonomous after the update when nothing is running", () => {
     setRunning({});
     render(<ReadmeUpdater workspaceName="ws" workspacePath="/ws/ws" />);
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "add risks" } });
-    fireEvent.click(screen.getByRole("button", { name: /update readme/i }));
+    fireEvent.click(screen.getByRole("button", { name: /start autonomous/i }));
 
     const call = mockStartAndNavigate.mock.calls[0];
     expect(call[0]).toBe("update-readme");
     expect(call[1].interject).toBeUndefined();
+    expect(call[1].startAutonomous).toBe("true");
+    expect(call[1].instruction).toBe("add risks");
+  });
+
+  it("offers updating the README alone, leaving the follow-up to the judge", () => {
+    setRunning({});
+    render(<ReadmeUpdater workspaceName="ws" workspacePath="/ws/ws" />);
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "add risks" } });
+    fireEvent.click(screen.getByRole("button", { name: /more options/i }));
+    fireEvent.click(screen.getByText("Update README only"));
+
+    const call = mockStartAndNavigate.mock.calls[0];
+    expect(call[0]).toBe("update-readme");
+    expect(call[1].startAutonomous).toBeUndefined();
     expect(call[1].instruction).toBe("add risks");
   });
 

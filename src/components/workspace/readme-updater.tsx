@@ -3,6 +3,9 @@ import { UpdateForm } from "./update-form";
 import { useRunningOperations } from "@/hooks/use-running-operations";
 import { useStartAndNavigate } from "@/hooks/use-start-and-navigate";
 
+const PLACEHOLDER =
+  "Describe what to change or add (e.g., 'also support CSV import', 'add a Risks section')...";
+
 export function ReadmeUpdater({
   workspaceName,
   workspacePath,
@@ -23,18 +26,34 @@ export function ReadmeUpdater({
           An operation is currently running. Submitting will interrupt it, update README, then restart autonomous — from update-todo when the change moves the plan, otherwise from execute.
         </p>
       )}
-      <UpdateForm
-        label={canInterject ? "Interject + restart" : "Update README"}
-        placeholder="Describe README changes (e.g., 'add a Risks section', 'tighten Objective')..."
-        disabled={isUpdateReadmeRunning}
-        onSubmit={(instruction) => {
-          startAndNavigate("update-readme", {
-            workspace: workspacePath,
-            instruction,
-            ...(canInterject && { interject: "true" }),
-          });
-        }}
-      />
+      {canInterject ? (
+        <UpdateForm
+          label="Interject + restart"
+          placeholder={PLACEHOLDER}
+          disabled={false}
+          onSubmit={(instruction) => {
+            startAndNavigate("update-readme", { workspace: workspacePath, instruction, interject: "true" });
+          }}
+        />
+      ) : (
+        <UpdateForm
+          label="Start autonomous"
+          placeholder={PLACEHOLDER}
+          disabled={isUpdateReadmeRunning}
+          onSubmit={(instruction) => {
+            startAndNavigate("update-readme", { workspace: workspacePath, instruction, startAutonomous: "true" });
+          }}
+          batchItems={(instruction) => [
+            {
+              label: "Update README only",
+              onClick: () => {
+                const trimmed = instruction.trim();
+                if (trimmed) startAndNavigate("update-readme", { workspace: workspacePath, instruction: trimmed });
+              },
+            },
+          ]}
+        />
+      )}
     </Card>
   );
 }

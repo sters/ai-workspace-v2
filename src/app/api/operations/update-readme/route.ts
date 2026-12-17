@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const data = applyOperationDefaults(parsed.data);
 
   const workspace = resolveWorkspaceName(data.workspace);
-  const { instruction, interactionLevel, interject } = data;
+  const { instruction, interactionLevel, interject, startAutonomous } = data;
 
   if (interject) {
     if (!acquireInterject(workspace)) {
@@ -58,10 +58,12 @@ export async function POST(request: Request) {
       workspace,
       instruction,
       interactionLevel,
+      startAutonomous,
     });
     const operation = startOperationPipeline("update-readme", workspace, phases, undefined, {
       instruction,
       interactionLevel,
+      ...(startAutonomous && { startAutonomous: "true" }),
     });
     return Response.json(operation);
   } catch (err) {

@@ -367,7 +367,7 @@ describe("buildUpdateReadmePipeline", () => {
     });
   });
   describe("follow-up judge", () => {
-    async function getFollowUpPhase(extra?: { interruptedAutonomous?: Record<string, string> }) {
+    async function getFollowUpPhase(extra?: { interruptedAutonomous?: Record<string, string>; startAutonomous?: boolean }) {
       const phases = await buildUpdateReadmePipeline({ workspace: "test-ws", instruction: "drop the CSV export", ...extra });
       const phase = phases.find((p) => p.label === "Decide follow-up");
       if (!phase || phase.kind !== "function") throw new Error("follow-up phase not found");
@@ -456,6 +456,27 @@ describe("buildUpdateReadmePipeline", () => {
         "test-ws",
         { description: "task", maxLoops: "3" },
         "execute",
+      );
+    });
+
+    it("starts autonomous when asked to, even when the judge sees nothing to do", async () => {
+      const phase = await getFollowUpPhase({ startAutonomous: true });
+      const ctx = ctxReturning({ updateTodo: false, autonomous: false, reason: "typo" });
+
+      await phase.fn(ctx);
+      expect(mockScheduleAutonomousRekick).toHaveBeenCalledWith("test-op", "test-ws", {}, "execute");
+    });
+
+    it("starts the requested autonomous run from update-todo when the judge gives no verdict", async () => {
+      const phase = await getFollowUpPhase({ startAutonomous: true });
+      const ctx = ctxReturning("not json");
+
+      await phase.fn(ctx);
+      expect(mockScheduleAutonomousRekick).toHaveBeenCalledWith(
+        "test-op",
+        "test-ws",
+        { instruction: expect.stringContaining("drop the CSV export") },
+        "update-todo",
       );
     });
 

@@ -82,6 +82,7 @@ export const updateReadmeSchema = z.object({
   instruction: z.string().min(1, "instruction is required"),
   interactionLevel: interactionLevelEnum.optional(),
   interject: z.coerce.boolean().optional(),
+  startAutonomous: z.coerce.boolean().optional(),
 });
 
 export const updateTodoSchema = z.object({
