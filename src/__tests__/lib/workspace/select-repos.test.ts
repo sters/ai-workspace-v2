@@ -19,6 +19,19 @@ describe("selectRepos", () => {
     ]);
   });
 
+  it("matches the single-repo filter written as owner/name, without the host", () => {
+    expect(selectRepos(repos, { repository: "acme/api" }).map((r) => r.repoName)).toEqual(["api"]);
+  });
+
+  it("does not match a name that only ends with the filter's text", () => {
+    const more = [...repos, { repoPath: "github.com/acme/my-api", repoName: "my-api", worktreePath: "/w/my-api" }];
+    expect(selectRepos(more, { repository: "api" }).map((r) => r.repoName)).toEqual(["api"]);
+  });
+
+  it("throws when the single-repo filter names no repository in the workspace, rather than selecting nothing", () => {
+    expect(() => selectRepos(repos, { repository: "other/api" })).toThrow(/other\/api.*github\.com\/acme\/api/);
+  });
+
   it("intersects the repository set with the single-repo filter rather than replacing it", () => {
     const selected = selectRepos(repos, {
       repository: "github.com/acme/web",

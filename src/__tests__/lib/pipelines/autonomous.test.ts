@@ -511,7 +511,7 @@ describe("buildAutonomousPipeline", () => {
       const phases = buildAutonomousPipeline({
         startWith: "execute",
         workspace: "test-ws",
-        repo: "my-repo",
+        repo: "repo",
       });
       const gatePhase = phaseByLabel(phases, "Cycle 1: Gate");
 
@@ -539,7 +539,7 @@ describe("buildAutonomousPipeline", () => {
       await updatePhase.fn(updateCtx);
 
       expect(mockStripCompletedTodos).toHaveBeenCalledWith("test-ws", {
-        repository: "my-repo",
+        repository: "repo",
         repositories: undefined,
       });
       expect(mockBuildUpdateTodo).toHaveBeenCalled();
