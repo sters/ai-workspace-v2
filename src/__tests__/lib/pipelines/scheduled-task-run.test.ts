@@ -1,54 +1,98 @@
 import { describe, expect, it, vi } from "bun:test";
 import type { PhaseFunctionContext } from "@/types/pipeline";
-import type { ScheduledTask } from "@/types/scheduled-task";
+import type { ScheduledTask, ScheduledTaskStep } from "@/types/scheduled-task";
 
 import * as actualConfig from "@/lib/config";
 const realConfig = { ...actualConfig };
-vi.mock("@/lib/config", () => ({ ...realConfig, getResolvedWorkspaceRoot: () => "/root" }));
+vi.mock("@/lib/config", () => ({ ...realConfig, getResolvedWorkspaceRoot: () => process.cwd() }));
 vi.mock("@/lib/workspace/prompts", () => ({ ensureGlobalSystemPrompt: vi.fn(async () => "/prompts/runner.md") }));
 const sendScheduledTaskNotification = vi.fn();
 vi.mock("@/lib/web-push/push", () => ({ sendScheduledTaskNotification }));
 
 const { buildScheduledTaskPipeline } = await import("@/lib/pipelines/scheduled-task");
 
-async function runOptions(task: Partial<ScheduledTask>) {
+const AGENT: ScheduledTaskStep = { kind: "prompt", run: "Judge it." };
+
+async function run(steps: ScheduledTaskStep[], task: Partial<ScheduledTask> = {}) {
+  sendScheduledTaskNotification.mockClear();
   const runChild = vi.fn(async (_type: string, _prompt: string, opts: { onResultText?: (text: string) => void }) => {
     opts.onResultText?.(JSON.stringify({ summary: "Nothing new.", details: "" }));
     return true;
   });
-  const ctx = { runChild, emitResult: vi.fn(), emitStatus: vi.fn() } as unknown as PhaseFunctionContext;
-  const [phase] = buildScheduledTaskPipeline({ id: 1, title: "t", prompt: "p", lastRunAt: null, model: null, effort: null, notify: true, ...task } as ScheduledTask);
+  const emitResult = vi.fn();
+  const ctx = { runChild, emitResult, emitStatus: vi.fn() } as unknown as PhaseFunctionContext;
+  const [phase] = buildScheduledTaskPipeline({ id: 1, title: "t", steps, lastRunAt: null, notify: true, ...task } as ScheduledTask);
   if (phase.kind !== "function") throw new Error("expected a function phase");
-  await phase.fn(ctx);
-  return (runChild.mock.calls[0] as unknown[])[2] as { model?: string; effort?: string };
+  const ok = await phase.fn(ctx);
+  const calls = runChild.mock.calls as unknown as [string, string, { model?: string; effort?: string }][];
+  return { ok, prompts: calls.map((c) => c[1]), options: calls.map((c) => c[2]), results: emitResult.mock.calls.map((c) => c[0] as string) };
 }
 
 describe("buildScheduledTaskPipeline", () => {
-  it("runs with the task's own model and effort", async () => {
-    expect(await runOptions({ model: "claude-haiku-5-5", effort: "low" })).toMatchObject({ model: "claude-haiku-5-5", effort: "low" });
+  it("runs an agent step with its own model and effort", async () => {
+    const { options } = await run([{ ...AGENT, model: "claude-haiku-5-5", effort: "low" }]);
+    expect(options[0]).toMatchObject({ model: "claude-haiku-5-5", effort: "low" });
   });
 
   it("drops a pinned model the configured list no longer names", async () => {
-    expect((await runOptions({ model: "claude-retired-1" as ScheduledTask["model"] })).model).toBeUndefined();
+    expect((await run([{ ...AGENT, model: "claude-retired-1" as ScheduledTaskStep["model"] }])).options[0].model).toBeUndefined();
   });
 
-  it("leaves model and effort to the step defaults when the task sets none", async () => {
-    const options = await runOptions({});
-    expect(options.model).toBeUndefined();
-    expect(options.effort).toBeUndefined();
+  it("leaves model and effort to the step defaults when the step sets none", async () => {
+    const { options } = await run([AGENT]);
+    expect(options[0].model).toBeUndefined();
+    expect(options[0].effort).toBeUndefined();
+  });
+
+  it("feeds each step the previous one's output, and a command the previous run's time", async () => {
+    const { ok, prompts } = await run(
+      [
+        { kind: "command", run: "echo found-post" },
+        { kind: "command", run: 'cat; echo "since=$AIW_PREVIOUS_RUN_AT"' },
+        AGENT,
+      ],
+      { lastRunAt: "2026-12-17T00:00:00.000Z" },
+    );
+    expect(ok).toBe(true);
+    expect(prompts[0]).toContain("## Input\nfound-post\nsince=2026-12-17T00:00:00.000Z");
+  });
+
+  it("gives a command only the variables its script names", async () => {
+    const { prompts } = await run(
+      [{ kind: "command", run: 'env | grep "^AIW_" | cut -d= -f1 | sort; echo "root=${AIW_WORKSPACE_ROOT}"' }, AGENT],
+      { lastRunAt: "2026-12-17T00:00:00.000Z" },
+    );
+    expect(prompts[0]).toContain("## Input\nAIW_WORKSPACE_ROOT\nroot=");
+  });
+
+  it("ends the run without running later steps or pushing when a command prints nothing", async () => {
+    const { ok, prompts } = await run([{ kind: "command", run: "echo progress >&2" }, AGENT]);
+    expect(ok).toBe(true);
+    expect(prompts).toEqual([]);
+    expect(sendScheduledTaskNotification).not.toHaveBeenCalled();
+  });
+
+  it("fails the run on a command that exits non-zero, with its output in the result", async () => {
+    const { ok, prompts, results } = await run([{ kind: "command", run: "echo token expired >&2; exit 3" }, AGENT]);
+    expect(ok).toBe(false);
+    expect(prompts).toEqual([]);
+    expect(results[0]).toContain("token expired");
   });
 });
 
 describe("scheduled task push", () => {
-  it("pushes the run's summary", async () => {
-    sendScheduledTaskNotification.mockClear();
-    await runOptions({});
+  it("pushes the last step's summary", async () => {
+    await run([AGENT]);
     expect(sendScheduledTaskNotification).toHaveBeenCalledWith(1, "t", "Nothing new.");
   });
 
+  it("pushes a command's first line when it is the last step", async () => {
+    await run([{ kind: "command", run: "printf '2 new posts\\nmore'" }]);
+    expect(sendScheduledTaskNotification).toHaveBeenCalledWith(1, "t", "2 new posts");
+  });
+
   it("pushes nothing for a task whose push is off", async () => {
-    sendScheduledTaskNotification.mockClear();
-    await runOptions({ notify: false });
+    await run([AGENT], { notify: false });
     expect(sendScheduledTaskNotification).not.toHaveBeenCalled();
   });
 });

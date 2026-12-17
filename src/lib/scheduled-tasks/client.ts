@@ -35,8 +35,8 @@ export async function createServerDeps(baseUrl: string): Promise<SchedulerDeps> 
 
 /**
  * The worker's scheduler dependencies: `command` tasks go to `commands`, which
- * runs them in the worker; `prompt` tasks to the web server, asked only on a
- * tick where one is due. An unreachable server fails only the prompt tasks'
+ * runs them in the worker; `workflow` tasks to the web server, asked only on a
+ * tick where one is due. An unreachable server fails only the workflow tasks'
  * starts, which leaves them due.
  */
 function unreachable(err: unknown): SchedulerDeps {
@@ -50,7 +50,7 @@ function unreachable(err: unknown): SchedulerDeps {
 
 export function createWorkerDeps(baseUrl: string, commands: SchedulerDeps) {
   return async (candidates: ScheduledTask[]): Promise<SchedulerDeps> => {
-    const server = candidates.some((t) => t.kind === "prompt") ? await createServerDeps(baseUrl).catch(unreachable) : null;
+    const server = candidates.some((t) => t.kind === "workflow") ? await createServerDeps(baseUrl).catch(unreachable) : null;
     const pick = (task: ScheduledTask) => (task.kind === "command" ? commands : server!);
     return {
       isRunning: (task) => pick(task).isRunning(task),

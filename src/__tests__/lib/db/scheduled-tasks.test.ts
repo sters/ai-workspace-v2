@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from "bun:test";
-import { getDb, _resetDb, _setDbPath } from "@/lib/db";
+import { Database } from "bun:sqlite";
+import { getDb, _resetDb, _setDbPath, runMigrations } from "@/lib/db";
 import {
   insertScheduledTask,
   updateScheduledTask,
@@ -19,11 +20,12 @@ function input(over: Partial<ScheduledTaskInput> = {}): ScheduledTaskInput {
   return {
     title: "Watch CI",
     request: "tell me when main is red",
-    prompt: "Check the latest CI run on main.",
+    prompt: "",
+    steps: [{ kind: "prompt", run: "Check the latest CI run on main." }],
     cron: "0 9 * * *",
     overlap: "skip",
     enabled: true,
-    kind: "prompt",
+    kind: "workflow",
     ...over,
   };
 }
@@ -57,14 +59,15 @@ describe("db/scheduled-tasks", () => {
     expect(disabled.queued).toBe(false);
   });
 
-  it("keeps no model or effort unless one is given, and replaces them on edit", () => {
-    const task = insertScheduledTask(input(), NOW);
-    expect(task).toMatchObject({ model: null, effort: null });
+  it("keeps the steps in order with their model and effort, and replaces them on edit", () => {
+    const steps = [
+      { kind: "command" as const, run: "echo hi" },
+      { kind: "prompt" as const, run: "Judge it.", model: "claude-haiku-5-5", effort: "low" as const },
+    ];
+    const task = insertScheduledTask(input({ steps }), NOW);
+    expect(getScheduledTask(task.id)!.steps).toEqual(steps);
 
-    const edited = updateScheduledTask(task.id, input({ model: "claude-haiku-5-5", effort: "low" }), NOW)!;
-    expect(getScheduledTask(edited.id)).toMatchObject({ model: "claude-haiku-5-5", effort: "low" });
-
-    expect(updateScheduledTask(task.id, input({ model: null, effort: null }), NOW)).toMatchObject({ model: null, effort: null });
+    expect(updateScheduledTask(task.id, input(), NOW)!.steps).toEqual([{ kind: "prompt", run: "Check the latest CI run on main." }]);
   });
 
   it("pushes by default, and keeps a turned-off push across an edit that leaves it out", () => {
@@ -101,7 +104,7 @@ describe("db/scheduled-tasks", () => {
 
   it("keeps a task's kind on edit", () => {
     const task = insertScheduledTask(input({ kind: "command", prompt: "echo hi" }), NOW);
-    expect(updateScheduledTask(task.id, input({ kind: "prompt" }), NOW)!.kind).toBe("command");
+    expect(updateScheduledTask(task.id, input({ kind: "workflow" }), NOW)!.kind).toBe("command");
   });
 
   it("records a command's exit code and the tail of its output", () => {
@@ -113,7 +116,13 @@ describe("db/scheduled-tasks", () => {
     expect(after.lastOutput!.length).toBeLessThan(10_000);
   });
   describe("proposed updates", () => {
-    const proposal = { title: "Watch CI and deploys", request: "also deploys", prompt: "Check CI and deploys.", cron: "30 10 * * *", overlap: "queue" as const };
+    const proposal = {
+      title: "Watch CI and deploys",
+      request: "also deploys",
+      steps: [{ kind: "prompt" as const, run: "Check CI and deploys.", model: "claude-haiku-5-5", effort: null }],
+      cron: "30 10 * * *",
+      overlap: "queue" as const,
+    };
 
     it("holds a proposal without changing the task, and keeps it across an enable toggle", () => {
       const task = insertScheduledTask(input({ enabled: false }), NOW);
@@ -121,7 +130,7 @@ describe("db/scheduled-tasks", () => {
       updateScheduledTask(task.id, input({ enabled: true }), NOW);
 
       const after = getScheduledTask(task.id)!;
-      expect(after).toMatchObject({ title: "Watch CI", prompt: "Check the latest CI run on main.", enabled: true });
+      expect(after).toMatchObject({ title: "Watch CI", steps: [{ run: "Check the latest CI run on main." }], enabled: true });
       expect(after.proposedUpdate).toEqual({ ...proposal, proposedAt: NOW.toISOString() });
     });
 
@@ -130,7 +139,7 @@ describe("db/scheduled-tasks", () => {
       proposeScheduledTaskUpdate(task.id, proposal, NOW);
 
       const applied = resolveScheduledTaskProposal(task.id, true, NOW)!;
-      expect(applied).toMatchObject({ ...proposal, enabled: true, kind: "prompt", proposedUpdate: null });
+      expect(applied).toMatchObject({ ...proposal, enabled: true, kind: "workflow", proposedUpdate: null });
       expect(applied.nextRunAt).toBe(new Date("2026-11-19T10:30:00").toISOString());
     });
 
@@ -138,12 +147,6 @@ describe("db/scheduled-tasks", () => {
       const task = insertScheduledTask(input({ notify: false }), NOW);
       proposeScheduledTaskUpdate(task.id, proposal, NOW);
       expect(resolveScheduledTaskProposal(task.id, true, NOW)!.notify).toBe(false);
-    });
-
-    it("applies a proposal's model and effort", () => {
-      const task = insertScheduledTask(input({ model: "opus", effort: "high" }), NOW);
-      proposeScheduledTaskUpdate(task.id, { ...proposal, model: "claude-haiku-5-5", effort: null }, NOW);
-      expect(resolveScheduledTaskProposal(task.id, true, NOW)).toMatchObject({ model: "claude-haiku-5-5", effort: null });
     });
 
     it("dismisses a proposal leaving the task as it was", () => {
@@ -160,6 +163,40 @@ describe("db/scheduled-tasks", () => {
       const task = insertScheduledTask(input(), NOW);
       expect(resolveScheduledTaskProposal(task.id, true, NOW)).toBeNull();
       expect(getScheduledTask(task.id)!.title).toBe("Watch CI");
+    });
+  });
+
+  describe("migration to workflows", () => {
+    it("turns an instruction task into a one-step workflow, its model, effort and pending proposal included, and leaves commands alone", () => {
+      const db = new Database(":memory:");
+      runMigrations(db);
+      db.exec(`
+        ALTER TABLE scheduled_tasks DROP COLUMN steps;
+        ALTER TABLE scheduled_tasks ADD COLUMN model TEXT;
+        ALTER TABLE scheduled_tasks ADD COLUMN effort TEXT;
+        DELETE FROM schema_migrations WHERE version >= 34;
+      `);
+      const insert = db.query(
+        "INSERT INTO scheduled_tasks (title, request, kind, prompt, cron, overlap, enabled, model, effort, proposed_update) VALUES (?, '', ?, ?, '* * * * *', 'skip', 1, ?, ?, ?)",
+      );
+      const pending = { title: "T2", request: "", prompt: "Look closer.", cron: "0 9 * * *", overlap: "skip", model: null, effort: "high", proposedAt: "x" };
+      insert.run("T", "prompt", "Look.", "claude-haiku-5-5", "low", JSON.stringify(pending));
+      insert.run("C", "command", "echo hi", null, null, null);
+
+      runMigrations(db);
+
+      const rows = db.query("SELECT kind, prompt, steps, proposed_update FROM scheduled_tasks ORDER BY id").all() as Record<string, string | null>[];
+      expect(rows[0]).toMatchObject({ kind: "workflow", prompt: "" });
+      expect(JSON.parse(rows[0].steps!)).toEqual([{ kind: "prompt", run: "Look.", model: "claude-haiku-5-5", effort: "low" }]);
+      expect(JSON.parse(rows[0].proposed_update!)).toEqual({
+        title: "T2",
+        request: "",
+        cron: "0 9 * * *",
+        overlap: "skip",
+        proposedAt: "x",
+        steps: [{ kind: "prompt", run: "Look closer.", model: null, effort: "high" }],
+      });
+      expect(rows[1]).toEqual({ kind: "command", prompt: "echo hi", steps: "[]", proposed_update: null });
     });
   });
 });

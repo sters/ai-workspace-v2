@@ -34,6 +34,7 @@ ensureBuiltinScheduledTask("pr-watcher", {
   request: "",
   kind: "command",
   prompt: `bun --bun run "$AIW_HOME/bin/pr-watch.ts" --sweep-minutes ${legacy?.intervalMinutes ?? 15}`,
+  steps: [],
   cron: "* * * * *",
   overlap: "skip",
   enabled: legacy?.enabled ?? true,

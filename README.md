@@ -131,7 +131,7 @@ suggest:
 - `/workspace/[name]/history` — Git/operation history timeline
 - `/operations` — Running operations and the 50 most recent finished ones, across workspaces
 - `/operations/[id]` — One operation; redirects to its workspace's Operations tab when it belongs to one
-- `/scheduled-jobs` — Cron-scheduled instructions and commands
+- `/scheduled-jobs` — Cron-scheduled workflows (command and agent steps) and commands
 - `/repo-lessons` — Lessons distilled from finished workspaces
 - `/run-costs` — Claude spend by operation, phase, step, model and effort
 - `/notification-logs` — Web push history

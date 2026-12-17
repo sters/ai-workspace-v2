@@ -8,34 +8,51 @@ import { CLAUDE_EFFORTS, type ClaudeEffort, type ClaudeModel } from "./claude";
 export const SCHEDULED_TASK_OVERLAPS = ["skip", "parallel", "queue"] as const;
 export type ScheduledTaskOverlap = (typeof SCHEDULED_TASK_OVERLAPS)[number];
 
-/** `prompt` runs `prompt` as an instruction for an agent; `command` runs it as a shell command in the worker. */
-export const SCHEDULED_TASK_KINDS = ["prompt", "command"] as const;
+/**
+ * `workflow` runs `steps` in order as one operation in the web server;
+ * `command` runs `prompt` as a shell command in the worker, recording no operation.
+ */
+export const SCHEDULED_TASK_KINDS = ["workflow", "command"] as const;
 export type ScheduledTaskKind = (typeof SCHEDULED_TASK_KINDS)[number];
 
 export const SCHEDULED_TASK_EFFORTS = Object.values(CLAUDE_EFFORTS);
 
+export const SCHEDULED_TASK_STEP_KINDS = ["command", "prompt"] as const;
+export type ScheduledTaskStepKind = (typeof SCHEDULED_TASK_STEP_KINDS)[number];
+
 /**
- * `prompt` only: null leaves the run to the configured / step default
- * (`resolveModel`, `resolveEffort`). The model is one of `claude.models`.
+ * One step of a workflow. Each step gets the previous step's output: a
+ * `command` (`sh -c run`) on stdin, a `prompt` (an instruction an agent carries
+ * out) in its prompt. A command's stdout is its output, and a command that
+ * prints nothing ends the run as having nothing to do; a prompt's output is its
+ * summary and details.
  */
-interface ScheduledTaskModelChoice {
+export interface ScheduledTaskStep {
+  kind: ScheduledTaskStepKind;
+  run: string;
+  /**
+   * `prompt` only: null leaves the step to the configured / step default
+   * (`resolveModel`, `resolveEffort`). The model is one of `claude.models`.
+   */
   model?: ClaudeModel | null;
   effort?: ClaudeEffort | null;
 }
 
-export interface ScheduledTask extends Required<ScheduledTaskModelChoice> {
+export interface ScheduledTask {
   id: number;
   title: string;
   /** The request as the person wrote it, before planning. */
   request: string;
   kind: ScheduledTaskKind;
-  /** The instruction the unattended agent runs, or the shell command for `command`. */
+  /** `command` only: the shell command; empty for a workflow. */
   prompt: string;
+  /** `workflow` only: run in order; empty for a command. */
+  steps: ScheduledTaskStep[];
   /** Five-field cron expression, in the server's local time. */
   cron: string;
   overlap: ScheduledTaskOverlap;
   enabled: boolean;
-  /** `prompt` only: push each successful run's summary. A failed run still sends the generic failure notice. */
+  /** `workflow` only: push each successful run's summary. A failed run still sends the generic failure notice. */
   notify: boolean;
   /** Set on a task aiw itself registers; such a task cannot be deleted. */
   builtin: string | null;
@@ -53,21 +70,22 @@ export interface ScheduledTask extends Required<ScheduledTaskModelChoice> {
   updatedAt: string;
 }
 
-export interface ScheduledTaskProposal extends ScheduledTaskModelChoice {
+export interface ScheduledTaskProposal {
   title: string;
   request: string;
-  prompt: string;
+  steps: ScheduledTaskStep[];
   cron: string;
   overlap: ScheduledTaskOverlap;
   proposedAt: string;
 }
 
-export interface ScheduledTaskInput extends ScheduledTaskModelChoice {
+export interface ScheduledTaskInput {
   title: string;
   request: string;
   /** Fixed at creation; an edit keeps the stored kind. */
   kind: ScheduledTaskKind;
   prompt: string;
+  steps: ScheduledTaskStep[];
   cron: string;
   overlap: ScheduledTaskOverlap;
   enabled: boolean;

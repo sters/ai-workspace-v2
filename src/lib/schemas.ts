@@ -2,7 +2,7 @@ import z from "zod";
 import { parsePrUrl } from "./github-pr-url";
 import { quickWorkspaceName } from "./naming";
 import { getConfig } from "@/lib/config/resolver";
-import { SCHEDULED_TASK_EFFORTS, SCHEDULED_TASK_KINDS, SCHEDULED_TASK_OVERLAPS } from "@/types/scheduled-task";
+import { SCHEDULED_TASK_EFFORTS, SCHEDULED_TASK_KINDS, SCHEDULED_TASK_OVERLAPS, SCHEDULED_TASK_STEP_KINDS } from "@/types/scheduled-task";
 import { SNIPPET_KINDS } from "@/types/snippet";
 
 /** Interaction level enum — shared between client and server. */
@@ -336,15 +336,9 @@ const cronExpression = z
     }
   }, "cron must be a five-field cron expression (minute hour day month weekday)");
 
-export const scheduledTaskInputSchema = z.object({
-  title: z.string().trim().min(1, "title is required"),
-  request: z.string().trim(),
-  kind: z.enum(SCHEDULED_TASK_KINDS).default("prompt"),
-  prompt: z.string().trim().min(1, "prompt is required"),
-  cron: cronExpression,
-  overlap: z.enum(SCHEDULED_TASK_OVERLAPS),
-  enabled: z.boolean(),
-  notify: z.boolean().optional(),
+const scheduledTaskStepSchema = z.object({
+  kind: z.enum(SCHEDULED_TASK_STEP_KINDS),
+  run: z.string().trim().min(1, "every step needs a command or an instruction"),
   model: z
     .string()
     .refine((m) => getConfig().claude.models.includes(m), "model must be one of claude.models")
@@ -352,9 +346,28 @@ export const scheduledTaskInputSchema = z.object({
   effort: z.enum(SCHEDULED_TASK_EFFORTS).nullish(),
 });
 
-export const scheduledTaskUpdateSchema = scheduledTaskInputSchema.extend({
-  id: z.coerce.number().int().positive("id is required"),
+const scheduledTaskFields = z.object({
+  title: z.string().trim().min(1, "title is required"),
+  request: z.string().trim(),
+  kind: z.enum(SCHEDULED_TASK_KINDS).default("workflow"),
+  prompt: z.string().trim().default(""),
+  steps: z.array(scheduledTaskStepSchema).default([]),
+  cron: cronExpression,
+  overlap: z.enum(SCHEDULED_TASK_OVERLAPS),
+  enabled: z.boolean(),
+  notify: z.boolean().optional(),
 });
+
+function requireBody(task: { kind: string; prompt: string; steps: unknown[] }, ctx: z.RefinementCtx) {
+  if (task.kind === "command" && !task.prompt) ctx.addIssue({ code: "custom", path: ["prompt"], message: "command is required" });
+  if (task.kind === "workflow" && task.steps.length === 0) ctx.addIssue({ code: "custom", path: ["steps"], message: "a workflow needs at least one step" });
+}
+
+export const scheduledTaskInputSchema = scheduledTaskFields.superRefine(requireBody);
+
+export const scheduledTaskUpdateSchema = scheduledTaskFields
+  .extend({ id: z.coerce.number().int().positive("id is required") })
+  .superRefine(requireBody);
 
 export const scheduledTaskIdSchema = z.object({
   id: z.coerce.number().int().positive("id is required"),

@@ -5,7 +5,7 @@ import { getScheduledTask, insertScheduledTask } from "@/lib/db/scheduled-tasks"
 import { createCommandRunner } from "@/lib/scheduled-tasks/command";
 
 function commandTask(prompt: string) {
-  return insertScheduledTask({ title: "t", request: "", kind: "command", prompt, cron: "* * * * *", overlap: "skip", enabled: true });
+  return insertScheduledTask({ title: "t", request: "", kind: "command", prompt, steps: [], cron: "* * * * *", overlap: "skip", enabled: true });
 }
 
 describe("createCommandRunner", () => {

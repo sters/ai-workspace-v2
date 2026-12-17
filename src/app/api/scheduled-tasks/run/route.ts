@@ -5,7 +5,7 @@ import { scheduledTaskIdSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";
 
 /**
- * Starts one run of a `prompt` task. The worker's scheduler calls it once it
+ * Starts one run of a `workflow` task. The worker's scheduler calls it once it
  * has applied the overlap setting; Run now calls it directly, outside the
  * schedule. A `command` task runs only in the worker, so Run now makes it due
  * and the worker's next tick (within a minute) starts it.

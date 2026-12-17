@@ -6,7 +6,7 @@ import { POST as remove } from "@/app/api/scheduled-tasks/delete/route";
 import { POST as run } from "@/app/api/scheduled-tasks/run/route";
 import { ensureBuiltinScheduledTask, getScheduledTask } from "@/lib/db/scheduled-tasks";
 
-const body = { title: "Watch CI", request: "", prompt: "Check main.", cron: "0 9 * * 1-5", overlap: "queue", enabled: false };
+const body = { title: "Watch CI", request: "", steps: [{ kind: "prompt", run: "Check main." }], cron: "0 9 * * 1-5", overlap: "queue", enabled: false };
 
 function post(handler: (r: Request) => Promise<Response>, payload: unknown) {
   return handler(new Request("http://localhost/", { method: "POST", body: JSON.stringify(payload) }));
@@ -35,12 +35,18 @@ describe("/api/scheduled-tasks", () => {
     expect((await post(update, { ...body, id: 999 })).status).toBe(404);
   });
 
-  it("creates an instruction task when no kind is given", async () => {
-    expect((await (await post(create, body)).json()).kind).toBe("prompt");
+  it("creates a workflow task when no kind is given", async () => {
+    expect((await (await post(create, body)).json()).kind).toBe("workflow");
+  });
+
+  it("refuses a workflow without steps and a command without one", async () => {
+    expect((await post(create, { ...body, steps: [] })).status).toBe(400);
+    expect((await post(create, { ...body, kind: "command" })).status).toBe(400);
+    expect((await post(update, { ...body, id: 1, steps: [] })).status).toBe(400);
   });
 
   it("refuses to delete a built-in task", async () => {
-    const task = ensureBuiltinScheduledTask("pr-watcher", { ...body, kind: "command", overlap: "skip" });
+    const task = ensureBuiltinScheduledTask("pr-watcher", { ...body, kind: "command", prompt: "echo hi", steps: [], overlap: "skip" });
     expect((await post(remove, { id: task.id })).status).toBe(409);
     expect(getScheduledTask(task.id)).not.toBeNull();
   });

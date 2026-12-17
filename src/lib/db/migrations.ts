@@ -614,6 +614,38 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // An instruction task becomes a one-step workflow, its model and effort moving onto the step.
+    version: 34,
+    up: (db) => {
+      const columns = new Set(
+        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map((c) => c.name),
+      );
+      if (columns.has("steps")) return;
+      db.exec("ALTER TABLE scheduled_tasks ADD COLUMN steps TEXT NOT NULL DEFAULT '[]'");
+      const step = (prompt: string, model: string | null, effort: string | null) => ({ kind: "prompt", run: prompt, model, effort });
+      const rows = db.query("SELECT id, kind, prompt, model, effort, proposed_update FROM scheduled_tasks").all() as {
+        id: number;
+        kind: string;
+        prompt: string;
+        model: string | null;
+        effort: string | null;
+        proposed_update: string | null;
+      }[];
+      const update = db.query("UPDATE scheduled_tasks SET kind = 'workflow', prompt = '', steps = ?, proposed_update = ? WHERE id = ?");
+      for (const row of rows) {
+        if (row.kind !== "prompt") continue;
+        let proposal: string | null = null;
+        if (row.proposed_update) {
+          const { prompt, model, effort, ...rest } = JSON.parse(row.proposed_update) as { prompt: string; model?: string | null; effort?: string | null };
+          proposal = JSON.stringify({ ...rest, steps: [step(prompt, model ?? null, effort ?? null)] });
+        }
+        update.run(JSON.stringify([step(row.prompt, row.model, row.effort)]), proposal, row.id);
+      }
+      db.exec("ALTER TABLE scheduled_tasks DROP COLUMN model");
+      db.exec("ALTER TABLE scheduled_tasks DROP COLUMN effort");
+    },
+  },
 ];
 
 /**

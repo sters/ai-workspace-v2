@@ -7,29 +7,39 @@ import { parseScheduledTaskPlan } from "@/lib/pipelines/scheduled-task";
 import type { ScheduledTask } from "@/types/scheduled-task";
 
 const existing = { id: 3, request: "watch CI" } as ScheduledTask;
-const plan = { title: " Watch CI ", cron: "0 9 * * 1-5", overlap: "queue", prompt: " Check main. " };
+const step = { kind: "prompt", run: " Check main. ", model: "", effort: "" };
+const plan = { title: " Watch CI ", cron: "0 9 * * 1-5", overlap: "queue", steps: [step] };
 
 describe("parseScheduledTaskPlan", () => {
-  it("takes a well-formed plan, trimmed, as a disabled instruction task carrying the request", () => {
-    expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, kind: "command" }), "watch CI", [])).toEqual({
+  it("takes a well-formed plan, trimmed, as a disabled workflow task carrying the request", () => {
+    expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, kind: "command", prompt: "rm -rf x" }), "watch CI", [])).toEqual({
       task: {
         title: "Watch CI",
         cron: "0 9 * * 1-5",
         overlap: "queue",
-        prompt: "Check main.",
+        prompt: "",
+        steps: [{ kind: "prompt", run: "Check main.", model: null, effort: null }],
         request: "watch CI",
-        kind: "prompt",
+        kind: "workflow",
         enabled: false,
-        model: null,
-        effort: null,
       },
       updates: null,
+      assumptions: "",
     });
   });
 
+  it("keeps the planner's assumptions apart from the task it saves", () => {
+    const parsed = parseScheduledTaskPlan(JSON.stringify({ ...plan, assumptions: " - Read only #ci. " }), "r", []);
+    expect(parsed).toMatchObject({ assumptions: "- Read only #ci." });
+    expect("assumptions" in (parsed as { task: object }).task).toBe(false);
+  });
+
   it("takes the recommended model and effort, an empty one meaning the default", () => {
-    const parsed = parseScheduledTaskPlan(JSON.stringify({ ...plan, model: "claude-haiku-5-5", effort: "" }), "r", []);
-    expect(parsed).toMatchObject({ task: { model: "claude-haiku-5-5", effort: null } });
+    const steps = [{ kind: "command", run: "echo hi", model: "", effort: "" }, { ...step, model: "claude-haiku-5-5", effort: "low" }];
+    const parsed = parseScheduledTaskPlan(JSON.stringify({ ...plan, steps }), "r", []);
+    expect(parsed).toMatchObject({
+      task: { steps: [{ kind: "command", model: null, effort: null }, { kind: "prompt", model: "claude-haiku-5-5", effort: "low" }] },
+    });
   });
 
   describe("with a configured model list", () => {
@@ -44,8 +54,9 @@ describe("parseScheduledTaskPlan", () => {
       _setConfigFilePath(path.join(dir, "config.yml"));
       _resetConfig();
 
-      expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, model: "claude-opus-5-5" }), "r", [])).toMatchObject({ task: { model: "claude-opus-5-5" } });
-      expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, model: "claude-haiku-5-5" }), "r", [])).toEqual({ error: expect.any(String) });
+      const withModel = (model: string) => JSON.stringify({ ...plan, steps: [{ ...step, model }] });
+      expect(parseScheduledTaskPlan(withModel("claude-opus-5-5"), "r", [])).toMatchObject({ task: { steps: [{ model: "claude-opus-5-5" }] } });
+      expect(parseScheduledTaskPlan(withModel("claude-haiku-5-5"), "r", [])).toEqual({ error: expect.any(String) });
     });
   });
 
@@ -63,8 +74,10 @@ describe("parseScheduledTaskPlan", () => {
     ["an invalid cron expression", JSON.stringify({ ...plan, cron: "every morning" })],
     ["a cron expression that never comes due", JSON.stringify({ ...plan, cron: "0 0 30 2 *" })],
     ["an unknown overlap", JSON.stringify({ ...plan, overlap: "later" })],
-    ["an empty instruction", JSON.stringify({ ...plan, prompt: "  " })],
-    ["an unknown model", JSON.stringify({ ...plan, model: "gpt" })],
+    ["an empty instruction", JSON.stringify({ ...plan, steps: [{ ...step, run: "  " }] })],
+    ["no steps", JSON.stringify({ ...plan, steps: [] })],
+    ["an unknown step kind", JSON.stringify({ ...plan, steps: [{ ...step, kind: "webhook" }] })],
+    ["an unknown model", JSON.stringify({ ...plan, steps: [{ ...step, model: "gpt" }] })],
   ])("rejects %s with a reason", (_name, raw) => {
     expect(parseScheduledTaskPlan(raw, "r", [])).toEqual({ error: expect.any(String) });
   });

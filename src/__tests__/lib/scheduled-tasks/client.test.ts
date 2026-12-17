@@ -29,13 +29,13 @@ describe("createServerDeps", () => {
     await expect(deps.start({ id: 1 } as ScheduledTask)).rejects.toThrow("Too many concurrent operations");
   });
 
-  it("runs command tasks itself and asks the server only when a prompt task is among them", async () => {
+  it("runs command tasks itself and asks the server only when a workflow task is among them", async () => {
     const fetchMock = vi.fn(async (url: string) => (url.includes("/run") ? respond(200, {}) : respond(200, [])));
     stubGlobal("fetch", fetchMock);
     const commands = { isRunning: vi.fn(() => false), start: vi.fn(async () => {}) };
     const getDeps = createWorkerDeps("http://localhost:1", commands);
     const command = { id: 1, kind: "command" } as ScheduledTask;
-    const prompt = { id: 2, kind: "prompt" } as ScheduledTask;
+    const prompt = { id: 2, kind: "workflow" } as ScheduledTask;
 
     const commandOnly = await getDeps([command]);
     await commandOnly.start(command);
@@ -51,11 +51,11 @@ describe("createServerDeps", () => {
     expect(commands.start).toHaveBeenCalledTimes(1);
   });
 
-  it("still runs command tasks when the server cannot be reached, failing only the prompt task's start", async () => {
+  it("still runs command tasks when the server cannot be reached, failing only the workflow task's start", async () => {
     stubGlobal("fetch", vi.fn(async () => { throw new Error("ECONNREFUSED"); }));
     const commands = { isRunning: vi.fn(() => false), start: vi.fn(async () => {}) };
     const command = { id: 1, kind: "command" } as ScheduledTask;
-    const prompt = { id: 2, kind: "prompt" } as ScheduledTask;
+    const prompt = { id: 2, kind: "workflow" } as ScheduledTask;
 
     const deps = await createWorkerDeps("http://localhost:1", commands)([command, prompt]);
     await deps.start(command);
