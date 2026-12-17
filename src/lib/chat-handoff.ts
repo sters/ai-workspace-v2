@@ -1,6 +1,6 @@
 /**
  * What a page hands to the chat page it navigates to: a task to start on, a
- * topic to open a discussion on, or which chat variant to open.
+ * topic to open a discussion on, an instruction to carry out, or which chat variant to open.
  *
  * It travels in `sessionStorage` rather than in the URL. A task or a topic is
  * free text of any length, which a query string caps; and a URL that starts a
@@ -20,6 +20,8 @@ export interface ChatHandoff {
   task?: string;
   /** Start a new session whose opening message is this topic (Pull Requests and Changes tabs). */
   discussion?: string;
+  /** Start a new session that carries this instruction out (Verify tab). */
+  startPrompt?: string;
   /** Open a chat about this review session. */
   reviewTimestamp?: string;
   /** Open a chat about the research report. */

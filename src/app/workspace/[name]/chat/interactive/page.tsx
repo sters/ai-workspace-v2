@@ -23,6 +23,7 @@ export default function ChatInteractivePage() {
         researchChat={handoff?.researchChat}
         task={handoff?.task}
         discussion={handoff?.discussion}
+        startPrompt={handoff?.startPrompt}
         onHandoffDelivered={handoff ? onHandoffDelivered : undefined}
       />
     </div>

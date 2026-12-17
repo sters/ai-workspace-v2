@@ -181,6 +181,26 @@ describe("useChatSession discussion", () => {
   });
 });
 
+describe("useChatSession start prompt handoff", () => {
+  it("starts a new session on the handed-over start prompt even when one is saved", async () => {
+    localStorage.setItem("aiw-chat:ws", JSON.stringify({ sessionId: "chat-1" }));
+    renderHook(() => useChatSession("ws", { startPrompt: "check the login page" }));
+
+    await waitFor(() => expect(sockets[0]?.sent).toHaveLength(1));
+    expect(sockets[0].firstFrame()).toMatchObject({ type: "start", startPrompt: "check the login page" });
+    expect(startFrames().some((f) => f.type === "resume")).toBe(false);
+  });
+
+  it("lets a start prompt picked from the menu win over the handed-over one", async () => {
+    const { result } = renderHook(() => useChatSession("ws", { startPrompt: "check the login page" }));
+    await waitFor(() => expect(sockets[0]?.sent).toHaveLength(1));
+
+    await act(() => result.current.openSession("saved prompt"));
+    await waitFor(() => expect(sockets[1]?.sent).toHaveLength(1));
+    expect(sockets[1].firstFrame()).toMatchObject({ startPrompt: "saved prompt" });
+  });
+});
+
 describe("useChatSession handoff delivery", () => {
   it("reports a task delivered once its session has started", async () => {
     const onHandoffDelivered = vi.fn();

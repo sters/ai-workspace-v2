@@ -1,13 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "bun:test";
 import type { ArtifactEntry } from "@/types/artifact";
 
 const mockUseArtifacts = vi.fn();
 const mockUseArtifactFile = vi.fn();
 let running = false;
+const push = vi.fn();
 
 vi.mock("@/lib/router/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push }),
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/hooks/use-workspace", () => ({
@@ -21,6 +22,7 @@ vi.mock("@/hooks/use-start-and-navigate", () => ({ useStartAndNavigate: () => vi
 vi.mock("@/components/shared/forms/snippet-picker", () => ({ SnippetPicker: () => null }));
 
 import { VerificationBrowser } from "@/components/workspace/verification-browser";
+import { peekChatHandoff } from "@/lib/chat-handoff";
 
 function file(path: string): ArtifactEntry {
   return { path, name: path.split("/").pop()!, depth: path.split("/").length - 1, isDir: false, size: 1, modifiedAt: 0 };
@@ -30,6 +32,8 @@ beforeEach(() => {
   mockUseArtifacts.mockReset();
   mockUseArtifactFile.mockReset();
   running = false;
+  push.mockReset();
+  sessionStorage.clear();
 });
 
 describe("VerificationBrowser", () => {
@@ -70,5 +74,24 @@ describe("VerificationBrowser", () => {
     running = true;
     rerender(<VerificationBrowser workspaceName="ws" />);
     expect(verifyButton().disabled).toBe(true);
+  });
+
+  it("starts a chat on the typed text, pointing it at the report on screen", () => {
+    mockUseArtifacts.mockReturnValue({
+      entries: [file("verification/20260101-090000/report.md"), file("verification/20260102-090000/report.md")],
+      isLoading: false,
+    });
+    mockUseArtifactFile.mockReturnValue({ file: undefined });
+    render(<VerificationBrowser workspaceName="ws" />);
+    const chatButton = () => screen.getByRole("button", { name: /Chat/ }) as HTMLButtonElement;
+
+    expect(chatButton().disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "check the login page on staging" } });
+    fireEvent.click(chatButton());
+
+    const startPrompt = peekChatHandoff("ws")?.startPrompt ?? "";
+    expect(startPrompt).toContain("check the login page on staging");
+    expect(startPrompt).toContain("artifacts/verification/20260102-090000/report.md");
+    expect(push).toHaveBeenCalledWith("/workspace/ws/chat/interactive");
   });
 });

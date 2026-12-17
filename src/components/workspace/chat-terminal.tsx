@@ -15,6 +15,7 @@ export function ChatTerminal({
   researchChat,
   task,
   discussion,
+  startPrompt,
   onHandoffDelivered,
 }: {
   workspaceId: string;
@@ -23,6 +24,7 @@ export function ChatTerminal({
   researchChat?: boolean;
   task?: string;
   discussion?: string;
+  startPrompt?: string;
   onHandoffDelivered?: () => void;
 }) {
   const {
@@ -41,6 +43,7 @@ export function ChatTerminal({
     researchChat,
     task,
     discussion,
+    startPrompt,
     onHandoffDelivered,
   });
 

@@ -83,6 +83,11 @@ export function useChatSession(
      */
     discussion?: string;
     /**
+     * A start prompt handed over by another page, which like a saved one opens
+     * a new session rather than resuming one.
+     */
+    startPrompt?: string;
+    /**
      * Called once the options above are spent: a session started with them, or
      * a saved session was resumed instead. The caller clears its handoff here.
      */
@@ -120,6 +125,8 @@ export function useChatSession(
   taskRef.current = options?.task;
   const discussionRef = useRef(options?.discussion);
   discussionRef.current = options?.discussion;
+  const startPromptRef = useRef(options?.startPrompt);
+  startPromptRef.current = options?.startPrompt;
   const onHandoffDeliveredRef = useRef(options?.onHandoffDelivered);
   onHandoffDeliveredRef.current = options?.onHandoffDelivered;
   // Once delivered, the options above belong to that session: a later New
@@ -349,7 +356,8 @@ export function useChatSession(
       const research = spent ? undefined : researchChatRef.current;
       const task = spent ? undefined : taskRef.current;
       const discussion = spent ? undefined : discussionRef.current;
-      ws.send(JSON.stringify({ type: "start", workspaceId, cols: term.cols, rows: term.rows, ...(prompt && { initialPrompt: prompt }), ...(review && { reviewTimestamp: review }), ...(research && { researchChat: true }), ...(task && { task }), ...(discussion && { discussion }), ...(startPrompt && { startPrompt }), ...(slackThread && { slackThread }), ...(resumeLatest && { resumeLatest }), ...(replaces && { replaces }) }));
+      const opening = startPrompt ?? (spent ? undefined : startPromptRef.current);
+      ws.send(JSON.stringify({ type: "start", workspaceId, cols: term.cols, rows: term.rows, ...(prompt && { initialPrompt: prompt }), ...(review && { reviewTimestamp: review }), ...(research && { researchChat: true }), ...(task && { task }), ...(discussion && { discussion }), ...(opening && { startPrompt: opening }), ...(slackThread && { slackThread }), ...(resumeLatest && { resumeLatest }), ...(replaces && { replaces }) }));
     };
 
     ws.onmessage = (event) => {
@@ -491,7 +499,7 @@ export function useChatSession(
   useEffect(() => {
     if (stateRef.current !== "idle") return;
     let cancelled = false;
-    if (initialPromptRef.current || reviewTimestampRef.current || researchChatRef.current || discussionRef.current) {
+    if (initialPromptRef.current || reviewTimestampRef.current || researchChatRef.current || discussionRef.current || startPromptRef.current) {
       // Custom prompt requested — start a fresh session regardless of saved
       // state. The saved one stays in localStorage so the start can name it as
       // the session it replaces; "started" overwrites it.

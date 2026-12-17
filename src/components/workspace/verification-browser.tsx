@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "@/lib/router/navigation";
-import { Play } from "lucide-react";
+import { MessageSquare, Play } from "lucide-react";
 import { useRunningOperations } from "@/hooks/use-running-operations";
 import { useStartAndNavigate } from "@/hooks/use-start-and-navigate";
+import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { useArtifactFile, useArtifacts } from "@/hooks/use-workspace";
 import { Button } from "../shared/buttons/button";
 import { Card } from "../shared/containers/card";
@@ -43,7 +44,7 @@ export function VerificationBrowser({ workspaceName }: { workspaceName: string }
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(14rem,20rem)_1fr]">
       <div className="space-y-4">
-        <VerifyForm workspaceName={workspaceName} />
+        <VerifyForm workspaceName={workspaceName} report={selected} />
         {reports.length > 0 && (
           <Card variant="flush" className="h-fit overflow-hidden py-1">
             <ul className="text-sm">
@@ -90,7 +91,22 @@ function appendSnippet(text: string, snippet: string): string {
   return text.trim() ? `${text}\n\n${snippet}` : snippet;
 }
 
-function VerifyForm({ workspaceName }: { workspaceName: string }) {
+/**
+ * The opening instruction of a chat started from the Verify tab: the person
+ * checks the change together with the session instead of leaving it to the
+ * operation, so the session runs the software and stops for what is theirs.
+ */
+function verifyChatPrompt(text: string, report: string | null): string {
+  return [
+    "Check this change with me in the running software: run it, look at what it actually does, and ask me for sign-ins, judgements and before any write to a shared environment. Change no code unless I ask.",
+    "",
+    text.trim(),
+    ...(report ? ["", `The verification report I am looking at is \`artifacts/verification/${report}/report.md\`.`] : []),
+  ].join("\n");
+}
+
+function VerifyForm({ workspaceName, report }: { workspaceName: string; report: string | null }) {
+  const router = useRouter();
   const startAndNavigate = useStartAndNavigate(workspaceName);
   const { isWorkspaceRunning } = useRunningOperations();
   const [instruction, setInstruction] = useState("");
@@ -103,18 +119,32 @@ function VerifyForm({ workspaceName }: { workspaceName: string }) {
       <Textarea
         value={instruction}
         onChange={(e) => setInstruction(e.target.value)}
-        placeholder="Optional: what to check, or how (e.g. which environment). Without it, the README's acceptance criteria."
+        placeholder="What to check, or how (e.g. which environment). Verify without it checks the README's acceptance criteria; Chat starts a conversation on it."
         rows={3}
       />
-      <Button
-        disabled={isWorkspaceRunning(workspaceName)}
-        onClick={async () => {
-          if (await startAndNavigate("verify", { workspace: workspaceName, instruction })) setInstruction("");
-        }}
-      >
-        <Play className="h-3.5 w-3.5" />
-        Verify with Claude
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          disabled={isWorkspaceRunning(workspaceName)}
+          onClick={async () => {
+            if (await startAndNavigate("verify", { workspace: workspaceName, instruction })) setInstruction("");
+          }}
+        >
+          <Play className="h-3.5 w-3.5" />
+          Verify with Claude
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={!instruction.trim()}
+          title="Start a chat on this text, to check the change together"
+          onClick={() => {
+            stashChatHandoff(workspaceName, { startPrompt: verifyChatPrompt(instruction, report) });
+            router.push(chatPagePath(workspaceName));
+          }}
+        >
+          <MessageSquare className="h-3.5 w-3.5" />
+          Chat
+        </Button>
+      </div>
     </Card>
   );
 }
