@@ -30,6 +30,37 @@ describe("formatThreadMessages", () => {
     expect(out).toBe("@U2: real");
   });
 
+  it("renders a bot message whose content is only in attachments", () => {
+    const out = formatThreadMessages([
+      {
+        bot_id: "B1",
+        text: "",
+        ts: "1",
+        attachments: [
+          {
+            title: "Triggered: high p95 latency",
+            text: "p95 latency is too high",
+            fields: [{ title: "Value", value: "1.048s" }],
+            fallback: "Triggered: high p95 latency",
+          },
+        ],
+      },
+    ]);
+    expect(out).toBe("bot: Triggered: high p95 latency\np95 latency is too high\nValue: 1.048s");
+  });
+
+  it("keeps a message's text and appends its attachments", () => {
+    const out = formatThreadMessages([
+      { user: "U1", text: "see this", ts: "1", attachments: [{ pretext: "shared", text: "quoted body" }] },
+    ]);
+    expect(out).toBe("@U1: see this\nshared\nquoted body");
+  });
+
+  it("uses an attachment's fallback when it has nothing else", () => {
+    const out = formatThreadMessages([{ bot_id: "B1", ts: "1", attachments: [{ fallback: "only fallback" }] }]);
+    expect(out).toBe("bot: only fallback");
+  });
+
   it("labels bot messages without a user", () => {
     const out = formatThreadMessages([{ bot_id: "B1", text: "beep", ts: "1" }]);
     expect(out).toBe("bot: beep");
