@@ -123,12 +123,12 @@ function ReportChatButton({ workspaceName, report }: { workspaceName: string; re
       </Button>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={(e) => e.target === e.currentTarget && setOpen(false)}
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         >
           <div role="dialog" aria-modal="true" aria-label="Chat about this report" className="w-full max-w-lg">
-            <Card className="space-y-3">
+            <Card className="space-y-3 bg-background shadow-lg">
               <p className="text-sm font-medium">Chat about this report</p>
               <Textarea
                 autoFocus
