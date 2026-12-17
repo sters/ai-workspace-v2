@@ -10,7 +10,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return parsed.response;
   const data = applyOperationDefaults(parsed.data);
 
-  const { startWith, description, instruction, draft, interactionLevel, repo, maxLoops } = data;
+  const { startWith, description, instruction, draft, interactionLevel, maxLoops } = data;
+  // Init chooses the repositories from the description, so there is nothing yet to narrow to.
+  const repo = startWith === "init" ? undefined : data.repo;
   let workspace = data.workspace;
 
   if (startWith === "init") {

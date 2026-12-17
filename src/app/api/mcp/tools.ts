@@ -318,6 +318,7 @@ export const MCP_TOOLS: McpTool[] = [
     "The default way to start a new task: pass its description and it creates the workspace, then runs execute → review → gate up to maxLoops (default 3) and creates PRs. " +
       "Leave maxLoops unset unless the person names a number of cycles: the loop already stops as soon as the gate passes, so a small or report-only task costs no extra cycles, while a lower cap stops it before a failed step can be retried. " +
       "startWith defaults to init, which needs description; update-todo continues an existing workspace and needs workspace and instruction; execute needs workspace. " +
+      "init picks the repositories from the description and ignores repo; with update-todo or execute, repo limits the run to that one repository of the workspace. " +
       `draft (default true) applies to the PRs. ${INTERACTION_LEVEL} ${STARTS_OPERATION}`,
     autonomousSchema.extend({ startWith: autonomousSchema.shape.startWith.default("init") }),
     postAutonomous,
