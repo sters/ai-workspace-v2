@@ -1,4 +1,4 @@
-import type { PrReviewThread } from "./pull-request";
+import type { WorkspacePullRequest } from "./pull-request";
 
 /** Overall CI state of a PR's head commit. `none` means GitHub reported no checks. */
 export type PrCiState = "passing" | "failing" | "pending" | "none";
@@ -21,8 +21,8 @@ export interface PrWatchSnapshot {
    * thread is resolved or hidden, or the gh user replied after them in it.
    */
   settledComments: string[];
-  /** The PR's inline review threads as of this read, for showing them on the diff without a `gh` call. */
-  threads: PrReviewThread[];
+  /** The PR as this read returned it, so the tabs can show it without a `gh` call. */
+  pr: WorkspacePullRequest | null;
 }
 
 export const PR_EVENT_KINDS = [

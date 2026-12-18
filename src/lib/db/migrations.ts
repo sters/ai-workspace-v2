@@ -654,6 +654,17 @@ const migrations: Migration[] = [
       db.exec("ALTER TABLE pr_watch ADD COLUMN threads TEXT NOT NULL DEFAULT '[]'");
     },
   },
+  {
+    // The whole PR read replaces its threads alone.
+    version: 36,
+    up: (db) => {
+      const columns = new Set(
+        (db.query("SELECT name FROM pragma_table_info('pr_watch')").all() as { name: string }[]).map((c) => c.name),
+      );
+      if (columns.has("threads")) db.exec("ALTER TABLE pr_watch DROP COLUMN threads");
+      if (!columns.has("pr")) db.exec("ALTER TABLE pr_watch ADD COLUMN pr TEXT");
+    },
+  },
 ];
 
 /**

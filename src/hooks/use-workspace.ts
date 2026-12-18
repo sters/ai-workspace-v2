@@ -16,7 +16,7 @@ import type {
   WorkspacePullRequest,
   WorkspacePullRequestRepos,
 } from "@/types/pull-request";
-import type { ReviewFindingsResult } from "@/types/review-findings";
+import type { ReviewFinding, ReviewFindingsResult } from "@/types/review-findings";
 import type { ReviewFreshnessResult } from "@/types/review-freshness";
 import { SWR_REFRESH_INTERVAL } from "@/lib/constants";
 import { fetcher } from "@/lib/api";
@@ -77,35 +77,38 @@ export function useReviews(name: string) {
  * The PRs on this workspace's branches, with their review threads, CI state and
  * any recorded validation verdicts.
  *
- * Deliberately not on `SWR_REFRESH_INTERVAL`: a cold read costs two `gh` network
- * round trips per repository. The server holds a short TTL cache in front of
- * that, so the revalidations SWR does on mount and on focus are nearly free —
- * but a timer would still keep re-rendering for data that changes at the pace of
- * a human writing a review.
+ * What is shown is each PR's last recorded read — the PR watcher's, or this
+ * tab's — so opening the tab costs no `gh` call. Only a repository with
+ * nothing recorded (no PR yet, or one the watcher has not read) is read over
+ * `gh` on open, once per page. The list is on `SWR_REFRESH_INTERVAL` because it
+ * is a local read, so the watcher's next read shows up by itself.
  *
- * `refresh` is the deliberate one: it asks past the server cache, which is the
- * only way to see a comment or a CI result from seconds ago.
+ * `refresh` is the deliberate one: it reads every PR over `gh` past the server
+ * cache, which is the only way to see a comment or a CI result from seconds ago.
  */
 export interface RepoPullRequestState extends RepoPullRequestRead {
   repoName: string;
   repoPath: string;
   /** Whether its first read is still out — a re-read keeps showing the last one. */
   isLoading: boolean;
+  /** When what is shown was read from GitHub. */
+  readAt?: string;
 }
 
-/**
- * The repositories first, then one request per repository, all at once, so
- * each PR renders as its `gh` round trips return instead of with the slowest.
- * Every revalidation of the repository list (mount, focus, Refresh) re-reads
- * the repositories; the server's TTL cache makes the unforced ones free.
- */
+interface LoadedRead {
+  read: RepoPullRequestRead;
+  readAt: string;
+}
+
 export function usePullRequests(name: string) {
   const url = name ? `/api/workspaces/${encodeURIComponent(name)}/pull-requests` : null;
-  const [loaded, setLoaded] = useState<{ url: string | null; reads: Record<string, RepoPullRequestRead> }>({
+  const [loaded, setLoaded] = useState<{ url: string | null; reads: Record<string, LoadedRead> }>({
     url,
     reads: {},
   });
   const forceNext = useRef(false);
+  // Repositories already read over gh by this page, so the list's interval does not read them again.
+  const requested = useRef(new Set<string>());
   // A newer round of reads supersedes the one still out.
   const generation = useRef(0);
 
@@ -114,6 +117,7 @@ export function usePullRequests(name: string) {
       if (!url) return;
       const gen = ++generation.current;
       for (const repo of repos) {
+        requested.current.add(`${url}\0${repo.repoPath}`);
         const query = new URLSearchParams({ repo: repo.repoPath });
         if (force) query.set("refresh", "1");
         (fetcher(`${url}?${query}`) as Promise<RepoPullRequestRead>)
@@ -122,9 +126,10 @@ export function usePullRequests(name: string) {
           }))
           .then((read) => {
             if (gen !== generation.current) return;
+            const entry = { read, readAt: new Date().toISOString() };
             setLoaded((prev) => ({
               url,
-              reads: { ...(prev.url === url ? prev.reads : {}), [repo.repoPath]: read },
+              reads: { ...(prev.url === url ? prev.reads : {}), [repo.repoPath]: entry },
             }));
           });
       }
@@ -133,10 +138,14 @@ export function usePullRequests(name: string) {
   );
 
   const { data, error, isLoading, mutate } = useSWR<WorkspacePullRequestRepos>(url, fetcher, {
+    refreshInterval: SWR_REFRESH_INTERVAL,
     onSuccess: (list) => {
       const force = forceNext.current;
       forceNext.current = false;
-      loadRepos(list.repos, force);
+      loadRepos(
+        force ? list.repos : list.repos.filter((r) => !r.stored && !requested.current.has(`${url}\0${r.repoPath}`)),
+        force,
+      );
     },
   });
 
@@ -147,11 +156,15 @@ export function usePullRequests(name: string) {
 
   const reads = loaded.url === url ? loaded.reads : undefined;
   const { repos, pullRequests, problems } = useMemo(() => {
-    const repos: RepoPullRequestState[] = (data?.repos ?? []).map((repo) => ({
-      ...repo,
-      ...reads?.[repo.repoPath],
-      isLoading: !reads || !(repo.repoPath in reads),
-    }));
+    const repos: RepoPullRequestState[] = (data?.repos ?? []).map(({ stored, ...repo }) => {
+      const mine = reads?.[repo.repoPath];
+      // Whichever was read from GitHub later wins: this page's read, or one recorded since.
+      if (mine && (!stored || Date.parse(mine.readAt) >= Date.parse(stored.checkedAt))) {
+        return { ...repo, ...mine.read, readAt: mine.readAt, isLoading: false };
+      }
+      if (stored) return { ...repo, pr: stored.pr, readAt: stored.checkedAt, isLoading: false };
+      return { ...repo, isLoading: true };
+    });
     return {
       repos,
       pullRequests: repos.flatMap((r): WorkspacePullRequest[] => (r.pr ? [r.pr] : [])),
@@ -307,6 +320,16 @@ export function useWorkspaceChanges(name: string) {
   );
 
   return { repos: data?.repos ?? [], isLoading, error, refresh: mutate };
+}
+
+/** The newest review's findings as written, read off disk: no PR lookup, so it can be on the interval. */
+export function useLatestReviewFindings(name: string) {
+  const { data } = useSWR<{ timestamp: string | null; findings: ReviewFinding[] }>(
+    name ? `/api/workspaces/${encodeURIComponent(name)}/review-findings` : null,
+    fetcher,
+    { refreshInterval: SWR_REFRESH_INTERVAL },
+  );
+  return { timestamp: data?.timestamp ?? null, findings: data?.findings ?? [] };
 }
 
 /**

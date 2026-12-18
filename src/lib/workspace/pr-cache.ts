@@ -18,6 +18,7 @@
  * precisely so a thread GitHub has since resolved is skipped.
  */
 
+import { recordPrRead } from "@/lib/pr-watcher";
 import { listWorkspaceRepos } from "./git";
 import { mergeRepoPullRequestReads, readRepoPullRequest } from "./pr-threads";
 import type {
@@ -69,7 +70,11 @@ export function getCachedRepoPullRequest(
     if (hit && now - hit.storedAt < PR_CACHE_TTL_MS) return hit.promise;
   }
 
-  const promise = readRepoPullRequest(repo);
+  // Recorded before it is handed back, so a read of the database right after sees it.
+  const promise = readRepoPullRequest(repo).then(async (read) => {
+    await recordPrRead(workspace, read).catch((err) => console.error("[pr-cache] could not record a PR read:", err));
+    return read;
+  });
   entries.set(key, { promise, storedAt: now });
 
   // The read resolves its failures as `problems`, so a rejection is unexpected;

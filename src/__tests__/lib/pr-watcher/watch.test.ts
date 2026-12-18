@@ -3,10 +3,10 @@ import path from "node:path";
 import { describe, expect, it, beforeEach, afterEach, vi } from "bun:test";
 import { _resetConfig, _resetWorkspaceRoot, setWorkspaceRoot } from "@/lib/config";
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
-import { getPrSnapshot, listPrEvents, savePrObservation } from "@/lib/db/pr-watch";
+import { getPrSnapshot, listPrEvents, listStoredPullRequests, savePrObservation } from "@/lib/db/pr-watch";
 import type { WorkspacePullRequest, RepoPullRequestRead } from "@/types/pull-request";
 
-import { observeRepoPr, syncPrInbox, workspacePrThreads } from "@/lib/pr-watcher";
+import { observeRepoPr, recordPrRead, syncPrInbox } from "@/lib/pr-watcher";
 const repo = { repoPath: "github.com/acme/widgets", repoName: "widgets", worktreePath: "/ws/widgets" };
 const watchWorkspacePrs = (ws: string, read: Parameters<typeof observeRepoPr>[2]) => observeRepoPr(ws, repo, read);
 
@@ -46,14 +46,19 @@ describe("observeRepoPr", () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it("keeps the PR's inline threads where the Changes tab reads them", async () => {
-    const inline = {
-      id: "PRRT_1", kind: "review-thread" as const, isResolved: false, isOutdated: false, path: "src/a.ts", line: 3,
-      comments: [{ url: "https://github.com/acme/widgets/pull/7#discussion_r1", author: "alice", body: "Rename?", createdAt: "" }],
-    };
-    const conversation = { ...inline, id: "IC_1", kind: "comment" as const, path: null, line: null };
-    await watchWorkspacePrs("ws", async () => ({ pr: pr({ threads: [inline, conversation] }) }));
-    expect(getPrSnapshot("ws", "widgets")?.threads).toEqual([inline]);
+  it("keeps the PR it read where the tabs read it, and which time it was read", async () => {
+    await watchWorkspacePrs("ws", async () => ({ pr: pr({ title: "Add cache" }) }));
+    const [stored] = listStoredPullRequests("ws");
+    expect(stored).toMatchObject({ repoName: "widgets", pr: { title: "Add cache" } });
+    expect(Number.isNaN(Date.parse(stored.checkedAt))).toBe(false);
+  });
+
+  it("records a read made elsewhere the way a watcher pass does, and not a partial one", async () => {
+    await recordPrRead("ws", { pr: pr(), problem: { repoName: "widgets", reason: "graphql failed" } });
+    expect(listStoredPullRequests("ws")).toEqual([]);
+    await recordPrRead("ws", { pr: pr() });
+    await recordPrRead("ws", { pr: pr({ state: "MERGED" }) });
+    expect(listPrEvents("ws").map((e) => e.kind)).toEqual(["merged"]);
   });
 
   it("skips a read whose threads and CI could not be fetched", async () => {
@@ -85,17 +90,6 @@ describe("syncPrInbox", () => {
     _resetConfig();
     _resetWorkspaceRoot();
     fs.rmSync(root, { recursive: true, force: true });
-  });
-
-  it("serves the stored threads without a read, and reads the PRs first only when asked to refresh", async () => {
-    const inline = {
-      id: "PRRT_1", kind: "review-thread" as const, isResolved: false, isOutdated: false, path: "src/a.ts", line: 3,
-      comments: [{ url: "https://github.com/acme/widgets/pull/7#discussion_r1", author: "alice", body: "Rename?", createdAt: "" }],
-    };
-    const read = vi.fn(async (): Promise<RepoPullRequestRead> => ({ pr: pr({ threads: [inline] }) }));
-    expect(await workspacePrThreads("ws", { refresh: false, read })).toEqual([{ repoName: "widgets", threads: [] }]);
-    expect(read).not.toHaveBeenCalled();
-    expect(await workspacePrThreads("ws", { refresh: true, read })).toEqual([{ repoName: "widgets", threads: [inline] }]);
   });
 
   it("leaves out the PR of a worktree removed from the workspace", async () => {

@@ -78,6 +78,59 @@ describe("usePullRequests", () => {
     }
   });
 
+  it("shows a PR the watcher recorded without reading it again, and reads only the rest", async () => {
+    mockFetch.mockImplementation((url: string) => {
+      if (url === LIST_URL) {
+        return Promise.resolve(
+          json({
+            repos: [
+              { repoName: "gadgets", repoPath: "github.com/acme/gadgets" },
+              {
+                repoName: "widgets",
+                repoPath: "github.com/acme/widgets",
+                stored: { pr: { repoName: "widgets", title: "Stored" }, checkedAt: "2026-12-01T00:00:00.000Z" },
+              },
+            ],
+            validations: {},
+          }),
+        );
+      }
+      return Promise.resolve(json({ problem: { repoName: "gadgets", reason: "no pull requests found" } }));
+    });
+    const { result } = renderHook(() => usePullRequests("feat"), { wrapper });
+
+    await waitFor(() => expect(result.current.problems).toHaveLength(1));
+    expect(result.current.pullRequests.map((p) => p.title)).toEqual(["Stored"]);
+    expect(result.current.repos[1].readAt).toBe("2026-12-01T00:00:00.000Z");
+    const reads = mockFetch.mock.calls.map(([url]) => url as string).filter((u) => u !== LIST_URL);
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.every((u) => u.includes("gadgets"))).toBe(true);
+  });
+
+  it("shows a Refresh's read over the older recorded one", async () => {
+    mockFetch.mockImplementation((url: string) =>
+      url === LIST_URL
+        ? Promise.resolve(
+            json({
+              repos: [
+                {
+                  repoName: "widgets",
+                  repoPath: "github.com/acme/widgets",
+                  stored: { pr: { repoName: "widgets", title: "Stored" }, checkedAt: "2026-12-01T00:00:00.000Z" },
+                },
+              ],
+              validations: {},
+            }),
+          )
+        : Promise.resolve(json({ pr: { repoName: "widgets", title: "Fresh" } })),
+    );
+    const { result } = renderHook(() => usePullRequests("feat"), { wrapper });
+    await waitFor(() => expect(result.current.pullRequests).toHaveLength(1));
+
+    await act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.pullRequests.map((p) => p.title)).toEqual(["Fresh"]));
+  });
+
   it("reports a repository whose request failed rather than leaving it loading", async () => {
     mockFetch.mockImplementation((url: string) =>
       url === LIST_URL

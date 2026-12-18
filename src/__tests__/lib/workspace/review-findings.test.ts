@@ -1,5 +1,13 @@
-import { describe, it, expect } from "bun:test";
-import { findingId, parseFindingsFile } from "@/lib/workspace/review-findings";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { _resetConfig, _resetWorkspaceRoot, setWorkspaceRoot } from "@/lib/config";
+import {
+  findingId,
+  findingsFilePath,
+  parseFindingsFile,
+  readLatestReviewFindings,
+} from "@/lib/workspace/review-findings";
 
 const VALID = JSON.stringify({
   version: 1,
@@ -166,5 +174,38 @@ describe("parseFindingsFile", () => {
       { path: "a.ts", line: 1, title: "t", body: "same" },
     ]);
     expect(parseFindingsFile(raw, "w")).toHaveLength(1);
+  });
+});
+
+describe("readLatestReviewFindings", () => {
+  let root: string;
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join("/tmp", "aiw-latest-findings-"));
+    const ws = path.join(root, "workspace", "ws");
+    const worktree = path.join(ws, "github.com", "acme", "widgets");
+    fs.mkdirSync(worktree, { recursive: true });
+    fs.writeFileSync(path.join(worktree, ".git"), "gitdir: elsewhere\n");
+    _resetConfig();
+    setWorkspaceRoot(root);
+    for (const [ts, title] of [["20261201-000000", "Old"], ["20261202-000000", "New"]]) {
+      const dir = path.join(ws, "artifacts", "reviews", ts);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, "SUMMARY.md"), "# Review\n");
+      fs.writeFileSync(
+        findingsFilePath(dir, "github.com/acme/widgets", "widgets"),
+        JSON.stringify({ version: 1, findings: [{ path: "src/a.ts", line: 1, title, body: title }] }),
+      );
+    }
+  });
+  afterEach(() => {
+    _resetConfig();
+    _resetWorkspaceRoot();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("reads the newest review's findings", async () => {
+    const got = await readLatestReviewFindings("ws");
+    expect(got.timestamp).toBe("20261202-000000");
+    expect(got.findings.map((f) => f.title)).toEqual(["New"]);
   });
 });

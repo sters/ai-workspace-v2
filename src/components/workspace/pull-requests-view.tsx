@@ -524,8 +524,19 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
                 aria-label={repo.repoName}
                 className="scroll-mt-4 space-y-2"
               >
-                <p className="truncate text-sm font-medium" title={repo.repoPath}>
-                  {repo.repoName}
+                <p className="flex items-baseline gap-2 text-sm font-medium">
+                  <span className="truncate" title={repo.repoPath}>
+                    {repo.repoName}
+                  </span>
+                  {repo.readAt && (
+                    <time
+                      dateTime={repo.readAt}
+                      className="shrink-0 text-xs font-normal text-muted-foreground"
+                      title="When this was read from GitHub. Refresh reads it again."
+                    >
+                      read {new Date(repo.readAt).toLocaleString()}
+                    </time>
+                  )}
                 </p>
                 {repo.isLoading && !repo.pr && !repo.problem ? (
                   <StatusText className="text-xs">Loading pull request…</StatusText>

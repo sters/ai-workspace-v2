@@ -201,6 +201,11 @@ export interface RepoPullRequestRead {
  * so a slow `gh` on one repository does not hold back the others.
  */
 export interface WorkspacePullRequestRepos {
-  repos: { repoName: string; repoPath: string }[];
+  repos: {
+    repoName: string;
+    repoPath: string;
+    /** The PR's last full read the PR watcher (or a tab) recorded, when there is one. */
+    stored?: { pr: WorkspacePullRequest; checkedAt: string };
+  }[];
   validations: Record<string, PrThreadValidation>;
 }

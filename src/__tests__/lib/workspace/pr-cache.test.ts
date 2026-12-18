@@ -12,6 +12,11 @@ vi.mock("@/lib/workspace/pr-threads", () => ({
   readRepoPullRequest: (...args: unknown[]) => mockRead(...args),
 }));
 
+const mockRecord = vi.fn();
+vi.mock("@/lib/pr-watcher", () => ({
+  recordPrRead: (...args: unknown[]) => mockRecord(...args),
+}));
+
 vi.mock("@/lib/workspace/git", () => ({
   listWorkspaceRepos: (...args: unknown[]) => mockRepos(...args),
 }));
@@ -40,9 +45,30 @@ beforeEach(() => {
   mockRead.mockImplementation(async () => read("first"));
   mockRepos.mockReset();
   mockRepos.mockResolvedValue([widgets]);
+  mockRecord.mockReset();
+  mockRecord.mockResolvedValue(undefined);
 });
 
 describe("getCachedRepoPullRequest", () => {
+  it("records each read it makes before handing it back, and not a cached one again", async () => {
+    let recorded = false;
+    mockRecord.mockImplementation(async () => {
+      await Bun.sleep(1);
+      recorded = true;
+    });
+    await getCachedRepoPullRequest("ws", widgets, { now: 1000 });
+    expect(recorded).toBe(true);
+    expect(mockRecord).toHaveBeenCalledWith("ws", read("first"));
+    await getCachedRepoPullRequest("ws", widgets, { now: 1001 });
+    expect(mockRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it("still hands back a read it could not record", async () => {
+    mockRecord.mockRejectedValue(new Error("database is locked"));
+    const got = await getCachedRepoPullRequest("ws", widgets, { now: 1000 });
+    expect(got.pr).toMatchObject({ title: "first" });
+  });
+
   it("serves a second read inside the TTL without touching gh", async () => {
     await getCachedRepoPullRequest("ws", widgets, { now: 1000 });
     await getCachedRepoPullRequest("ws", widgets, { now: 1000 + PR_CACHE_TTL_MS - 1 });

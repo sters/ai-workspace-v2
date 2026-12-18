@@ -25,8 +25,7 @@ vi.mock("@/lib/router/navigation", () => ({
 vi.mock("@/hooks/use-workspace", () => ({
   useWorkspaceChanges: (...args: unknown[]) => mockUseChanges(...args),
   useWorkspaceChangeDiff: (...args: unknown[]) => mockUseDiff(...args),
-  useReviews: () => ({ reviews: [] }),
-  useReviewFindings: () => ({ repos: [] }),
+  useLatestReviewFindings: () => ({ timestamp: null, findings: [] }),
   usePrThreads: () => mockUsePrThreads(),
 }));
 

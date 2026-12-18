@@ -97,7 +97,7 @@ export function observePr(
       mergeable: settledMergeable,
       seenComments: [...seen],
       settledComments: pr.threads.flatMap((t) => settledIn(t, self)),
-      threads: pr.threads.filter((t) => t.kind === "review-thread"),
+      pr,
     },
   };
 }

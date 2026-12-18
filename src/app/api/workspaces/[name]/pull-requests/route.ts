@@ -1,15 +1,17 @@
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
+import { listStoredPullRequests } from "@/lib/db/pr-watch";
 import { listWorkspaceRepos } from "@/lib/workspace/git";
 import { getCachedRepoPullRequest, PR_CACHE_TTL_MS } from "@/lib/workspace/pr-cache";
 import { readPrValidations } from "@/lib/workspace/pr-validations";
 
 /**
- * Without `?repo=`, the repositories and the recorded validations — local and
- * cheap, read off disk every time so a just-finished validate operation shows
- * up immediately. With `?repo=<repoPath>`, that repository's PR: TTL-cached
- * because it costs two `gh` round trips, and `?refresh=1` is the tab's Refresh
- * button asking past the cache.
+ * Without `?repo=`, the repositories with each one's last recorded PR read, and
+ * the recorded validations — local and cheap, read every time so a watcher pass
+ * or a just-finished validate operation shows up immediately. With
+ * `?repo=<repoPath>`, that repository's PR over `gh` (recorded as it is read):
+ * TTL-cached because it costs two round trips, and `?refresh=1` is the tab's
+ * Refresh button asking past the cache.
  */
 export async function GET(
   request: Request,
@@ -28,8 +30,9 @@ export async function GET(
 
     if (repoPath === null) {
       const store = await readPrValidations(path.join(getWorkspaceDir(), name));
+      const stored = new Map(listStoredPullRequests(name).map(({ repoName, ...read }) => [repoName, read]));
       return Response.json({
-        repos: repos.map(({ repoName, repoPath }) => ({ repoName, repoPath })),
+        repos: repos.map(({ repoName, repoPath }) => ({ repoName, repoPath, stored: stored.get(repoName) })),
         validations: store.validations,
       });
     }

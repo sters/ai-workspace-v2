@@ -17,9 +17,8 @@ import { useRunningOperations } from "@/hooks/use-running-operations";
 import { useStartAndNavigate } from "@/hooks/use-start-and-navigate";
 import { useViewportFillHeight } from "@/hooks/use-viewport-fill-height";
 import {
+  useLatestReviewFindings,
   usePrThreads,
-  useReviewFindings,
-  useReviews,
   useWorkspaceChangeDiff,
   useWorkspaceChanges,
 } from "@/hooks/use-workspace";
@@ -74,14 +73,12 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
   const { repos, isLoading, refresh } = useWorkspaceChanges(workspaceName);
   const [collapsedRepos, setCollapsedRepos] = useState<Set<string>>(new Set());
   const comments = useChangeComments(workspaceName);
-  const { reviews } = useReviews(workspaceName);
-  const latestReview = reviews.at(-1)?.timestamp ?? null;
-  const { repos: reviewRepos } = useReviewFindings(workspaceName, latestReview);
+  const { timestamp: latestReview, findings } = useLatestReviewFindings(workspaceName);
   const prThreads = usePrThreads(workspaceName);
   const [refreshingPr, setRefreshingPr] = useState(false);
   const annotationSources = useMemo(
-    () => ({ findings: reviewRepos.flatMap((r) => r.findings), prThreads: prThreads.repos }),
-    [reviewRepos, prThreads.repos],
+    () => ({ findings, prThreads: prThreads.repos }),
+    [findings, prThreads.repos],
   );
   const refreshPrComments = async () => {
     setRefreshingPr(true);
