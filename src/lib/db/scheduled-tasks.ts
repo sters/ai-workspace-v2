@@ -24,6 +24,7 @@ interface ScheduledTaskRow {
   next_run_at: string | null;
   queued: number;
   last_run_at: string | null;
+  last_succeeded_at: string | null;
   proposed_update: string | null;
   steps: string;
   created_at: string;
@@ -46,6 +47,7 @@ function rowToDomain(row: ScheduledTaskRow): ScheduledTask {
     nextRunAt: row.next_run_at,
     queued: row.queued === 1,
     lastRunAt: row.last_run_at,
+    lastSucceededAt: row.last_succeeded_at,
     lastExitCode: row.last_exit_code,
     lastOutput: row.last_output,
     proposedUpdate: row.proposed_update ? (JSON.parse(row.proposed_update) as ScheduledTaskProposal) : null,
@@ -154,6 +156,13 @@ export function recordCommandResult(id: number, exitCode: number, output: string
   getDb()
     .query("UPDATE scheduled_tasks SET last_exit_code = ?, last_output = ? WHERE id = ?")
     .run(exitCode, output.slice(-OUTPUT_TAIL_CHARS), id);
+}
+
+/** Keeps the latest start: a parallel run that started earlier may finish later. */
+export function recordScheduledTaskSuccess(id: number, startedAt: string): void {
+  getDb()
+    .query("UPDATE scheduled_tasks SET last_succeeded_at = $at WHERE id = $id AND (last_succeeded_at IS NULL OR last_succeeded_at < $at)")
+    .run({ $id: id, $at: startedAt });
 }
 
 /** Records the scheduler's decision for one task; omitted fields keep their value. */

@@ -1,4 +1,4 @@
-import { recordCommandResult, updateScheduledTaskState } from "@/lib/db/scheduled-tasks";
+import { recordCommandResult, recordScheduledTaskSuccess, updateScheduledTaskState } from "@/lib/db/scheduled-tasks";
 import { runProcess } from "@/lib/process/run";
 import type { ScheduledTask } from "@/types/scheduled-task";
 import type { SchedulerDeps } from "./scheduler";
@@ -15,10 +15,14 @@ export function createCommandRunner(opts: { cwd: string; env: Record<string, str
   return {
     isRunning: (task) => (running.get(task.id) ?? 0) > 0,
     start: async (task: ScheduledTask) => {
-      updateScheduledTaskState(task.id, { lastRunAt: new Date().toISOString() });
+      const startedAt = new Date().toISOString();
+      updateScheduledTaskState(task.id, { lastRunAt: startedAt });
       add(task.id, 1);
       void runProcess(["sh", "-c", task.prompt], opts)
-        .then((r) => recordCommandResult(task.id, r.exitCode, r.stdout + r.stderr))
+        .then((r) => {
+          recordCommandResult(task.id, r.exitCode, r.stdout + r.stderr);
+          if (r.success) recordScheduledTaskSuccess(task.id, startedAt);
+        })
         .catch((err: unknown) => recordCommandResult(task.id, -1, String(err)))
         .finally(() => add(task.id, -1));
     },

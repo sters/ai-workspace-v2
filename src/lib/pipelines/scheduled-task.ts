@@ -7,7 +7,7 @@
 import { getConfig, getResolvedWorkspaceRoot } from "@/lib/config";
 import { getCleanEnv } from "@/lib/env";
 import { runProcess } from "@/lib/process/run";
-import { insertScheduledTask, listScheduledTasks, proposeScheduledTaskUpdate } from "@/lib/db/scheduled-tasks";
+import { insertScheduledTask, listScheduledTasks, proposeScheduledTaskUpdate, recordScheduledTaskSuccess } from "@/lib/db/scheduled-tasks";
 import { scheduledTaskInputSchema } from "@/lib/schemas";
 import {
   buildScheduledTaskPlanPrompt,
@@ -129,7 +129,7 @@ function commandEnv(task: ScheduledTask, step: ScheduledTaskStep): Record<string
   const { botToken, userToken } = getConfig().slack;
   const offered: Record<string, string> = {
     AIW_WORKSPACE_ROOT: getResolvedWorkspaceRoot(),
-    AIW_PREVIOUS_RUN_AT: task.lastRunAt ?? "",
+    AIW_PREVIOUS_RUN_AT: task.lastSucceededAt ?? "",
     AIW_SLACK_BOT_TOKEN: botToken,
     AIW_SLACK_USER_TOKEN: userToken,
   };
@@ -157,7 +157,7 @@ async function runCommandStep(ctx: PhaseFunctionContext, task: ScheduledTask, st
 
 async function runPromptStep(ctx: PhaseFunctionContext, task: ScheduledTask, step: ScheduledTaskStep, input: string): Promise<StepOutcome> {
   let raw = "";
-  const ok = await ctx.runChild("scheduled-task", buildScheduledTaskRunPrompt(task.title, step.run, input, task.lastRunAt), {
+  const ok = await ctx.runChild("scheduled-task", buildScheduledTaskRunPrompt(task.title, step.run, input, task.lastSucceededAt), {
     cwd: getResolvedWorkspaceRoot(),
     aiwMcp: true,
     allowedTools: SCHEDULED_TASK_ALLOWED_TOOLS,
@@ -200,6 +200,7 @@ export function buildScheduledTaskPipeline(task: ScheduledTask): PipelinePhase[]
       // A retry would repeat operations the first attempt already started.
       maxRetries: 0,
       fn: async (ctx) => {
+        const startedAt = new Date().toISOString();
         let last: StepOutcome & { ok: true } = { ok: true, output: "", summary: "" };
         for (const [i, step] of task.steps.entries()) {
           ctx.emitStatus(`Step ${i + 1}/${task.steps.length}: ${step.kind}`);
@@ -207,10 +208,12 @@ export function buildScheduledTaskPipeline(task: ScheduledTask): PipelinePhase[]
           if (!outcome.ok) return false;
           if (step.kind === "command" && !outcome.output.trim()) {
             ctx.emitResult(`Nothing to do: step ${i + 1} printed nothing.`);
+            recordScheduledTaskSuccess(task.id, startedAt);
             return true;
           }
           last = outcome;
         }
+        recordScheduledTaskSuccess(task.id, startedAt);
         ctx.emitResult(last.output.trim());
         if (task.notify) sendScheduledTaskNotification(task.id, task.title, last.summary);
         return true;

@@ -9,6 +9,7 @@ import {
   listScheduledTasks,
   ensureBuiltinScheduledTask,
   recordCommandResult,
+  recordScheduledTaskSuccess,
   proposeScheduledTaskUpdate,
   resolveScheduledTaskProposal,
 } from "@/lib/db/scheduled-tasks";
@@ -115,6 +116,13 @@ describe("db/scheduled-tasks", () => {
     expect(after.lastOutput!.endsWith("the end")).toBe(true);
     expect(after.lastOutput!.length).toBeLessThan(10_000);
   });
+  it("keeps the latest start as the last success when runs finish out of order", () => {
+    const task = insertScheduledTask(input(), NOW);
+    recordScheduledTaskSuccess(task.id, "2026-12-18T01:10:00.000Z");
+    recordScheduledTaskSuccess(task.id, "2026-12-18T01:00:00.000Z");
+    expect(getScheduledTask(task.id)!.lastSucceededAt).toBe("2026-12-18T01:10:00.000Z");
+  });
+
   describe("proposed updates", () => {
     const proposal = {
       title: "Watch CI and deploys",
@@ -164,6 +172,21 @@ describe("db/scheduled-tasks", () => {
       expect(resolveScheduledTaskProposal(task.id, true, NOW)).toBeNull();
       expect(getScheduledTask(task.id)!.title).toBe("Watch CI");
     });
+  });
+
+  it("starts an existing task's last success at its last run, so its next fetch window is unchanged", () => {
+    const db = new Database(":memory:");
+    runMigrations(db);
+    db.exec(`
+      ALTER TABLE scheduled_tasks DROP COLUMN last_succeeded_at;
+      DELETE FROM schema_migrations WHERE version >= 37;
+      INSERT INTO scheduled_tasks (title, request, kind, prompt, cron, overlap, enabled, last_run_at)
+        VALUES ('T', '', 'workflow', '', '* * * * *', 'skip', 1, '2026-12-18T01:00:00.000Z');
+    `);
+
+    runMigrations(db);
+
+    expect(db.query("SELECT last_succeeded_at FROM scheduled_tasks").get()).toEqual({ last_succeeded_at: "2026-12-18T01:00:00.000Z" });
   });
 
   describe("migration to workflows", () => {

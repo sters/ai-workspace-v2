@@ -506,7 +506,7 @@ export default function ScheduledTasksPage() {
                   <p className="mt-1 text-xs text-muted-foreground">
                     {task.kind} · <code>{task.cron}</code> · overlap: {task.overlap}
                     {task.kind === "workflow" && <> · {task.steps.map((s) => s.kind).join(" → ")}{!task.notify && " · push off"}</>}
-                    {" "}· next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)}
+                    {" "}· next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)} · last success: {formatTime(task.lastSucceededAt)}
                     {task.lastExitCode !== null && <> · exit {task.lastExitCode}</>}
                   </p>
                 </div>

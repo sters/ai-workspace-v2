@@ -75,14 +75,14 @@ Return JSON matching the schema:
 Write both in the language of the task's instruction.`;
 }
 
-export function buildScheduledTaskRunPrompt(title: string, instruction: string, input: string, lastRunAt: string | null): string {
+export function buildScheduledTaskRunPrompt(title: string, instruction: string, input: string, lastSucceededAt: string | null): string {
   return `# Scheduled task: ${title}
 
 ## Instruction
 ${instruction}
 ${input.trim() ? `\n## Input\n${input.trim()}\n` : ""}
-## Previous run
-${lastRunAt ?? "None — this is the first run."}
+## Previous successful run
+${lastSucceededAt ?? "None — no run has succeeded yet."}
 Now: ${new Date().toISOString()}
 `;
 }
@@ -103,7 +103,7 @@ export function getScheduledTaskPlannerSystemPrompt(): string {
 ### Steps
 
 Each step is one of:
-- \`command\`: a shell script (\`sh -c\`, from the workspace root). It gets the previous step's output on stdin. Of \`AIW_WORKSPACE_ROOT\`, \`AIW_PREVIOUS_RUN_AT\` (ISO time of the previous run; empty or unset on the first) and, when configured, \`AIW_SLACK_BOT_TOKEN\` / \`AIW_SLACK_USER_TOKEN\`, its environment holds only those the script names literally (\`$AIW_SLACK_USER_TOKEN\`), so name each one the script uses and no other. Its stdout is its output. **When it prints nothing, the run ends there** as having nothing to do — no later step runs and nothing is pushed. A non-zero exit fails the run.
+- \`command\`: a shell script (\`sh -c\`, from the workspace root). It gets the previous step's output on stdin. Of \`AIW_WORKSPACE_ROOT\`, \`AIW_PREVIOUS_RUN_AT\` (ISO time the previous successful run started, so a failed run's window comes round again; empty or unset until one succeeds) and, when configured, \`AIW_SLACK_BOT_TOKEN\` / \`AIW_SLACK_USER_TOKEN\`, its environment holds only those the script names literally (\`$AIW_SLACK_USER_TOKEN\`), so name each one the script uses and no other. Its stdout is its output. **When it prints nothing, the run ends there** as having nothing to do — no later step runs and nothing is pushed. A non-zero exit fails the run.
 - \`prompt\`: an instruction an agent carries out, with the previous step's output as its input. Its output is its summary and details.
 
 Every agent step costs a model call each time it runs, however little it finds; a command costs nothing. So when the request is a check that usually finds nothing — new posts, new issues, a status flip — start with a command that does the deterministic part (fetch since \`AIW_PREVIOUS_RUN_AT\`, drop what can be dropped by rule) and prints only the candidates, and leave judgement and actions to a prompt step after it. Write the command with tools a shell has (\`curl\`, \`jq\`, \`gh\`, \`git\`); it fetches what it needs itself, e.g. Slack's Web API with the token, and it prints errors to stderr and exits non-zero rather than printing nothing. When nothing can be decided without judgement, or the request reads sources only an agent's tools reach, one prompt step is the workflow.

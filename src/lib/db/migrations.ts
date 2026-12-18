@@ -665,6 +665,16 @@ const migrations: Migration[] = [
       if (!columns.has("pr")) db.exec("ALTER TABLE pr_watch ADD COLUMN pr TEXT");
     },
   },
+  {
+    // Starts at the last run, which is what runs fetched from until now.
+    version: 37,
+    up: (db) => {
+      const columns = db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[];
+      if (columns.some((c) => c.name === "last_succeeded_at")) return;
+      db.exec("ALTER TABLE scheduled_tasks ADD COLUMN last_succeeded_at TEXT");
+      db.exec("UPDATE scheduled_tasks SET last_succeeded_at = last_run_at");
+    },
+  },
 ];
 
 /**

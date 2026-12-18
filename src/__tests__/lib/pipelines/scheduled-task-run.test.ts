@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "bun:test";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
+import { getDb, _resetDb, _setDbPath } from "@/lib/db";
+import { getScheduledTask, insertScheduledTask } from "@/lib/db/scheduled-tasks";
 import type { PhaseFunctionContext } from "@/types/pipeline";
 import type { ScheduledTask, ScheduledTaskStep } from "@/types/scheduled-task";
 
@@ -13,6 +15,14 @@ const { buildScheduledTaskPipeline } = await import("@/lib/pipelines/scheduled-t
 
 const AGENT: ScheduledTaskStep = { kind: "prompt", run: "Judge it." };
 
+let taskId: number;
+beforeEach(() => {
+  _resetDb();
+  _setDbPath(":memory:");
+  getDb();
+  taskId = insertScheduledTask({ title: "t", request: "", kind: "workflow", prompt: "", steps: [AGENT], cron: "* * * * *", overlap: "skip", enabled: true }).id;
+});
+
 async function run(steps: ScheduledTaskStep[], task: Partial<ScheduledTask> = {}) {
   sendScheduledTaskNotification.mockClear();
   const runChild = vi.fn(async (_type: string, _prompt: string, opts: { onResultText?: (text: string) => void }) => {
@@ -21,7 +31,7 @@ async function run(steps: ScheduledTaskStep[], task: Partial<ScheduledTask> = {}
   });
   const emitResult = vi.fn();
   const ctx = { runChild, emitResult, emitStatus: vi.fn() } as unknown as PhaseFunctionContext;
-  const [phase] = buildScheduledTaskPipeline({ id: 1, title: "t", steps, lastRunAt: null, notify: true, ...task } as ScheduledTask);
+  const [phase] = buildScheduledTaskPipeline({ id: taskId, title: "t", steps, lastRunAt: null, lastSucceededAt: null, notify: true, ...task } as ScheduledTask);
   if (phase.kind !== "function") throw new Error("expected a function phase");
   const ok = await phase.fn(ctx);
   const calls = runChild.mock.calls as unknown as [string, string, { model?: string; effort?: string }][];
@@ -44,17 +54,18 @@ describe("buildScheduledTaskPipeline", () => {
     expect(options[0].effort).toBeUndefined();
   });
 
-  it("feeds each step the previous one's output, and a command the previous run's time", async () => {
+  it("feeds each step the previous one's output, and a command the previous successful run's time", async () => {
     const { ok, prompts } = await run(
       [
         { kind: "command", run: "echo found-post" },
         { kind: "command", run: 'cat; echo "since=$AIW_PREVIOUS_RUN_AT"' },
         AGENT,
       ],
-      { lastRunAt: "2026-12-17T00:00:00.000Z" },
+      { lastRunAt: "2026-12-18T00:00:00.000Z", lastSucceededAt: "2026-12-17T00:00:00.000Z" },
     );
     expect(ok).toBe(true);
     expect(prompts[0]).toContain("## Input\nfound-post\nsince=2026-12-17T00:00:00.000Z");
+    expect(prompts[0]).toContain("## Previous successful run\n2026-12-17T00:00:00.000Z");
   });
 
   it("gives a command only the variables its script names", async () => {
@@ -77,6 +88,21 @@ describe("buildScheduledTaskPipeline", () => {
     expect(ok).toBe(false);
     expect(prompts).toEqual([]);
     expect(results[0]).toContain("token expired");
+  });
+
+  it("records a run as the last success from its start, a run with nothing to do included", async () => {
+    const before = new Date().toISOString();
+    await run([{ kind: "command", run: "true" }, AGENT]);
+    const succeeded = getScheduledTask(taskId)!.lastSucceededAt;
+    expect(succeeded! >= before).toBe(true);
+
+    await run([{ kind: "command", run: "exit 1" }]);
+    expect(getScheduledTask(taskId)!.lastSucceededAt).toBe(succeeded);
+  });
+
+  it("leaves the last success alone when a run fails", async () => {
+    await run([{ kind: "command", run: "exit 1" }]);
+    expect(getScheduledTask(taskId)!.lastSucceededAt).toBeNull();
   });
 });
 

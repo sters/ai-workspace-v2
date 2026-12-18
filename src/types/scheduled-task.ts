@@ -61,6 +61,12 @@ export interface ScheduledTask {
   /** An occurrence is waiting for the running one to finish (`queue`). */
   queued: boolean;
   lastRunAt: string | null;
+  /**
+   * When the latest run that succeeded started, a run with nothing to do
+   * included. A workflow's next run fetches from here (`AIW_PREVIOUS_RUN_AT`),
+   * so a failed run's window is fetched again.
+   */
+  lastSucceededAt: string | null;
   /** `command` only: the last finished run's exit code and the tail of its output. */
   lastExitCode: number | null;
   lastOutput: string | null;

@@ -25,6 +25,7 @@ describe("createCommandRunner", () => {
     await waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
     const after = getScheduledTask(task.id)!;
     expect(after.lastExitCode).toBe(3);
+    expect(after.lastSucceededAt).toBeNull();
     expect(after.lastOutput).toContain("hi");
     expect(after.lastOutput).toContain("oops");
   });
@@ -36,5 +37,14 @@ describe("createCommandRunner", () => {
     await runner.start(task);
     await waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
     expect(getScheduledTask(task.id)!.lastExitCode).toBe(0);
+  });
+
+  it("records a command that exits 0 as the last success, from when it started", async () => {
+    const runner = createCommandRunner({ cwd: process.cwd(), env: process.env });
+    const task = commandTask("true");
+    await runner.start(task);
+    const startedAt = getScheduledTask(task.id)!.lastRunAt;
+    await waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
+    expect(getScheduledTask(task.id)!.lastSucceededAt).toBe(startedAt);
   });
 });

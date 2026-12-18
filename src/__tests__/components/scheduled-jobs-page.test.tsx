@@ -17,7 +17,7 @@ function task(over: Partial<ScheduledTask>): ScheduledTask {
     id: 7, title: "Nightly report", request: "", kind: "workflow", prompt: "",
     steps: [{ kind: "prompt", run: "report", model: null, effort: null }],
     cron: "0 3 * * *", overlap: "skip", enabled: true, notify: true, builtin: null,
-    nextRunAt: "2999-01-01T00:00:00.000Z", queued: false, lastRunAt: null, lastExitCode: null, lastOutput: null,
+    nextRunAt: "2999-01-01T00:00:00.000Z", queued: false, lastRunAt: null, lastSucceededAt: null, lastExitCode: null, lastOutput: null,
     proposedUpdate: null, createdAt: "", updatedAt: "",
     ...over,
   };
