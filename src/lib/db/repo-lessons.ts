@@ -216,7 +216,7 @@ export function applyDistilledLessons(
         section: d.section,
         text: d.text.trim(),
         sourceWorkspace: workspace,
-        evidence: [...candidates.flatMap((c) => c!.evidence), ...evidence],
+        evidence: [...targets.flatMap((t) => t!.evidence), ...evidence],
         replaces: targets.filter((t) => t!.status === "approved").map((t) => t!.id),
       });
       result.added++;

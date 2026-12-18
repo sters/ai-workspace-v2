@@ -9,7 +9,7 @@
 import { listLessons } from "@/lib/db/repo-lessons";
 import { cloneCachePath, cloneKey, writeCacheFile } from "@/lib/workspace/clone-cache";
 import { runGit, type GitExec } from "@/lib/workspace/git-exec";
-import type { LessonSection, RepoLesson } from "@/types/repo-lessons";
+import type { DistilledLesson, LessonSection, RepoLesson } from "@/types/repo-lessons";
 
 /** Approved lessons a section may hold before the distiller is asked to merge similar ones. */
 export const LESSON_SECTION_CAP = 30;
@@ -50,4 +50,18 @@ export async function readRepoLessons(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * What a consolidation may apply: merges of two or more listed lessons of one
+ * section. It reads no new material, so anything else it proposes is unsupported.
+ */
+export function consolidationMerges(lessons: RepoLesson[], distilled: DistilledLesson[]): DistilledLesson[] {
+  const byId = new Map(lessons.map((l) => [l.id, l]));
+  return distilled.filter(
+    (d) =>
+      d.action === "merge" &&
+      new Set(d.targetIds).size >= 2 &&
+      d.targetIds.every((id) => byId.get(id)?.section === d.section),
+  );
 }

@@ -108,7 +108,7 @@ export function buildLessonDistillerPrompt(input: {
 
   return `# Distill Repository Lessons
 
-You read how one piece of work in the repository \`${m.repoKey}\` went, and turn what it teaches into lessons for future agents working in that repository. A person reviews every lesson you propose before any agent sees it, so propose only what you would defend to them. Everything you need is below; answer from it alone.
+You read how one piece of work in the repository \`${m.repoKey}\` went, and turn what it teaches into lessons for future agents working in that repository. A lesson that comes up again in another workspace is approved without a person and then reaches every agent working here, so propose only what you would defend to the people who own this repository. Everything you need is below; answer from it alone.
 
 ## What counts as a lesson
 
@@ -170,6 +170,42 @@ ${lessonList(input.approved)}
 ${lessonList(input.candidates)}
 
 ### Rejected
+
+${lessonList(input.rejected)}
+`;
+}
+
+/** Asks for merges only: lessons that, generalized, prescribe one practice. */
+export function buildLessonConsolidatorPrompt(input: {
+  repoKey: string;
+  approved: RepoLesson[];
+  candidates: RepoLesson[];
+  rejected: RepoLesson[];
+}): string {
+  return `# Consolidate Repository Lessons
+
+Below are the lessons recorded for the repository \`${input.repoKey}\`, each distilled from a different piece of work. Several often turn out to be one practice seen through different instances: "trim each entry of the X list env var" and "trim each entry of the Y list env var" are one lesson about list env vars. Find those groups and propose one \`merge\` for each. Everything you need is below; answer from it alone.
+
+## When lessons are the same lesson
+
+- Merge lessons that, stated one level more generally, tell an agent to take the **same action** for the same reason. The merged lesson must still tell an agent everything each target told it: someone following it would do what each original asked.
+- Do not merge lessons that share only a topic (two different rules about tests, two about one file) while asking for different actions; leave them apart.
+- Keep the merged text specific to this repository: name the files, symbols, directories or commands the targets name, and keep one concrete instance as an example (\`e.g. ...\`). "Follow the conventions" or advice any codebase shares is not a lesson.
+- One imperative sentence, the reason after a dash, as the targets are written. Merge only within one section; \`section\` is the targets' section.
+- Never produce anything a rejected lesson already says, in any wording.
+- Proposing nothing is a normal outcome when no lessons repeat each other.
+
+Answer with \`lessons\` holding only \`merge\` entries: \`targetIds\` the ids of every lesson it replaces (two or more), \`evidence\` an empty list — the targets' evidence carries over.
+
+## Approved
+
+${lessonList(input.approved)}
+
+## Candidates
+
+${lessonList(input.candidates)}
+
+## Rejected
 
 ${lessonList(input.rejected)}
 `;

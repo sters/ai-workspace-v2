@@ -95,6 +95,17 @@ describe("db/repo-lessons", () => {
     expect(byText("Old").status).toBe("superseded");
   });
 
+  it("counts an approved target's evidence toward approving the merge that generalizes it", () => {
+    const old = insertLesson({ repoKey: REPO, section: "review", text: "Old", sourceWorkspace: "ws-0", evidence: [{ workspace: "ws-0", note: "o" }] });
+    setLessonStatus(old, "approved");
+    const cand = insertLesson({ repoKey: REPO, section: "review", text: "Cand", sourceWorkspace: "ws-1", evidence: [{ workspace: "ws-1", note: "c" }] });
+    applyDistilledLessons(REPO, "ws-1", [
+      { action: "merge", section: "review", text: "Old and Cand", targetIds: [old, cand], evidence: [] },
+    ]);
+    expect(byText("Old and Cand").status).toBe("approved");
+    expect(byText("Old").status).toBe("superseded");
+  });
+
   it("supersedes the lessons a merge replaces only once the merge is approved", () => {
     const a = insertLesson({ repoKey: REPO, section: "review", text: "A", sourceWorkspace: "ws-0", evidence: [] });
     const b = insertLesson({ repoKey: REPO, section: "review", text: "B", sourceWorkspace: "ws-0", evidence: [] });
