@@ -51,7 +51,7 @@ describe("db/repo-lessons", () => {
       { action: "reinforce", section: "implementation", text: "", targetIds: [id], evidence: [{ note: "x" }] },
       { action: "new", section: "implementation", text: "prefer TABS", targetIds: [], evidence: [{ note: "y" }] },
     ]);
-    expect(result).toEqual({ added: 0, reinforced: 0, challenged: 0, dropped: 2 });
+    expect(result).toEqual({ added: 0, reinforced: 0, challenged: 0, dropped: 2, approved: 0 });
     expect(listLessons({ repoKey: REPO })[0].evidence).toEqual([]);
   });
 
@@ -62,6 +62,37 @@ describe("db/repo-lessons", () => {
     ]);
     expect(reinforced).toBe(1);
     expect(listLessons({ repoKey: REPO })).toHaveLength(1);
+  });
+
+  it("approves a candidate once a second workspace yields it, but not a repeat from the same one", () => {
+    const { added } = applyDistilledLessons(REPO, "ws-1", [
+      { action: "new", section: "implementation", text: "Trim list env entries", targetIds: [], evidence: [{ note: "a" }] },
+    ]);
+    expect(added).toBe(1);
+    const id = byText("Trim list env entries").id;
+
+    const again = applyDistilledLessons(REPO, "ws-1", [
+      { action: "reinforce", section: "implementation", text: "", targetIds: [id], evidence: [{ note: "b" }] },
+    ]);
+    expect(again.approved).toBe(0);
+    expect(byText("Trim list env entries").status).toBe("candidate");
+
+    const second = applyDistilledLessons(REPO, "ws-2", [
+      { action: "new", section: "implementation", text: "Trim list env entries.", targetIds: [], evidence: [{ note: "c" }] },
+    ]);
+    expect(second.approved).toBe(1);
+    expect(byText("Trim list env entries").status).toBe("approved");
+  });
+
+  it("approves a merge whose carried-over evidence already spans two workspaces, superseding what it replaces", () => {
+    const a = insertLesson({ repoKey: REPO, section: "review", text: "Alpha", sourceWorkspace: "ws-0", evidence: [{ workspace: "ws-0", note: "a" }] });
+    const old = insertLesson({ repoKey: REPO, section: "review", text: "Old", sourceWorkspace: "ws-0", evidence: [] });
+    setLessonStatus(old, "approved");
+    applyDistilledLessons(REPO, "ws-1", [
+      { action: "merge", section: "review", text: "Alpha and Old", targetIds: [a, old], evidence: [{ note: "n" }] },
+    ]);
+    expect(byText("Alpha and Old").status).toBe("approved");
+    expect(byText("Old").status).toBe("superseded");
   });
 
   it("supersedes the lessons a merge replaces only once the merge is approved", () => {
@@ -80,8 +111,8 @@ describe("db/repo-lessons", () => {
   });
 
   it("replaces the candidates a merge names at once, carrying their evidence over", () => {
-    const a = insertLesson({ repoKey: REPO, section: "review", text: "A", sourceWorkspace: "ws-0", evidence: [{ workspace: "ws-0", note: "a" }] });
-    const b = insertLesson({ repoKey: REPO, section: "review", text: "B", sourceWorkspace: "ws-0", evidence: [{ workspace: "ws-0", note: "b" }] });
+    const a = insertLesson({ repoKey: REPO, section: "review", text: "A", sourceWorkspace: "ws-1", evidence: [{ workspace: "ws-1", note: "a" }] });
+    const b = insertLesson({ repoKey: REPO, section: "review", text: "B", sourceWorkspace: "ws-1", evidence: [{ workspace: "ws-1", note: "b" }] });
     const approved = insertLesson({ repoKey: REPO, section: "review", text: "C", sourceWorkspace: "ws-0", evidence: [] });
     setLessonStatus(approved, "approved");
 

@@ -139,7 +139,7 @@ function LessonRow({
 }
 
 const TABS: { status: LessonStatus; title: string; hint: string }[] = [
-  { status: "candidate", title: "Candidates", hint: "Waiting for a decision. Nothing here reaches agents." },
+  { status: "candidate", title: "Candidates", hint: "Waiting for a decision. Nothing here reaches agents; one that a second workspace yields again is approved on its own." },
   {
     status: "approved",
     title: "Approved",

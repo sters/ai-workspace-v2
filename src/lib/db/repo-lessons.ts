@@ -138,17 +138,21 @@ function wordingKey(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
+/** A candidate that this many distinct workspaces have produced evidence for is approved without a person. */
+const AUTO_APPROVE_WORKSPACES = 2;
+
 /**
  * Apply one distillation of one repository. The model's dedup judgement is
  * enforced here rather than trusted: a rejected lesson never comes back, by id
  * or by wording, and a "new" lesson worded like a live one is folded into it.
+ * Candidates that have recurred across workspaces are then approved.
  */
 export function applyDistilledLessons(
   repoKey: string,
   workspace: string,
   distilled: DistilledLesson[],
-): { added: number; reinforced: number; challenged: number; dropped: number } {
-  const result = { added: 0, reinforced: 0, challenged: 0, dropped: 0 };
+): { added: number; reinforced: number; challenged: number; dropped: number; approved: number } {
+  const result = { added: 0, reinforced: 0, challenged: 0, dropped: 0, approved: 0 };
   const db = getDb();
   db.transaction(() => {
     for (const d of distilled) {
@@ -216,6 +220,12 @@ export function applyDistilledLessons(
         replaces: targets.filter((t) => t!.status === "approved").map((t) => t!.id),
       });
       result.added++;
+    }
+
+    for (const c of listLessons({ repoKey, status: "candidate" })) {
+      if (new Set(c.evidence.map((e) => e.workspace)).size < AUTO_APPROVE_WORKSPACES) continue;
+      setLessonStatus(c.id, "approved");
+      result.approved++;
     }
   })();
   return result;
