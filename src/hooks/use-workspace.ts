@@ -10,6 +10,7 @@ import type {
 import type { ArtifactFileContent, ArtifactListing } from "@/types/artifact";
 import type { FileDiff, WorkspaceChanges } from "@/types/changes";
 import type {
+  PrReviewThread,
   PullRequestProblem,
   RepoPullRequestRead,
   WorkspacePullRequest,
@@ -306,6 +307,23 @@ export function useWorkspaceChanges(name: string) {
   );
 
   return { repos: data?.repos ?? [], isLoading, error, refresh: mutate };
+}
+
+/**
+ * Each worktree's PR review threads as the PR watcher recorded them: a local
+ * read, so it can be on the interval. `refresh` reads the PRs over `gh` first.
+ */
+export function usePrThreads(name: string) {
+  const url = name ? `/api/workspaces/${encodeURIComponent(name)}/pr-threads` : null;
+  type Data = { repos: { repoName: string; threads: PrReviewThread[] }[] };
+  const { data, error, isLoading, mutate } = useSWR<Data>(url, fetcher, {
+    refreshInterval: SWR_REFRESH_INTERVAL,
+  });
+  const refresh = useCallback(
+    () => mutate(fetcher(`${url}?refresh=1`) as Promise<Data>, { revalidate: false }),
+    [mutate, url],
+  );
+  return { repos: data?.repos ?? [], isLoading, error, refresh };
 }
 
 /**

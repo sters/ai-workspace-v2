@@ -9,6 +9,7 @@ const mockReplace = vi.fn();
 const mockPush = vi.fn();
 const mockUseChanges = vi.fn();
 const mockUseDiff = vi.fn();
+const mockUsePrThreads = vi.fn();
 const mockStart = vi.fn();
 let running: { type: OperationType; workspace: string; inputs?: Record<string, string> }[] = [];
 let searchParams = new URLSearchParams();
@@ -24,6 +25,9 @@ vi.mock("@/lib/router/navigation", () => ({
 vi.mock("@/hooks/use-workspace", () => ({
   useWorkspaceChanges: (...args: unknown[]) => mockUseChanges(...args),
   useWorkspaceChangeDiff: (...args: unknown[]) => mockUseDiff(...args),
+  useReviews: () => ({ reviews: [] }),
+  useReviewFindings: () => ({ repos: [] }),
+  usePrThreads: () => mockUsePrThreads(),
 }));
 
 vi.mock("@/hooks/use-start-and-navigate", () => ({
@@ -104,6 +108,7 @@ beforeEach(() => {
   sessionStorage.clear();
   searchParams = new URLSearchParams();
   mockUseChanges.mockReturnValue({ repos: [WEB, API], isLoading: false, error: undefined, refresh: vi.fn() });
+  mockUsePrThreads.mockReturnValue({ repos: [], refresh: vi.fn() });
   mockUseDiff.mockClear();
   mockUseDiff.mockReturnValue({
     diff: { diff: "@@ -4,1 +4,2 @@\n-a\n+b\n+c\n", truncated: false },
@@ -212,7 +217,7 @@ describe("ChangesBrowser", () => {
     // Below the part of the tree that is on screen.
     rect(screen.getByText("app.ts").closest("button")!, 500, 20);
 
-    const list = screen.getByText(/Select lines in a diff/).parentElement!;
+    const list = screen.getByText(/Select lines in a diff/).parentElement!.parentElement!;
     scrollable(list);
     rect(list, 0, 200);
     rect(fileSection("src/lib/util.ts").parentElement!, -800, 700);
@@ -271,6 +276,29 @@ describe("ChangesBrowser", () => {
     fireEvent.change(zone.getByDisplayValue("Why two lines?"), { target: { value: "Merge them." } });
     fireEvent.click(zone.getByRole("button", { name: "Save" }));
     expect(zone.getByText("Merge them.")).toBeInTheDocument();
+  });
+
+  it("shows an open PR review thread under the line it is on", () => {
+    mockUsePrThreads.mockReturnValue({
+      repos: [
+        {
+          repoName: "web",
+          threads: [
+            {
+              id: "PRRT_1", kind: "review-thread", isResolved: false, isOutdated: false, path: "src/app.ts", line: 5,
+              comments: [{ url: "https://github.com/acme/web/pull/1#discussion_r1", author: "alice", body: "Why c?", createdAt: "" }],
+            },
+          ],
+        },
+      ],
+      refresh: vi.fn(),
+    });
+    render(<ChangesBrowser workspaceName={ws} />);
+
+    // Editor lines: 1 hunk, 2 -a, 3 +b (new 4), 4 +c (new 5).
+    const zone = within(fileSection("src/app.ts")).getByRole("region", { name: "under lines 4-4" });
+    expect(within(zone).getByText("Why c?")).toBeInTheDocument();
+    expect(within(fileSection("src/lib/util.ts")).queryByText("Why c?")).toBeNull();
   });
 
   it("does not place a comment on lines that changed since it was made", () => {

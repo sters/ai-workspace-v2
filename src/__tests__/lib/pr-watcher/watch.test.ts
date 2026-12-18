@@ -6,7 +6,7 @@ import { getDb, _resetDb, _setDbPath } from "@/lib/db";
 import { getPrSnapshot, listPrEvents, savePrObservation } from "@/lib/db/pr-watch";
 import type { WorkspacePullRequest, RepoPullRequestRead } from "@/types/pull-request";
 
-import { observeRepoPr, syncPrInbox } from "@/lib/pr-watcher";
+import { observeRepoPr, syncPrInbox, workspacePrThreads } from "@/lib/pr-watcher";
 const repo = { repoPath: "github.com/acme/widgets", repoName: "widgets", worktreePath: "/ws/widgets" };
 const watchWorkspacePrs = (ws: string, read: Parameters<typeof observeRepoPr>[2]) => observeRepoPr(ws, repo, read);
 
@@ -46,6 +46,16 @@ describe("observeRepoPr", () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it("keeps the PR's inline threads where the Changes tab reads them", async () => {
+    const inline = {
+      id: "PRRT_1", kind: "review-thread" as const, isResolved: false, isOutdated: false, path: "src/a.ts", line: 3,
+      comments: [{ url: "https://github.com/acme/widgets/pull/7#discussion_r1", author: "alice", body: "Rename?", createdAt: "" }],
+    };
+    const conversation = { ...inline, id: "IC_1", kind: "comment" as const, path: null, line: null };
+    await watchWorkspacePrs("ws", async () => ({ pr: pr({ threads: [inline, conversation] }) }));
+    expect(getPrSnapshot("ws", "widgets")?.threads).toEqual([inline]);
+  });
+
   it("skips a read whose threads and CI could not be fetched", async () => {
     await watchWorkspacePrs("ws", async () => ({ pr: pr() }));
     await watchWorkspacePrs("ws", async () => ({
@@ -75,6 +85,17 @@ describe("syncPrInbox", () => {
     _resetConfig();
     _resetWorkspaceRoot();
     fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("serves the stored threads without a read, and reads the PRs first only when asked to refresh", async () => {
+    const inline = {
+      id: "PRRT_1", kind: "review-thread" as const, isResolved: false, isOutdated: false, path: "src/a.ts", line: 3,
+      comments: [{ url: "https://github.com/acme/widgets/pull/7#discussion_r1", author: "alice", body: "Rename?", createdAt: "" }],
+    };
+    const read = vi.fn(async (): Promise<RepoPullRequestRead> => ({ pr: pr({ threads: [inline] }) }));
+    expect(await workspacePrThreads("ws", { refresh: false, read })).toEqual([{ repoName: "widgets", threads: [] }]);
+    expect(read).not.toHaveBeenCalled();
+    expect(await workspacePrThreads("ws", { refresh: true, read })).toEqual([{ repoName: "widgets", threads: [inline] }]);
   });
 
   it("leaves out the PR of a worktree removed from the workspace", async () => {

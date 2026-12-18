@@ -646,6 +646,14 @@ const migrations: Migration[] = [
       db.exec("ALTER TABLE scheduled_tasks DROP COLUMN effort");
     },
   },
+  {
+    version: 35,
+    up: (db) => {
+      const columns = db.query("SELECT name FROM pragma_table_info('pr_watch')").all() as { name: string }[];
+      if (columns.some((c) => c.name === "threads")) return;
+      db.exec("ALTER TABLE pr_watch ADD COLUMN threads TEXT NOT NULL DEFAULT '[]'");
+    },
+  },
 ];
 
 /**

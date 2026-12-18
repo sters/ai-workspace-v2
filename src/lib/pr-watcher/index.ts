@@ -36,7 +36,7 @@ import { execArgs } from "@/lib/workspace/helpers";
 import { readRepoPullRequest } from "@/lib/workspace/pr-threads";
 import type { InboxItem } from "@/types/inbox";
 import type { PrWatchSnapshot } from "@/types/pr-watch";
-import type { WorkspacePullRequest } from "@/types/pull-request";
+import type { PrReviewThread, WorkspacePullRequest } from "@/types/pull-request";
 import type { WorkspaceRepo } from "@/types/workspace";
 import { observePr } from "./observe";
 import type { Notification, WatchTarget } from "./scheduler";
@@ -84,6 +84,21 @@ export async function observeRepoPr(
   savePrObservation(snapshot, events);
   await syncPrInbox(workspace);
   return { pr: TERMINAL_STATES.has(result.pr.state) ? null : result.pr, events: events.length };
+}
+
+/**
+ * Each worktree's PR review threads as the watcher last recorded them. With
+ * `refresh`, every PR is read over `gh` and recorded first, the way a watcher
+ * pass does.
+ */
+export async function workspacePrThreads(
+  workspace: string,
+  { refresh, read = readRepoPullRequest }: { refresh: boolean; read?: typeof readRepoPullRequest },
+): Promise<{ repoName: string; threads: PrReviewThread[] }[]> {
+  const repos = await listWorkspaceRepos(workspace);
+  if (refresh) await Promise.all(repos.map((repo) => observeRepoPr(workspace, repo, read)));
+  const stored = new Map(listPrSnapshots(workspace).map((s) => [s.repoName, s.threads]));
+  return repos.map((repo) => ({ repoName: repo.repoName, threads: stored.get(repo.repoName) ?? [] }));
 }
 
 /**

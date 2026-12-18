@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Folder,
   FolderOpen,
+  ExternalLink,
   GitBranch,
   ListTodo,
   MessageSquare,
@@ -15,11 +16,19 @@ import { useChangeComments } from "@/hooks/use-change-comments";
 import { useRunningOperations } from "@/hooks/use-running-operations";
 import { useStartAndNavigate } from "@/hooks/use-start-and-navigate";
 import { useViewportFillHeight } from "@/hooks/use-viewport-fill-height";
-import { useWorkspaceChangeDiff, useWorkspaceChanges } from "@/hooks/use-workspace";
+import {
+  usePrThreads,
+  useReviewFindings,
+  useReviews,
+  useWorkspaceChangeDiff,
+  useWorkspaceChanges,
+} from "@/hooks/use-workspace";
 import { Button } from "../shared/buttons/button";
 import { Callout } from "../shared/containers/callout";
 import { Card } from "../shared/containers/card";
+import { MarkdownRenderer } from "../shared/content/markdown-renderer";
 import { UnifiedDiffViewer, type DiffZone } from "../shared/content/unified-diff-viewer";
+import { StatusBadge } from "../shared/feedback/status-badge";
 import { StatusText } from "../shared/feedback/status-text";
 import { Textarea } from "../shared/forms/textarea";
 import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
@@ -30,6 +39,7 @@ import {
   locateComment,
   type ChangeComment,
 } from "@/lib/change-comments";
+import { anchorAnnotation, fileAnnotations, type ChangeAnnotation } from "@/lib/change-annotations";
 import { CHANGES_DIFF_MAX_BYTES } from "@/lib/constants";
 import { buildFileTree, type FileTreeRow } from "@/lib/file-tree";
 import { buildChangeCommentsTodoInstruction } from "@/lib/templates/prompts/change-comments-todo";
@@ -49,6 +59,9 @@ import type { ChangedFile, ChangedFileStatus, FileDiff, RepoChangeSet } from "@/
  * and handed over together: as the opening message of a new chat session, or as
  * an `autonomous` run that plans what they ask for and carries it out.
  *
+ * The latest review's findings and the PRs' open review threads are shown the
+ * same way, under the lines they name.
+ *
  * A file clicked in the tree lives in `?repo=&file=`, so a reload and a pasted
  * link scroll to it.
  */
@@ -61,6 +74,23 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
   const { repos, isLoading, refresh } = useWorkspaceChanges(workspaceName);
   const [collapsedRepos, setCollapsedRepos] = useState<Set<string>>(new Set());
   const comments = useChangeComments(workspaceName);
+  const { reviews } = useReviews(workspaceName);
+  const latestReview = reviews.at(-1)?.timestamp ?? null;
+  const { repos: reviewRepos } = useReviewFindings(workspaceName, latestReview);
+  const prThreads = usePrThreads(workspaceName);
+  const [refreshingPr, setRefreshingPr] = useState(false);
+  const annotationSources = useMemo(
+    () => ({ findings: reviewRepos.flatMap((r) => r.findings), prThreads: prThreads.repos }),
+    [reviewRepos, prThreads.repos],
+  );
+  const refreshPrComments = async () => {
+    setRefreshingPr(true);
+    try {
+      await prThreads.refresh();
+    } finally {
+      setRefreshingPr(false);
+    }
+  };
   const startAndNavigate = useStartAndNavigate(workspaceName);
   const { isWorkspaceRunning, isRepoBusy } = useRunningOperations();
   // The page's bottom padding (`p-6` on <main>).
@@ -239,7 +269,17 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
 
         <div ref={setScroller} className="min-w-0 space-y-4 md:overflow-y-auto">
           {orderedKeys.length > 0 && (
-            <p className="text-xs text-muted-foreground">Select lines in a diff to comment on them.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <p>
+                Select lines in a diff to comment on them.
+                {latestReview && ` Findings are from the review of ${latestReview}.`} PR comments are
+                as the PR watcher last read them.
+              </p>
+              <Button variant="outline" onClick={refreshPrComments} disabled={refreshingPr}>
+                <RefreshCw className={cn("h-3.5 w-3.5", refreshingPr && "animate-spin")} />
+                Refresh PR comments
+              </Button>
+            </div>
           )}
           {ordered.map(({ repo, files }) => (
             <div key={repo.repoPath} className="space-y-3">
@@ -275,6 +315,7 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
                         comments={comments.items.filter(
                           (c) => c.repoPath === repo.repoPath && c.filePath === file.path,
                         )}
+                        annotations={fileAnnotations(annotationSources, repo, file.path)}
                         onRefresh={() => refresh()}
                         onAddComment={(range, comment) =>
                           comments.add({
@@ -577,6 +618,7 @@ function FileDiffSection({
   file,
   root,
   comments,
+  annotations,
   onRefresh,
   onAddComment,
   onSetComment,
@@ -588,6 +630,7 @@ function FileDiffSection({
   /** The scrolling list, which decides when this file is near enough to load. */
   root: HTMLElement | null;
   comments: ChangeComment[];
+  annotations: ChangeAnnotation[];
   onRefresh: () => void;
   onAddComment: (range: LineRangeDescription, comment: string) => void;
   onSetComment: (id: string, comment: string) => void;
@@ -677,6 +720,7 @@ function FileDiffSection({
           isLoading={!near || isLoading}
           error={error}
           comments={comments}
+          annotations={annotations}
           draft={draft}
           setDraft={setDraft}
           editingId={editingId}
@@ -697,6 +741,7 @@ function FileDiffBody({
   isLoading,
   error,
   comments,
+  annotations,
   draft,
   setDraft,
   editingId,
@@ -711,6 +756,7 @@ function FileDiffBody({
   isLoading: boolean;
   error: unknown;
   comments: ChangeComment[];
+  annotations: ChangeAnnotation[];
   draft: LineRangeDescription | null;
   setDraft: (range: LineRangeDescription | null) => void;
   editingId: string | null;
@@ -782,6 +828,12 @@ function FileDiffBody({
         ),
     });
   }
+  const offDiff: ChangeAnnotation[] = [];
+  for (const a of annotations) {
+    const at = anchorAnnotation(diffLines, a);
+    if (at) zones.push({ key: a.key, ...at, content: <AnnotationCard annotation={a} /> });
+    else offDiff.push(a);
+  }
   const draftAt = draft && anchorComment(diffLines, draft);
   if (draft && draftAt) {
     zones.push({
@@ -815,6 +867,13 @@ function FileDiffBody({
           the list above.
         </p>
       )}
+      {offDiff.length > 0 && (
+        <div className="space-y-2 p-2">
+          {offDiff.map((a) => (
+            <AnnotationCard key={a.key} annotation={a} />
+          ))}
+        </div>
+      )}
       <UnifiedDiffViewer
         content={diff.diff}
         maxHeight={DIFF_MAX_HEIGHT}
@@ -822,6 +881,38 @@ function FileDiffBody({
         zones={zones}
       />
     </div>
+  );
+}
+
+/** A review finding or PR thread; one off the diff says which line it named. */
+function AnnotationCard({ annotation: a }: { annotation: ChangeAnnotation }) {
+  const where = a.line === null ? "whole file" : `line ${a.startLine ? `${a.startLine}-` : ""}${a.line}`;
+  return (
+    <details open className="rounded-md border bg-card text-card-foreground shadow-sm">
+      <summary className="flex cursor-pointer items-center gap-2 border-b px-3 py-1 text-xs">
+        {a.severity ? (
+          <StatusBadge label={a.severity} variant={`severity-${a.severity}`} shape="square" />
+        ) : (
+          <StatusBadge label="PR" variant="muted" shape="square" />
+        )}
+        <span className="min-w-0 truncate font-medium">{a.heading}</span>
+        <span className="shrink-0 text-muted-foreground">{where}</span>
+        {a.url && (
+          <a
+            href={a.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open on GitHub"
+            className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
+      </summary>
+      <div className="px-3 py-2">
+        <MarkdownRenderer content={a.body} allowHtml={a.source === "pr"} />
+      </div>
+    </details>
   );
 }
 

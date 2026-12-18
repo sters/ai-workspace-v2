@@ -1,6 +1,7 @@
 import { getDb } from "./connection";
 import type { WatchState } from "@/lib/pr-watcher/scheduler";
 import type { PrEvent, PrEventInput, PrWatchSnapshot, PrCiState, PrEventKind } from "@/types/pr-watch";
+import type { PrReviewThread } from "@/types/pull-request";
 
 interface SnapshotRow {
   workspace: string;
@@ -12,6 +13,7 @@ interface SnapshotRow {
   mergeable: string;
   seen_comments: string;
   settled_comments: string;
+  threads: string;
 }
 
 export function getPrSnapshot(workspace: string, repoName: string): PrWatchSnapshot | null {
@@ -44,6 +46,15 @@ function stringList(json: string): string[] {
   return Array.isArray(value) ? value.filter((s): s is string => typeof s === "string") : [];
 }
 
+function threadList(json: string): PrReviewThread[] {
+  try {
+    const value: unknown = JSON.parse(json);
+    return Array.isArray(value) ? (value as PrReviewThread[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 function toSnapshot(row: SnapshotRow): PrWatchSnapshot {
   return {
     workspace: row.workspace,
@@ -55,6 +66,7 @@ function toSnapshot(row: SnapshotRow): PrWatchSnapshot {
     mergeable: row.mergeable,
     seenComments: stringList(row.seen_comments),
     settledComments: stringList(row.settled_comments),
+    threads: threadList(row.threads),
   };
 }
 
@@ -63,8 +75,8 @@ export function savePrObservation(snapshot: PrWatchSnapshot, events: PrEventInpu
   const db = getDb();
   db.transaction(() => {
     db.query(
-      `INSERT OR REPLACE INTO pr_watch (workspace, repo_name, pr_url, state, head_sha, ci, mergeable, seen_comments, settled_comments, checked_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
+      `INSERT OR REPLACE INTO pr_watch (workspace, repo_name, pr_url, state, head_sha, ci, mergeable, seen_comments, settled_comments, threads, checked_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
     ).run(
       snapshot.workspace,
       snapshot.repoName,
@@ -75,6 +87,7 @@ export function savePrObservation(snapshot: PrWatchSnapshot, events: PrEventInpu
       snapshot.mergeable,
       JSON.stringify(snapshot.seenComments),
       JSON.stringify(snapshot.settledComments),
+      JSON.stringify(snapshot.threads),
     );
     const insert = db.query(
       `INSERT INTO pr_events (workspace, repo_name, pr_url, kind, author, body, url, occurred_at)
