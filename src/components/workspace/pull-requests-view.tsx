@@ -472,6 +472,16 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
               {showResolved ? "Hide" : "Show"} {resolvedCount} resolved
             </Button>
           )}
+          {pullRequests.length > 1 && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                for (const pr of pullRequests) window.open(pr.url, "_blank", "noopener,noreferrer");
+              }}
+            >
+              <ExternalLink className="h-3 w-3" /> Open all {pullRequests.length} PRs
+            </Button>
+          )}
           <Button variant="outline" onClick={() => refresh()}>
             <RefreshCw className="h-3 w-3" /> Refresh
           </Button>

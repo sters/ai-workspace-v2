@@ -195,6 +195,29 @@ beforeEach(() => {
 });
 
 describe("PullRequestsView", () => {
+  it("opens every PR in its own tab from one button", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    setData({
+      pullRequests: [
+        pr(),
+        pr({ repoName: "gadgets", repo: "gadgets", number: 7, url: "https://github.com/acme/gadgets/pull/7" }),
+      ],
+    });
+    render(<PullRequestsView workspaceName="feat" />);
+    fireEvent.click(screen.getByRole("button", { name: /Open all 2 PRs/ }));
+    expect(open.mock.calls.map((c) => c[0])).toEqual([
+      "https://github.com/acme/widgets/pull/42",
+      "https://github.com/acme/gadgets/pull/7",
+    ]);
+    open.mockRestore();
+  });
+
+  it("offers no open-all button for a single PR, whose title already links it", () => {
+    setData();
+    render(<PullRequestsView workspaceName="feat" />);
+    expect(screen.queryByRole("button", { name: /Open all/ })).toBeNull();
+  });
+
   it("hides resolved threads until asked, since they need no decision", () => {
     setData();
     render(<PullRequestsView workspaceName="feat" />);
