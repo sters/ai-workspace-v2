@@ -1,10 +1,11 @@
 import { useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { OperationCard } from "@/components/workspace/operation-card";
 import { Card } from "@/components/shared/containers/card";
 import { Button } from "@/components/shared/buttons/button";
 import { PageHeader } from "@/components/shared/feedback/page-header";
 import { StatusText } from "@/components/shared/feedback/status-text";
+import { Spinner } from "@/components/shared/feedback/spinner";
 import { fetcher, killOperation, postJson } from "@/lib/api";
 import type { OperationListItem } from "@/types/operation";
 import {
@@ -44,6 +45,7 @@ const EMPTY: ScheduledTaskInput = { title: "", request: "", kind: "workflow", pr
 /** Runs and planning operations are filed under these labels in place of a workspace. */
 const PLAN_LABEL = "scheduled-tasks";
 const runLabel = (id: number) => `scheduled-task-${id}`;
+const runsKey = (label: string) => `/api/operations?workspace=${encodeURIComponent(label)}`;
 
 function formatTime(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString() : "—";
@@ -51,7 +53,7 @@ function formatTime(iso: string | null): string {
 
 function OperationList({ label, limit, refreshMs }: { label: string; limit: number; refreshMs: number }) {
   const { data, mutate } = useSWR<OperationListItem[]>(
-    `/api/operations?workspace=${encodeURIComponent(label)}`,
+    runsKey(label),
     fetcher,
     { refreshInterval: refreshMs },
   );
@@ -72,6 +74,24 @@ function OperationList({ label, limit, refreshMs }: { label: string; limit: numb
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * Busy while a workflow run is going, or while a command task is due and the
+ * worker has not picked it up yet (its runs are not tracked once started).
+ */
+function RunNowButton({ task, onRun }: { task: ScheduledTask; onRun: () => Promise<void> }) {
+  const { data: runs } = useSWR<OperationListItem[]>(task.kind === "workflow" ? runsKey(runLabel(task.id)) : null, fetcher);
+  const busy =
+    task.kind === "workflow"
+      ? (runs ?? []).some((op) => op.status === "running")
+      : task.nextRunAt !== null && new Date(task.nextRunAt) <= new Date();
+  return (
+    <Button variant="outline-muted" disabled={busy} onClick={onRun}>
+      {busy && <Spinner />}
+      Run now
+    </Button>
   );
 }
 
@@ -392,6 +412,7 @@ export default function ScheduledTasksPage() {
   const { data, error, isLoading, mutate } = useSWR<{ tasks: ScheduledTask[]; models: string[] }>("/api/scheduled-tasks", fetcher, {
     refreshInterval: 10000,
   });
+  const { mutate: mutateKey } = useSWRConfig();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -416,6 +437,7 @@ export default function ScheduledTasksPage() {
     const res = await postJson("/api/scheduled-tasks/run", { id: task.id });
     const started = task.kind === "command" ? `"${task.title}" starts within a minute.` : `Started "${task.title}".`;
     setNotice(res.ok ? started : errorMessage(res));
+    await Promise.all([mutate(), mutateKey(runsKey(runLabel(task.id)))]);
   }
 
   async function resolveProposal(task: ScheduledTask, apply: boolean) {
@@ -490,7 +512,7 @@ export default function ScheduledTasksPage() {
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <Button variant="outline-muted" onClick={() => toggle(task)}>{task.enabled ? "Disable" : "Enable"}</Button>
-                  <Button variant="outline-muted" onClick={() => runNow(task)}>Run now</Button>
+                  <RunNowButton task={task} onRun={() => runNow(task)} />
                   <Button variant="outline-muted" onClick={() => { setEditingId(task.id); setCreating(false); }}>Edit</Button>
                   {!task.builtin && <Button variant="destructive-sm" onClick={() => handleDelete(task)}>Delete</Button>}
                 </div>
