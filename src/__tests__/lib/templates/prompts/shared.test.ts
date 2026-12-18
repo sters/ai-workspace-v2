@@ -435,6 +435,14 @@ describe("repoGuidanceSection", () => {
     expect(section).toMatch(where);
   });
 
+  // Reviewers "opened" a skill with `wc -l`, `head -5` or a sed piped to
+  // /dev/null and then worked from the one-line summary instead.
+  it("says a partial look does not count as opening a file", () => {
+    const section = repoGuidanceSection({ worktreePath: "/wt/web", guidance: GUIDANCE, use: "review" });
+    expect(section).toMatch(/Read tool/);
+    expect(section).toMatch(/`wc`.*`head`.*`grep`/);
+  });
+
   it.each([undefined, "", "  \n"])("renders nothing for guidance %p", (guidance) => {
     expect(repoGuidanceSection({ worktreePath: "/wt/web", guidance, use: "review" })).toBe("");
   });
