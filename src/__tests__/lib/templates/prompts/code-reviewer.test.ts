@@ -15,6 +15,17 @@ describe("getCodeReviewerSystemPrompt", () => {
     expect(prompt).not.toMatch(/\*\*Run Lint & Tests\*\*/);
     expect(prompt).not.toMatch(/run them\. Report any failures as \*\*Critical Issues\*\*/);
   });
+
+  // PR reviewers revert a changed line, run the tests and report that they stay
+  // green; checking only the tests the diff touched misses every behavior
+  // change that came with no test at all.
+  it("checks each changed behavior for a test that its revert would fail", () => {
+    expect(prompt).toMatch(/reverted to its base version[^.]*which test would fail/i);
+  });
+
+  it("checks the siblings of what a feature change touches, not only of a fixed defect", () => {
+    expect(prompt).toMatch(/sibling/i);
+  });
 });
 
 describe("buildCodeReviewerPrompt", () => {

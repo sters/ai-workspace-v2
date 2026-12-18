@@ -21,6 +21,13 @@ const baseInput: PRCreatorInput = {
 describe("getPRCreatorSystemPrompt", () => {
   const prompt = getPRCreatorSystemPrompt();
 
+  // "Keep everything else unchanged" left a reverted file and a result taken on
+  // an older commit in bodies that reviewers then had to correct.
+  it("corrects what the current diff contradicts even in sections it otherwise keeps", () => {
+    expect(prompt).toMatch(/contradict[^\n]*even in a section you otherwise keep/i);
+    expect(prompt).toMatch(/commit it was taken on/i);
+  });
+
   it("describes replying to and resolving addressed review threads", () => {
     expect(prompt).toContain(PR_REVIEW_THREADS_HEADING);
     expect(prompt).toContain("addPullRequestReviewThreadReply");

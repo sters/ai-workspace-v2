@@ -153,6 +153,22 @@ describe("buildAutonomousGatePrompt", () => {
       expect(systemPrompt).toMatch(/widen/i);
     });
 
+    // These are what PR reviewers kept raising after the run had recorded them
+    // as deferred Suggestions, so a PR round paid for what a cycle would have.
+    it("loops on the gaps a PR reviewer raises, whatever heading the review filed them under", () => {
+      const systemPrompt = getAutonomousGateSystemPrompt();
+      expect(systemPrompt).toContain("### What a PR Reviewer Will Raise");
+      expect(systemPrompt).toMatch(/still pass if the change were reverted/i);
+      expect(systemPrompt).toMatch(/sibling/i);
+      expect(systemPrompt).toMatch(/rule the repository writes down/i);
+    });
+
+    it("lets the final cycle record those gaps instead of stopping on them", () => {
+      const prompt = buildAutonomousGatePrompt({ ...baseInput, loopIteration: 3, maxLoops: 3 });
+      expect(prompt).toMatch(/What a PR Reviewer Will Raise[^\n]*does not stop the run/);
+      expect(buildAutonomousGatePrompt(baseInput)).not.toMatch(/does not stop the run/);
+    });
+
     // The carve-out for coverage sat outside the budget with no scope, and every
     // fix a cycle lands is "changed code" — so the run's own fix supplied the next
     // cycle's Should-Fix and no branch could ever be done.

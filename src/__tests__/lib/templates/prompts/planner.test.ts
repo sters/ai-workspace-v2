@@ -12,6 +12,13 @@ describe("getPlannerSystemPrompt", () => {
   it("no longer tells the planner that format rigor outranks brevity", () => {
     expect(prompt).not.toMatch(/never trade rigor of the \*?format/i);
   });
+
+  // PR reviewers kept finding a template, consumer or count the change left on
+  // the old behavior because the ticket's list was taken as complete.
+  it("has the planner enumerate the siblings of what the task changes", () => {
+    expect(prompt).toMatch(/siblings?[^.]*Grep/i);
+    expect(prompt).toMatch(/not proof that it names every/i);
+  });
 });
 
 describe("buildPlannerPrompt", () => {

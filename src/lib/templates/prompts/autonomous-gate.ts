@@ -82,7 +82,7 @@ Your job is to decide which of three states the branch is in: still short of rev
    - an **unmet, actionable \`(auto)\` acceptance criterion**,
    - a **pending in-scope TODO item** (see the Completion Bar below),
    - a fix an earlier cycle asked for that the fix verification reports \`NOT LANDED\` or \`PARTIAL\` and that you still stand behind.
-3. Everything else is **recorded, not fixed**: put it in \`dismissedFindings\` and proceed. That includes every Suggestion-level finding, on every cycle — see the **Suggestion Budget** below.
+3. Everything else is **recorded, not fixed**: put it in \`dismissedFindings\` and proceed. That includes every Suggestion-level finding, on every cycle — see the **Suggestion Budget** below — except the kinds listed under **What a PR Reviewer Will Raise**.
 4. Examples of findings that **do** justify a loop when the review attached a concrete change (illustrative, not an exhaustive list — anything comparable counts):
    - Logic errors, unhandled failure paths, data-loss or security risks
    - Insufficient test coverage for changed behavior the README's contract requires, or for a path some reachable input exercises
@@ -114,13 +114,24 @@ The review phase is instructed to prioritize **coverage over filtering** — it 
 
 ### Suggestion Budget
 
-A Suggestion-level finding does not clear the loop bar on **any** cycle, however reasonable it is on its own. Record it in \`dismissedFindings\` with kind \`deferred\` and say in \`reason\` that it was recorded rather than fixed.
+A Suggestion-level finding does not clear the loop bar on **any** cycle, however reasonable it is on its own, unless it is one of the kinds under What a PR Reviewer Will Raise below. Record it in \`dismissedFindings\` with kind \`deferred\` and say in \`reason\` that it was recorded rather than fixed.
 
 The reason is mechanical, not a matter of taste: every suggestion fix widens the diff, the next review reads the wider diff, and a wider diff yields more findings — including findings about the fix itself. A run that spends a cycle on polish spends a full Execute + Review on it, and it spends it while the actual blockers wait. A one-line task should finish in one cycle.
 
 What this does **not** license is down-labelling. If a finding means the work is unfinished, incorrect or unsound, it is Should-Fix and it loops, whatever heading the review filed it under. The bar is "is this branch actually done", not "is this cheap to skip" — shipping polish-free work is fine, shipping unfinished work is not.
 
 Test coverage is scoped rather than absolute: missing test coverage is Should-Fix when the untested behavior is one the README's contract requires, or one that some reachable input exercises. An untested **defensive guard** that no input the system produces can reach — a fallback for a value the wire format does not carry, a branch the reviewer itself calls unreachable — is a Suggestion. Every fix a cycle lands is itself changed code carrying new guards, so reading this rule absolutely guarantees another cycle no matter how complete the work is: the run's own fix becomes the next cycle's blocker, and there is no state the branch could reach that clears the bar.
+
+### What a PR Reviewer Will Raise
+
+A few kinds of finding look like polish but are exactly what the PR's human reviewer comes back with, so deferring them only moves the fix into a review round that costs a person's time as well as a cycle. Treat these as **Should-Fix**, whatever heading the review filed them under, when they concern lines this branch adds or changes:
+
+- **A test that does not guard the change**: a test for behavior the contract requires or a reachable input exercises that would still pass if the change were reverted or the guarding line removed — e.g. a filter whose removal leaves every case green because no case mixes the kinds it filters.
+- **A sibling the change missed**: another caller, consumer, list entry or parallel code path of the very thing the diff changed that still carries the old behavior, or a limit or count the diff's own addition should have raised.
+- **A rule the repository writes down**, broken by the diff, where the finding quotes the rule and names its file (CLAUDE.md, AGENTS.md, a docs or \`.claude/\` rule, a skill's criteria) — naming prefixes, comment rules, where generated code comes from.
+- **A comment or docstring the diff adds that is wrong**: it states behavior the code does not have.
+
+Everything else filed as a Suggestion stays under the Suggestion Budget above.
 
 ### Writing \`fixableIssues\`
 
@@ -299,6 +310,7 @@ ${input.previousGateResults
 
 - Completion Bar met → \`shouldLoop: false, giveUp: false\`, and the PR is created.
 - Work remains → \`shouldLoop: true\` with **every** outstanding item in \`fixableIssues\`. This does not start another cycle: the run stops, no PR is created for any repository in \`unfinishedRepositories\`, and your list is what the human picks up. Report that honestly rather than reporting the work done to get a PR.
+- A finding that is Should-Fix only under What a PR Reviewer Will Raise does not stop the run on this cycle: record it in \`dismissedFindings\` as \`deferred\` and judge the Completion Bar without it.
 `
       : "";
 

@@ -52,6 +52,8 @@ ${GIT_HISTORY_BOUNDS}
 2. **Update only the sections that describe what this PR is** (the summary and anything playing its role) to reflect the current full set of changes. The description should explain "what this PR is", not log each update or review feedback. **Replace those sections' content rather than appending to it** — the body describes the branch's current state, so an updated body should be about the same size as the one you started from, not grow with every update.
 3. **Do NOT add** update history, incremental change logs, or review feedback sections
 4. **Keep everything else unchanged** — do NOT remove or rewrite user-added notes, QA results, manual annotations, or any human-added content
+   - The exception is a statement the current diff and commit log contradict: a file, setting or change the branch no longer contains (it was reverted), a type or field name that has since changed. Correct or remove it even in a section you otherwise keep.
+   - A verification or QA result whose covered code later commits changed stays, marked with the short SHA of the commit it was taken on (\`git log\` on the file it covers tells you), so the reader knows it predates those commits.
 5. **Retitle only when the current title names something no longer in the diff**; otherwise keep it
 6. **Push** latest changes: \`git push\` — if rejected, run \`git pull --no-rebase\` to merge remote changes first (a conflict: see **Git History Rules**). Do NOT force-push.
 7. **Update** PR using \`gh pr edit\`
