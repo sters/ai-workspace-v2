@@ -24,6 +24,17 @@ const realSlackThreadWorkspaces = { ...realSlackThreadWorkspacesModule };
 const realSlackSessions = { ...realSlackSessionsModule };
 
 const mockSpawnClaudeTerminal = vi.fn();
+const mockTrustDirectory = vi.fn(async (_dir: string) => {});
+const mockRootConfigArgs = vi.fn(async (_cwd: string) => [] as string[]);
+
+// The real one writes the user's own ~/.claude.json.
+vi.mock("@/lib/claude/trust", () => ({
+  trustDirectory: (dir: string) => mockTrustDirectory(dir),
+}));
+
+vi.mock("@/lib/claude/root-config", () => ({
+  rootConfigArgs: (cwd: string) => mockRootConfigArgs(cwd),
+}));
 const mockGetConfig = vi.fn();
 const mockEnsureSessionSystemPrompt = vi.fn();
 const mockCleanupSessionSystemPrompt = vi.fn();
@@ -119,6 +130,9 @@ let exitSpawnedProcess!: (code: number) => void;
 
 beforeEach(() => {
   mockSpawnClaudeTerminal.mockReset();
+  mockTrustDirectory.mockClear();
+  mockRootConfigArgs.mockReset();
+  mockRootConfigArgs.mockImplementation(async () => []);
   mockPtyResize = vi.fn();
   // A pending `exited` keeps the session live, as a real one is while the user
   // is typing in it.
@@ -163,6 +177,25 @@ async function startSession(size?: { cols: number; rows: number }) {
 }
 
 describe("handleStart", () => {
+  it("runs the session from the workspace directory, trusted so it opens without the trust dialog", async () => {
+    await startSession();
+
+    const workspaceDir = path.join(tmpRoot, "workspace", WITH_README);
+    const [opts] = mockSpawnClaudeTerminal.mock.calls[0];
+    expect(opts.cwd).toBe(workspaceDir);
+    expect(mockTrustDirectory).toHaveBeenCalledWith(workspaceDir);
+  });
+
+  it("hands the session the root's config, which its cwd does not hold", async () => {
+    mockRootConfigArgs.mockImplementation(async () => ["--settings", "/root/settings.local.json"]);
+    await startSession();
+
+    const [opts] = mockSpawnClaudeTerminal.mock.calls[0];
+    const idx = opts.args.indexOf("--settings");
+    expect(opts.args[idx + 1]).toBe("/root/settings.local.json");
+    expect(opts.args.indexOf("init-prompt-body")).toBeGreaterThan(idx + 1);
+  });
+
   it("uses the model from chat config (sonnet by default)", async () => {
     setChatModel("sonnet");
     await startSession();
@@ -566,7 +599,7 @@ describe("handleStart resumeLatest", () => {
     return { ws, errors };
   }
 
-  it("resumes the CLI session the workspace's last chat ran, from the root, under its system prompt", async () => {
+  it("resumes the CLI session the workspace's last chat ran, from where it ran, under its system prompt", async () => {
     await start({ task: "fix it" });
     const [first] = mockSpawnClaudeTerminal.mock.calls[0];
     const cliSessionId = first.args[first.args.indexOf("--session-id") + 1];
@@ -579,7 +612,7 @@ describe("handleStart resumeLatest", () => {
     const [opts] = mockSpawnClaudeTerminal.mock.calls[1];
     expect(opts.args.slice(0, 2)).toEqual(["--resume", cliSessionId]);
     expect(opts.args).not.toContain("task-prompt-body:fix it");
-    expect(opts.cwd).toBe(tmpRoot);
+    expect(opts.cwd).toBe(path.join(tmpRoot, "workspace", WITH_README));
     expect(mockEnsureSessionSystemPrompt.mock.calls[1][1]).toBe("task-chat");
   });
 

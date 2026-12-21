@@ -39,6 +39,7 @@ export function buildCreateTodoPipeline(
           stepType: STEP_TYPES.PLAN_TODO_FROM_REVIEW,
           prompt: buildCreateTodoFromReviewPrompt({
             workspaceName: workspace,
+            workspacePath: wsPath,
             repoPath: repo.repoPath,
             repoName: repo.repoName,
             readmeContent,

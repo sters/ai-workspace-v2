@@ -34,6 +34,11 @@ vi.mock("@/lib/claude", () => ({
   runClaude: vi.fn(),
 }));
 
+// Real file I/O would resolve after the fake clock has already been advanced.
+vi.mock("@/lib/pipeline/child-cwd", () => ({
+  childCwd: async (_managed: unknown, explicit: string | undefined) => explicit,
+}));
+
 vi.mock("@/lib/config", () => ({
   resolveModel: vi.fn(),
   resolveEffort: vi.fn(),

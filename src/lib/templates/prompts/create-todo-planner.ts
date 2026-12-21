@@ -98,14 +98,14 @@ ${input.readmeContent}
 
 ### Output
 
-Write the TODO file to: workspace/${input.workspaceName}/TODO-${input.repoName}.md
+Write the TODO file to: ${input.workspacePath}/TODO-${input.repoName}.md
 
 ### Review Files
 
 - Read all REVIEW-*.md files in the review directory for: ${input.repoName}
 - Read all VERIFY-TODO-*.md files in the review directory for: ${input.repoName}
 - Read SUMMARY.md if it exists
-- Existing TODO file (if any): workspace/${input.workspaceName}/TODO-${input.repoName}.md
+- Existing TODO file (if any): ${input.workspacePath}/TODO-${input.repoName}.md
 
 ### Working Directory
 

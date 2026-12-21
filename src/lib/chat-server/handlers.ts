@@ -21,6 +21,8 @@ import { runGc } from "./gc";
 import { resolveSlackThread } from "./slack-thread";
 import { beginChatCost, settleChatCost } from "./cost";
 import { aiwMcpConfigArgs } from "@/lib/claude/aiw-mcp";
+import { rootConfigArgs } from "@/lib/claude/root-config";
+import { trustDirectory } from "@/lib/claude/trust";
 import { listWorkspaceRepos } from "@/lib/workspace/git";
 
 type Ws = { send(data: string): void; data: WsData };
@@ -134,17 +136,16 @@ export type SpawnOutcome = { ok: true; sessionId: string } | { ok: false; error:
  */
 export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnOutcome> {
   const store = getStore();
-  const root = getResolvedWorkspaceRoot();
-  const workspacePath = path.join(root, "workspace", msg.workspaceId);
+  const workspacePath = path.join(getResolvedWorkspaceRoot(), "workspace", msg.workspaceId);
 
   // Run GC opportunistically
   runGc();
 
-  // A Slack thread's session ran in the workspace directory, and resuming it
-  // from there keeps its relative paths and project-scoped history in place.
+  // Every session runs in the workspace directory, which is also where the
+  // CLI keeps its project-scoped history, so a resume finds it there.
   // `--resume` goes first and no prompt goes last: the session opens on its
   // history and waits.
-  let opening: { leadingArgs: string[]; trailingArgs: string[]; agentName: string; cwd: string };
+  let opening: { leadingArgs: string[]; trailingArgs: string[]; agentName: string };
   let slack: { threadKey: string; cliSessionId: string } | null = null;
   // A known CLI session id is what lets the chat's cost be read back from its transcript.
   let cliSessionId: string;
@@ -154,15 +155,15 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
     if (!resolved.ok) return { ok: false, error: resolved.error };
     slack = { threadKey: msg.slackThread, cliSessionId: resolved.cliSessionId };
     cliSessionId = resolved.cliSessionId;
-    opening = { leadingArgs: ["--resume", resolved.cliSessionId], trailingArgs: [], agentName: "chat", cwd: workspacePath };
+    opening = { leadingArgs: ["--resume", resolved.cliSessionId], trailingArgs: [], agentName: "chat" };
   } else if (msg.resumeLatest) {
     if (!latest) return { ok: false, error: `Workspace "${msg.workspaceId}" has no chat session to resume.` };
     cliSessionId = latest.cliSessionId;
-    opening = { leadingArgs: ["--resume", latest.cliSessionId], trailingArgs: [], agentName: latest.agentName, cwd: root };
+    opening = { leadingArgs: ["--resume", latest.cliSessionId], trailingArgs: [], agentName: latest.agentName };
   } else {
     const built = buildChatOpening(msg, workspacePath);
     cliSessionId = crypto.randomUUID();
-    opening = { leadingArgs: ["--session-id", cliSessionId], trailingArgs: [built.prompt], agentName: built.agentName, cwd: root };
+    opening = { leadingArgs: ["--session-id", cliSessionId], trailingArgs: [built.prompt], agentName: built.agentName };
   }
   await beginChatCost({ workspace: msg.workspaceId, agentName: opening.agentName }, cliSessionId, { resumed: slack !== null || latest !== null });
 
@@ -181,8 +182,14 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
   const config = getConfig();
   const modelArgs = config.chat.model ? ["--model", config.chat.model] : [];
   const mcpArgs = aiwMcpConfigArgs();
-  // The session runs from the root, which lists only the root's skills; each
-  // worktree has to be added for its repository's own skills to be listed.
+  const rootArgs = await rootConfigArgs(workspacePath);
+  // An interactive session asks for trust in its cwd, which aiw created.
+  await trustDirectory(workspacePath).catch((err) =>
+    console.warn("[chat] marking the workspace trusted failed (non-critical):", err),
+  );
+  // The session runs from the workspace directory, which lists none of the
+  // worktrees' skills; each worktree has to be added for its repository's own
+  // skills to be listed.
   const worktreeArgs = (await listWorkspaceRepos(msg.workspaceId)).flatMap((r) => ["--add-dir", r.worktreePath]);
 
   // The browser's xterm is the real viewport, so the PTY is born its size;
@@ -194,8 +201,8 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
   let proc;
   try {
     proc = spawnClaudeTerminal({
-      args: [...opening.leadingArgs, ...mcpArgs, ...worktreeArgs, "--append-system-prompt-file", systemPromptFile, ...modelArgs, ...opening.trailingArgs],
-      cwd: opening.cwd,
+      args: [...opening.leadingArgs, ...rootArgs, ...mcpArgs, ...worktreeArgs, "--append-system-prompt-file", systemPromptFile, ...modelArgs, ...opening.trailingArgs],
+      cwd: workspacePath,
       listeners,
       ...(size && { cols: size.cols, rows: size.rows }),
     });

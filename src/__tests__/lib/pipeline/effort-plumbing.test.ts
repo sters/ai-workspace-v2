@@ -28,6 +28,7 @@ vi.mock("@/lib/claude", () => ({
 vi.mock("@/lib/config", () => ({
   resolveModel: vi.fn(),
   resolveEffort: vi.fn(),
+  getWorkspaceDir: () => "/nonexistent-workspace-dir",
   // Both group runners size their semaphore from config at call time.
   getConfig: () => ({ operations: { maxGroupConcurrency: 8 } }),
   getOperationConfig: () => ({ claudeTimeoutMinutes: 20, functionTimeoutMinutes: 3 }),

@@ -300,6 +300,7 @@ export async function buildReviewPipeline(
       stepType: STEP_TYPES.CODE_REVIEW,
       prompt: buildCodeReviewerPrompt({
         workspaceName: workspace,
+        workspacePath: wsPath,
         repoPath: repo.repoPath,
         repoName: repo.repoName,
         baseBranch,

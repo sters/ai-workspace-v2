@@ -43,9 +43,10 @@ describe("withResearchContext", () => {
     expect(out).toContain(summary);
   });
 
-  it("points at the source workspace's other reports by their path from the workspace root", () => {
+  // Agents run from their own workspace directory, a sibling of the source's.
+  it("points at the source workspace's other reports by their path from the new workspace's directory", () => {
     const out = withResearchContext("Implement finding 2", { workspace: "research-cache", summary });
-    expect(out).toContain("workspace/research-cache/artifacts/research/");
+    expect(out).toContain("`../research-cache/artifacts/research/`");
   });
 
   it("does not turn a blank request into one made of the research", () => {

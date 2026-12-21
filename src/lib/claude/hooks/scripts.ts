@@ -110,5 +110,5 @@ export const MANAGED_SCRIPT_NAMES = {
   sessionStartGit: "aiw-session-start-git.ts",
 } as const;
 
-/** Prefix that identifies managed hook command paths in settings.local.json. */
-export const MANAGED_COMMAND_PREFIX = "$CLAUDE_PROJECT_DIR/.claude/hooks/aiw-";
+/** Path segment that identifies managed hook commands in settings.local.json. */
+export const MANAGED_COMMAND_MARKER = "/.claude/hooks/aiw-";

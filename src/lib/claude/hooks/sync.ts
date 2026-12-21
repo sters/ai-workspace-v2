@@ -12,12 +12,10 @@ import { getConfig, getResolvedWorkspaceRoot } from "../../config";
 import { getSettingsFilePath, writeSettings } from "../settings";
 import {
   BLOCK_DANGEROUS_BASH_SH,
-  MANAGED_COMMAND_PREFIX,
+  MANAGED_COMMAND_MARKER,
   MANAGED_SCRIPT_NAMES,
   SESSION_START_GIT_SH,
 } from "./scripts";
-
-const COMMAND_DIR = "$CLAUDE_PROJECT_DIR/.claude/hooks/";
 
 interface HookHandler {
   type: string;
@@ -36,23 +34,32 @@ interface SettingsShape {
   [k: string]: unknown;
 }
 
-const PRE_TOOL_USE_BASH_GROUP = (): HookGroup => ({
+/**
+ * Absolute, not `$CLAUDE_PROJECT_DIR`-relative: agents started from a
+ * workspace directory get the root's settings through `--settings`, and there
+ * `$CLAUDE_PROJECT_DIR` is the workspace.
+ */
+function commandFor(hooksDir: string, script: string): string {
+  return JSON.stringify(path.join(hooksDir, script));
+}
+
+const PRE_TOOL_USE_BASH_GROUP = (hooksDir: string): HookGroup => ({
   matcher: "Bash",
   hooks: [
     {
       type: "command",
-      command: `${COMMAND_DIR}${MANAGED_SCRIPT_NAMES.blockDangerousBash}`,
+      command: commandFor(hooksDir, MANAGED_SCRIPT_NAMES.blockDangerousBash),
       timeout: 10,
     },
   ],
 });
 
-const SESSION_START_GROUP = (): HookGroup => ({
+const SESSION_START_GROUP = (hooksDir: string): HookGroup => ({
   matcher: "startup",
   hooks: [
     {
       type: "command",
-      command: `${COMMAND_DIR}${MANAGED_SCRIPT_NAMES.sessionStartGit}`,
+      command: commandFor(hooksDir, MANAGED_SCRIPT_NAMES.sessionStartGit),
       timeout: 5,
     },
   ],
@@ -60,7 +67,7 @@ const SESSION_START_GROUP = (): HookGroup => ({
 
 function isManagedGroup(group: HookGroup): boolean {
   return group.hooks.some(
-    (h) => typeof h.command === "string" && h.command.startsWith(MANAGED_COMMAND_PREFIX),
+    (h) => typeof h.command === "string" && h.command.includes(MANAGED_COMMAND_MARKER),
   );
 }
 
@@ -76,6 +83,7 @@ function stripManagedFromEvent(groups: HookGroup[] | undefined): HookGroup[] {
 export function applyManagedHooks(
   settings: SettingsShape,
   flags: { sessionStartGitContext: boolean; blockDangerousBash: boolean },
+  hooksDir: string,
 ): SettingsShape {
   const next: SettingsShape = { ...settings };
   const hooks: Record<string, HookGroup[]> = { ...(settings.hooks ?? {}) };
@@ -84,10 +92,10 @@ export function applyManagedHooks(
   hooks.SessionStart = stripManagedFromEvent(hooks.SessionStart);
 
   if (flags.blockDangerousBash) {
-    hooks.PreToolUse.push(PRE_TOOL_USE_BASH_GROUP());
+    hooks.PreToolUse.push(PRE_TOOL_USE_BASH_GROUP(hooksDir));
   }
   if (flags.sessionStartGitContext) {
-    hooks.SessionStart.push(SESSION_START_GROUP());
+    hooks.SessionStart.push(SESSION_START_GROUP(hooksDir));
   }
 
   for (const event of ["PreToolUse", "SessionStart"] as const) {
@@ -168,6 +176,6 @@ export async function syncManagedHooks(): Promise<void> {
     return; // invalid JSON — leave the file as-is
   }
 
-  const merged = applyManagedHooks(current, cfg);
+  const merged = applyManagedHooks(current, cfg, hooksDir);
   await writeSettings("local", JSON.stringify(merged, null, 2));
 }

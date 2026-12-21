@@ -9,6 +9,11 @@ vi.mock("@/lib/config", () => ({
   getConfig: () => ({ claude: { path: null } }),
 }));
 
+const mockRootConfigArgs = vi.fn(async (_cwd: string) => [] as string[]);
+vi.mock("@/lib/claude/root-config", () => ({
+  rootConfigArgs: (cwd: string) => mockRootConfigArgs(cwd),
+}));
+
 const mockSpawnTerminal = vi.fn();
 vi.mock("@/lib/pty", () => ({
   spawnTerminal: (...args: unknown[]) => mockSpawnTerminal(...args),
@@ -424,6 +429,32 @@ describe("runClaude", () => {
     await tick();
     expect(p.sent()[1].response).toMatchObject({ subtype: "success", request_id: "req-2", response: { behavior: "deny" } });
     p.finish();
+  });
+
+  it("hands the root's config to a CLI started from another directory", async () => {
+    const p = controlledProcess();
+    mockSpawn.mockReturnValue(p.proc);
+    mockRootConfigArgs.mockImplementationOnce(async () => ["--settings", "/mock/workspace-root/.claude/settings.local.json"]);
+
+    runClaude("test-op-cwd", "test prompt", { cwd: "/mock/workspace-root/workspace/ws1" });
+    await tick();
+
+    expect(mockRootConfigArgs).toHaveBeenCalledWith("/mock/workspace-root/workspace/ws1");
+    const [args, opts] = mockSpawn.mock.calls[0];
+    expect(args.slice(1, 4)).toEqual(["-p", "--settings", "/mock/workspace-root/.claude/settings.local.json"]);
+    expect(opts.cwd).toBe("/mock/workspace-root/workspace/ws1");
+    p.finish();
+  });
+
+  it("completes as failed without spawning when killed before the CLI started", async () => {
+    const claudeProcess = runClaude("test-op-early-kill", "test prompt", { cwd: "/mock/workspace-root/workspace/ws1" });
+    const events: { type: string; data: string }[] = [];
+    claudeProcess.onEvent((e) => events.push(e));
+    claudeProcess.kill();
+    await tick();
+
+    expect(mockSpawn).not.toHaveBeenCalled();
+    expect(events.at(-1)).toMatchObject({ type: "complete", data: JSON.stringify({ exitCode: 1 }) });
   });
 
   it("offers no AskUserQuestion to a child that must not ask", () => {

@@ -240,7 +240,7 @@ export function knownFindingsSection(content: string | undefined): string {
 /**
  * Render a repository's discovered guidance (`artifacts/repo-guidance/`) as a
  * user-prompt section, or "" when there is none. These agents run from the
- * workspace root, so the repository's CLAUDE.md never loads and its skills are
+ * workspace directory, so the repository's CLAUDE.md never loads and its skills are
  * listed only where the worktree is in `addDirs`; this is how they reach both. Shared so every consumer carries the same limit on what
  * a skill may make it do.
  */

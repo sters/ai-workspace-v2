@@ -3,22 +3,37 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { applyManagedHooks, syncManagedHooks } from "@/lib/claude/hooks/sync";
-import { MANAGED_COMMAND_PREFIX, MANAGED_SCRIPT_NAMES } from "@/lib/claude/hooks/scripts";
+import { MANAGED_SCRIPT_NAMES } from "@/lib/claude/hooks/scripts";
 import { _resetConfig, setWorkspaceRoot, _resetWorkspaceRoot } from "@/lib/config";
+
+const HOOKS_DIR = "/srv/my root/.claude/hooks";
 
 describe("applyManagedHooks", () => {
   it("writes both managed groups when both flags are true", () => {
-    const out = applyManagedHooks({}, { sessionStartGitContext: true, blockDangerousBash: true });
+    const out = applyManagedHooks({}, { sessionStartGitContext: true, blockDangerousBash: true }, HOOKS_DIR);
     expect(out.hooks?.PreToolUse).toHaveLength(1);
     expect(out.hooks?.SessionStart).toHaveLength(1);
     expect(out.hooks?.PreToolUse?.[0].hooks[0].command).toBe(
-      `${MANAGED_COMMAND_PREFIX}${MANAGED_SCRIPT_NAMES.blockDangerousBash.slice("aiw-".length)}`,
+      `"${HOOKS_DIR}/${MANAGED_SCRIPT_NAMES.blockDangerousBash}"`,
     );
   });
 
+  // A CLI started outside the root sets $CLAUDE_PROJECT_DIR to its own cwd.
+  it("replaces managed entries written against $CLAUDE_PROJECT_DIR", () => {
+    const legacy = {
+      hooks: {
+        PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "$CLAUDE_PROJECT_DIR/.claude/hooks/aiw-block-dangerous-bash.ts" }] }],
+      },
+    };
+    const out = applyManagedHooks(legacy, { sessionStartGitContext: false, blockDangerousBash: true }, HOOKS_DIR);
+    expect(out.hooks?.PreToolUse?.map((g) => g.hooks[0].command)).toEqual([
+      `"${HOOKS_DIR}/${MANAGED_SCRIPT_NAMES.blockDangerousBash}"`,
+    ]);
+  });
+
   it("removes managed groups when flags are false", () => {
-    const initial = applyManagedHooks({}, { sessionStartGitContext: true, blockDangerousBash: true });
-    const out = applyManagedHooks(initial, { sessionStartGitContext: false, blockDangerousBash: false });
+    const initial = applyManagedHooks({}, { sessionStartGitContext: true, blockDangerousBash: true }, HOOKS_DIR);
+    const out = applyManagedHooks(initial, { sessionStartGitContext: false, blockDangerousBash: false }, HOOKS_DIR);
     expect(out.hooks).toBeUndefined();
   });
 
@@ -28,22 +43,22 @@ describe("applyManagedHooks", () => {
       hooks: [{ type: "command", command: "/usr/local/bin/format.sh" }],
     };
     const initial = { hooks: { PreToolUse: [userGroup] } };
-    const out = applyManagedHooks(initial, { sessionStartGitContext: false, blockDangerousBash: true });
+    const out = applyManagedHooks(initial, { sessionStartGitContext: false, blockDangerousBash: true }, HOOKS_DIR);
     expect(out.hooks?.PreToolUse).toHaveLength(2);
     expect(out.hooks?.PreToolUse?.[0]).toEqual(userGroup);
     expect(out.hooks?.PreToolUse?.[1].hooks[0].command).toContain("aiw-block-dangerous-bash");
   });
 
   it("replaces stale managed entries instead of duplicating", () => {
-    const initial = applyManagedHooks({}, { sessionStartGitContext: true, blockDangerousBash: true });
-    const out = applyManagedHooks(initial, { sessionStartGitContext: true, blockDangerousBash: true });
+    const initial = applyManagedHooks({}, { sessionStartGitContext: true, blockDangerousBash: true }, HOOKS_DIR);
+    const out = applyManagedHooks(initial, { sessionStartGitContext: true, blockDangerousBash: true }, HOOKS_DIR);
     expect(out.hooks?.PreToolUse).toHaveLength(1);
     expect(out.hooks?.SessionStart).toHaveLength(1);
   });
 
   it("leaves unrelated top-level keys untouched", () => {
     const initial = { permissions: { allow: ["WebFetch"], deny: [] } };
-    const out = applyManagedHooks(initial, { sessionStartGitContext: true, blockDangerousBash: false });
+    const out = applyManagedHooks(initial, { sessionStartGitContext: true, blockDangerousBash: false }, HOOKS_DIR);
     expect(out.permissions).toEqual({ allow: ["WebFetch"], deny: [] });
     expect(out.hooks?.SessionStart).toHaveLength(1);
   });
@@ -51,7 +66,7 @@ describe("applyManagedHooks", () => {
   it("does not mutate the input object", () => {
     const input = { hooks: { PreToolUse: [{ matcher: "Edit", hooks: [{ type: "command", command: "/x.sh" }] }] } };
     const before = JSON.stringify(input);
-    applyManagedHooks(input, { sessionStartGitContext: true, blockDangerousBash: true });
+    applyManagedHooks(input, { sessionStartGitContext: true, blockDangerousBash: true }, HOOKS_DIR);
     expect(JSON.stringify(input)).toBe(before);
   });
 });

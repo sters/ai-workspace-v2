@@ -32,6 +32,8 @@ export interface BatchedExecutorInput extends ExecutorInput {
 }
 
 export interface PlannerInput extends RepoPromptInput {
+  /** Absolute path of the workspace directory. */
+  workspacePath: string;
   readmeContent: string;
   taskType: string;
   interactive?: boolean;
@@ -91,6 +93,8 @@ export interface ReviewScope {
 }
 
 export interface CodeReviewerInput extends RepoPromptInput {
+  /** Absolute path of the workspace directory. */
+  workspacePath: string;
   baseBranch: string;
   reviewTimestamp: string;
   readmeContent: string;
@@ -343,6 +347,8 @@ export interface InitAnalyzeAndReadmeInput {
 }
 
 export interface CreateTodoPlannerInput extends RepoPromptInput {
+  /** Absolute path of the workspace directory. */
+  workspacePath: string;
   readmeContent: string;
   reviewDir: string;
   taskType: string;

@@ -239,7 +239,7 @@ Each TODO item MUST follow this structured format:
 }
 
 export function buildPlannerPrompt(input: PlannerInput): string {
-  const todoDir = `workspace/${input.workspaceName}`;
+  const todoDir = input.workspacePath;
   const templatePath = `${todoDir}/templates/TODO-template.md`;
 
   const instructionSection = input.instruction?.trim()

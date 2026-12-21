@@ -39,7 +39,7 @@ export function withResearchContext(
 
 ## Source Research
 
-The request above is the task: implement what it picks out of these research results, not more research. The summary below comes from the research workspace \`${source.workspace}\`; its per-repository reports are in \`workspace/${source.workspace}/artifacts/research/\` under the workspace root.
+The request above is the task: implement what it picks out of these research results, not more research. The summary below comes from the research workspace \`${source.workspace}\`; its per-repository reports are in \`../${source.workspace}/artifacts/research/\` from this workspace's directory.
 
 ${source.summary.trim()}`;
 }

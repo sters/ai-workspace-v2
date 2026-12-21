@@ -15,6 +15,7 @@ import { getCleanEnv } from "../env";
 import { runProcess, type ProcessResult } from "../process/run";
 import { aiwMcpConfigArgs } from "./aiw-mcp";
 import { writeGrants } from "./read-only-tools";
+import { rootConfigArgs } from "./root-config";
 
 let _cliPath: string | null = null;
 
@@ -186,7 +187,7 @@ export function runClaude(
   // Whether resultText was set from a StructuredOutput tool_use (takes precedence over result event)
   let hasStructuredOutput = false;
 
-  function spawnAndStream(prompt: string, resumeSessionId?: string) {
+  function spawnAndStream(prompt: string, resumeSessionId: string | undefined, rootArgs: string[]) {
     // Always pass prompts via stdin to avoid exposing them in the process list.
 
     const addDirAllowedTools = options?.allowedTools?.length
@@ -197,6 +198,7 @@ export function runClaude(
 
     const cliArgs = [
       "-p",
+      ...rootArgs,
       "--input-format", "stream-json",
       "--output-format", "stream-json",
       ...(options?.skipAskUserQuestion ? [] : ["--permission-prompt-tool", "stdio"]),
@@ -425,8 +427,25 @@ export function runClaude(
     respond(requestId, { behavior: "deny", message: `${request.tool_name} is not allowed in this run.` });
   }
 
-  // Initial spawn (resume an existing session when requested, for multi-turn conversations)
-  spawnAndStream(prompt, options?.resumeSessionId);
+  const fail = (message: string) => {
+    const timestamp = new Date().toISOString();
+    emit({ type: "error", operationId, data: message, timestamp });
+    emit({ type: "complete", operationId, data: JSON.stringify({ exitCode: 1 }), timestamp });
+  };
+
+  // Initial spawn (resume an existing session when requested, for multi-turn conversations).
+  // Without a cwd it starts from the root, which reads the root's config itself.
+  if (options?.cwd === undefined) {
+    spawnAndStream(prompt, options?.resumeSessionId, []);
+  } else {
+    rootConfigArgs(options.cwd).then(
+      (rootArgs) => {
+        if (killed) fail("Stopped before the CLI started");
+        else spawnAndStream(prompt, options.resumeSessionId, rootArgs);
+      },
+      (err) => fail(`Could not prepare the workspace root's Claude config: ${err instanceof Error ? err.message : String(err)}`),
+    );
+  }
 
   return {
     id: operationId,

@@ -137,6 +137,7 @@ export function buildInitTodoAnalysisPhases(input: InitTodoAnalysisInput): Pipel
           stepType: STEP_TYPES.PLAN_TODO,
           prompt: buildPlannerPrompt({
             workspaceName: wsName(),
+            workspacePath: wp,
             repoPath: repo.repoPath,
             repoName: repo.repoName,
             readmeContent,

@@ -8,6 +8,7 @@ import { resolveEffort, resolveModel } from "@/lib/config";
 import { Semaphore } from "@/lib/semaphore";
 import { getMaxGroupConcurrency } from "./constants";
 import { updateOperationWorkspace } from "@/lib/db";
+import { childCwd } from "./child-cwd";
 
 export function buildPhaseFunctionContext(
   managed: ManagedOperation,
@@ -113,9 +114,10 @@ export function buildPhaseFunctionContext(
       (operation.children ??= []).push({ id: cid, label, status: "running" });
       const model = resolveModel(managed.operation.type, childOptions?.stepType, childOptions?.model);
       const effort = resolveEffort(managed.operation.type, childOptions?.stepType, childOptions?.effort);
+      const cwd = await childCwd(managed, childOptions?.cwd);
       const claudeOpts: RunClaudeOptions | undefined =
-        (childOptions?.jsonSchema || childOptions?.cwd || childOptions?.addDirs || childOptions?.allowedTools || childOptions?.skipAskUserQuestion || childOptions?.appendSystemPromptFile || childOptions?.aiwMcp || model || effort)
-          ? { jsonSchema: childOptions?.jsonSchema, cwd: childOptions?.cwd, addDirs: childOptions?.addDirs, allowedTools: childOptions?.allowedTools, skipAskUserQuestion: childOptions?.skipAskUserQuestion, appendSystemPromptFile: childOptions?.appendSystemPromptFile, aiwMcp: childOptions?.aiwMcp, model, effort }
+        (childOptions?.jsonSchema || cwd || childOptions?.addDirs || childOptions?.allowedTools || childOptions?.skipAskUserQuestion || childOptions?.appendSystemPromptFile || childOptions?.aiwMcp || model || effort)
+          ? { jsonSchema: childOptions?.jsonSchema, cwd, addDirs: childOptions?.addDirs, allowedTools: childOptions?.allowedTools, skipAskUserQuestion: childOptions?.skipAskUserQuestion, appendSystemPromptFile: childOptions?.appendSystemPromptFile, aiwMcp: childOptions?.aiwMcp, model, effort }
           : undefined;
       const result = await runChildWaitingOutUsageLimit(managed, cid, label, () => runClaude(cid, prompt, claudeOpts), childPhaseExtra, { stepType: childOptions?.stepType, effort });
       if (result.resultText && childOptions?.onResultText) {
@@ -144,9 +146,10 @@ export function buildPhaseFunctionContext(
           (operation.children ??= []).push({ id: cid, label: child.label, status: "running" });
           const model = resolveModel(managed.operation.type, child.stepType, child.model);
           const effort = resolveEffort(managed.operation.type, child.stepType, child.effort);
+          const cwd = await childCwd(managed, child.cwd);
           const claudeOpts: RunClaudeOptions | undefined =
-            (child.cwd || child.addDirs || child.allowedTools || child.jsonSchema || child.skipAskUserQuestion || child.appendSystemPromptFile || model || effort)
-              ? { cwd: child.cwd, addDirs: child.addDirs, allowedTools: child.allowedTools, jsonSchema: child.jsonSchema, skipAskUserQuestion: child.skipAskUserQuestion, appendSystemPromptFile: child.appendSystemPromptFile, model, effort }
+            (cwd || child.addDirs || child.allowedTools || child.jsonSchema || child.skipAskUserQuestion || child.appendSystemPromptFile || model || effort)
+              ? { cwd, addDirs: child.addDirs, allowedTools: child.allowedTools, jsonSchema: child.jsonSchema, skipAskUserQuestion: child.skipAskUserQuestion, appendSystemPromptFile: child.appendSystemPromptFile, model, effort }
               : undefined;
           const result = await runChildWaitingOutUsageLimit(managed, cid, child.label, () => runClaude(cid, child.prompt, claudeOpts), childPhaseExtra, { stepType: child.stepType, effort });
           if (result.resultText && child.onResultText) {
