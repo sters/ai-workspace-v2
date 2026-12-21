@@ -15,11 +15,11 @@ import { StatusBadge } from "../shared/feedback/status-badge";
 import { Spinner } from "../shared/feedback/spinner";
 import { StatusText } from "../shared/feedback/status-text";
 import { PrReviewThreadRow } from "./pr-review-thread";
-import { isTriageableCheck, PrChecksSummaryView } from "./pr-checks-summary";
+import { PrChecksSummaryView } from "./pr-checks-summary";
+import { isTriageableCheck, pickTriageTargets, toTriageThread } from "@/lib/pr-triage";
 import {
   buildTriagePrCommentsInstruction,
   type TriageCiFailure,
-  type TriageThread,
 } from "@/lib/templates/prompts/triage-pr-comments";
 import { postJson } from "@/lib/api";
 import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
@@ -31,33 +31,6 @@ import type {
   PrReviewThread,
   WorkspacePullRequest,
 } from "@/types/pull-request";
-
-/** Flatten a thread's comments into the single block a triage instruction quotes. */
-function flattenComments(thread: PrReviewThread): string {
-  return thread.comments
-    .map((c) => `${c.author}:\n${c.body}`)
-    .join("\n\n--- reply ---\n\n");
-}
-
-function toTriageThread(
-  pr: WorkspacePullRequest,
-  thread: PrReviewThread,
-  note: string | undefined,
-): TriageThread {
-  return {
-    note,
-    id: thread.id,
-    kind: thread.kind,
-    reviewState: thread.reviewState,
-    repoName: pr.repoName,
-    prUrl: pr.url,
-    path: thread.path,
-    line: thread.line,
-    commentUrl: thread.comments[0]?.url ?? pr.url,
-    author: thread.comments[0]?.author ?? "(unknown)",
-    body: flattenComments(thread),
-  };
-}
 
 /**
  * Selection key for a failing check.
@@ -245,16 +218,15 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   // The proposal names comments by permalink and checks by repository; the
   // selection is by thread id and check key, and only what is still on the tab.
   const triagePick = useMemo(() => {
-    const urls = new Set(suggestions?.triage?.commentUrls ?? []);
-    const failing = new Set(suggestions?.triage?.failingRepos ?? []);
-    const threadIds = [...threadsById.values()]
-      .filter(({ thread }) => !thread.isResolved && thread.comments.some((c) => urls.has(c.url)))
-      .map(({ thread }) => thread.id);
-    const checkKeys = [...failuresByKey.entries()]
-      .filter(([, { pr }]) => failing.has(pr.repoName))
-      .map(([key]) => key);
-    return { threadIds, checkKeys };
-  }, [suggestions, threadsById, failuresByKey]);
+    const { threads, checks } = pickTriageTargets(pullRequests, {
+      commentUrls: suggestions?.triage?.commentUrls ?? [],
+      failingRepos: suggestions?.triage?.failingRepos ?? [],
+    });
+    return {
+      threadIds: threads.map(({ thread }) => thread.id),
+      checkKeys: checks.map(({ pr, check }) => checkKey(pr, check)),
+    };
+  }, [suggestions, pullRequests]);
 
   // Arriving from the header's "Select for triage": once the PRs and the
   // proposal are read, fill the selection and drop the query so a reload does

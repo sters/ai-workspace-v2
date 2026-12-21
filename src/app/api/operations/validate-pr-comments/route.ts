@@ -13,11 +13,13 @@ export async function POST(request: Request) {
   // Duplicates would spawn two children for one thread, and the second write
   // would just overwrite the first.
   const threadIds = [...new Set(parsed.data.threadIds)];
+  const commentUrls = [...new Set(parsed.data.commentUrls)];
 
   try {
     const phases = buildValidatePrCommentsPipeline({
       workspace,
       threadIds,
+      commentUrls,
       notes: parsed.data.notes,
     });
     const operation = startOperationPipeline(
@@ -25,7 +27,10 @@ export async function POST(request: Request) {
       workspace,
       phases,
       undefined,
-      { threadIds: threadIds.join(","), threadCount: String(threadIds.length) },
+      {
+        ...(threadIds.length > 0 && { threadIds: threadIds.join(","), threadCount: String(threadIds.length) }),
+        ...(commentUrls.length > 0 && { commentUrls: commentUrls.join(",") }),
+      },
     );
     return Response.json(operation);
   } catch (err) {

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { StatusBadge } from "../shared/feedback/status-badge";
 import { Button } from "../shared/buttons/button";
 import { PrSelectionNote } from "./pr-selection-note";
+import { isTriageableCheck } from "@/lib/pr-triage";
 import type { PrCheck, PrCheckState, PrChecksSummary } from "@/types/pull-request";
 
 const STATE_LABEL: Record<PrCheckState, string> = {
@@ -24,17 +25,6 @@ const STATE_VARIANT: Record<PrCheckState, string> = {
   cancelled: "muted",
   unknown: "muted",
 };
-
-/**
- * Which rows a human can tick for triage.
- *
- * `failure` only. A queued or running check has no verdict yet, and `skipped` /
- * `cancelled` / `unknown` were never run to one — triaging any of them would
- * commission a fix for a failure nobody has seen.
- */
-export function isTriageableCheck(check: PrCheck): boolean {
-  return check.state === "failure";
-}
 
 /**
  * The PR's CI, as one badge that expands into the failing checks.

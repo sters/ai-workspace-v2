@@ -104,8 +104,9 @@ export function buildCheckPrTriagePipeline(input: { workspace: string }): Pipeli
 
         const verdicts = targets.flatMap(({ pr, targetUrls }) => parseTriageVerdicts(answers.get(pr.url) ?? "", targetUrls));
         for (const v of verdicts) {
-          if (v.verdict === "addressed") settleInboxEntries(item.id, { settledBy: "judge", keys: [v.url], note: v.reason });
-          else noteInboxEntry(item.id, v.url, v.reason);
+          const note = `Checked ${v.verdict}: ${v.reason}`;
+          if (v.verdict === "addressed") settleInboxEntries(item.id, { settledBy: "judge", keys: [v.url], note });
+          else noteInboxEntry(item.id, v.url, note);
         }
 
         const addressed = verdicts.filter((v) => v.verdict === "addressed");

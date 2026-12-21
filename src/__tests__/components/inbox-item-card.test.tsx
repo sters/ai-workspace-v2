@@ -121,17 +121,40 @@ describe("InboxItemCard", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it("offers only done and dismiss on a PR item, with its reasons", () => {
-    render(
-      <InboxItemCard
-        item={item({ source: "pr", section: "pr", title: "feat", url: "/workspace/feat/pull-requests", reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })}
-        canReply
-        onChanged={onChanged}
-      />,
-    );
+  const prItem = (over: Partial<InboxListItem> = {}) =>
+    item({
+      source: "pr", section: "pr", key: "feat", workspace: "feat", title: "feat", url: "/workspace/feat/pull-requests",
+      entries: [{ id: 1, key: "u1", author: "reviewer", authorName: null, body: "This skips the unlock.", url: "u1", occurredAt: "2026-12-01T00:00:00.000Z", state: "open", settledBy: null, note: "Validated valid: wrap it in try/finally", operationId: null }],
+      ...over,
+    });
+
+  it("offers check, validate and triage on a PR item, with its reasons and verdicts, but no Slack actions", () => {
+    render(<InboxItemCard item={prItem({ reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })} canReply onChanged={onChanged} />);
     expect(screen.getByText("CI failing on widgets")).toBeInTheDocument();
+    expect(screen.getByText("Validated valid: wrap it in try/finally")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Draft a reply" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    for (const name of ["Check if needed", "Validate", "Triage", "Done"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("starts a triage from the inbox and links the operation without leaving the page", async () => {
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ id: "op-1" }) });
+    render(<InboxItemCard item={prItem()} canReply onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Triage" }));
+    await waitFor(() => expect(bodyOf("/api/inbox/pr-action")).toEqual({ itemId: 7, action: "triage" }));
+    expect(await screen.findByRole("link", { name: "Triage started" })).toHaveAttribute(
+      "href",
+      "/workspace/feat/operations?operationId=op-1",
+    );
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("offers only triage when nothing but failing CI is open", () => {
+    render(<InboxItemCard item={prItem({ entries: [], reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })} canReply onChanged={onChanged} />);
+    expect(screen.getByRole("button", { name: "Triage" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Validate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check if needed" })).toBeNull();
   });
 });
 

@@ -23,6 +23,8 @@
 
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
+import { findInboxItemId, noteInboxEntry } from "@/lib/db/inbox";
+import { pickTriageTargets } from "@/lib/pr-triage";
 import {
   buildPrCommentValidatorPrompt,
   PR_COMMENT_VALIDATION_SCHEMA,
@@ -91,19 +93,35 @@ export function parseValidationResult(
   };
 }
 
+/** Each verdict becomes the note on its thread's comments in the inbox, where they can be triaged from. */
+function noteValidationsInInbox(
+  workspace: string,
+  validations: PrThreadValidation[],
+  targets: { thread: PrReviewThread }[],
+): void {
+  const itemId = findInboxItemId("pr", workspace);
+  if (itemId === null) return;
+  for (const v of validations) {
+    const thread = targets.find((t) => t.thread.id === v.threadId)?.thread;
+    const note = `Validated ${v.verdict}: ${v.recommendation || v.interpretation}`;
+    for (const c of thread?.comments ?? []) noteInboxEntry(itemId, c.url, note);
+  }
+}
+
 export function buildValidatePrCommentsPipeline(input: {
   workspace: string;
   threadIds: string[];
+  /** Comments by permalink: each selects the unresolved thread holding it. */
+  commentUrls?: string[];
   notes?: Record<string, string>;
 }): PipelinePhase[] {
-  const { workspace, threadIds, notes } = input;
-  const wanted = new Set(threadIds);
+  const { workspace, threadIds, commentUrls = [], notes } = input;
 
   return [
     {
       kind: "function",
       label: VALIDATE_PR_COMMENTS_PHASE_LABEL,
-      timeoutMs: validatePrCommentsBudgetMs(threadIds.length),
+      timeoutMs: validatePrCommentsBudgetMs(threadIds.length + commentUrls.length),
       // A retry re-runs every child on the same budget and re-spawns the whole
       // fan-out. The verdicts already written are durable, and the button is one
       // click away, so a human retrying the ones that failed is cheaper.
@@ -121,13 +139,17 @@ export function buildValidatePrCommentsPipeline(input: {
         // tab showed can be gone by the time the button lands (the thread was
         // resolved, or the PR closed), and validating a thread that no longer
         // exists is not possible.
+        const wanted = new Set([
+          ...threadIds,
+          ...pickTriageTargets(pullRequests, { commentUrls, failingRepos: [] }).threads.map((t) => t.thread.id),
+        ]);
         const targets = pullRequests.flatMap((pr) =>
           pr.threads
             .filter((thread) => wanted.has(thread.id))
             .map((thread) => ({ pr, thread })),
         );
 
-        const missing = [...wanted].filter(
+        const missing = threadIds.filter(
           (id) => !targets.some((t) => t.thread.id === id),
         );
         if (missing.length > 0) {
@@ -191,6 +213,7 @@ export function buildValidatePrCommentsPipeline(input: {
 
         if (validations.length > 0) {
           await writePrValidations(wsPath, validations);
+          noteValidationsInInbox(workspace, validations, targets);
         }
 
         const counts = validations.reduce<Record<string, number>>((acc, v) => {

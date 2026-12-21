@@ -18,6 +18,13 @@ const COLLAPSED_ENTRIES = 3;
 /** A PR entry's trailing lines shown before "Show earlier lines". */
 const COLLAPSED_PR_LINES = 8;
 
+/** The PR item's actions on its open comments; each starts an operation and stays on the page. */
+const PR_ACTIONS = {
+  check: { title: "Ask a small model whether these comments were already answered or fixed", started: "Check started" },
+  validate: { title: "Judge each open comment against the code; the verdicts show here", started: "Validation started" },
+  triage: { title: "Plan and fix the open comments and failing CI in one autonomous run", started: "Triage started" },
+} as const;
+
 export const STATUS_LABELS = { open: "TODO", in_progress: "InProgress", done: "DONE" } as const;
 
 export const SOURCE_LABELS: Record<InboxSource, { label: string; className: string }> = {
@@ -82,7 +89,7 @@ function EntryRow({ entry, slack }: { entry: InboxEntry; slack: boolean }) {
         </Button>
       )}
       {entry.body && <p className="mt-0.5 whitespace-pre-wrap break-words">{slack ? <SlackText text={entry.body} /> : body}</p>}
-      {entry.note && <p className="mt-0.5 text-muted-foreground">Judge: {entry.note}</p>}
+      {entry.note && <p className="mt-0.5 text-muted-foreground">{entry.note}</p>}
     </li>
   );
 }
@@ -107,6 +114,7 @@ export function InboxItemCard({
   const [reply, setReply] = useState(item.draft ?? "");
   const [replying, setReplying] = useState(Boolean(item.draft));
   const [shownDraft, setShownDraft] = useState(item.draft);
+  const [started, setStarted] = useState<{ label: string; operationId: string } | null>(null);
 
   // A new draft opens the reply box with it once; closing the box keeps it closed until the next draft.
   useEffect(() => {
@@ -151,9 +159,17 @@ export function InboxItemCard({
     router.push(chatPagePath(workspace));
   }
 
+  const prAction = (action: keyof typeof PR_ACTIONS) =>
+    run(action, "/api/inbox/pr-action", { itemId: item.id, action }, (data) => {
+      setStarted({ label: PR_ACTIONS[action].started, operationId: (data as { id: string }).id });
+    });
+
   const entries = showAll ? item.entries : item.entries.slice(-COLLAPSED_ENTRIES);
   const hidden = item.entries.length - entries.length;
   const isSlack = item.source === "slack";
+  const prWorkspace = !isSlack && item.status !== "done" ? item.workspace : null;
+  const hasOpenComments = item.entries.some((e) => e.state === "open" && e.url);
+  const hasFailingCi = item.reasons.some((r) => r.kind === "ci-failing");
 
   return (
     <Card className="space-y-2 text-sm">
@@ -230,6 +246,16 @@ export function InboxItemCard({
       )}
 
       {error && <StatusText variant="error">{error}</StatusText>}
+      {started && prWorkspace && (
+        <StatusText>
+          <Link
+            href={`/workspace/${encodeURIComponent(prWorkspace)}/operations?operationId=${encodeURIComponent(started.operationId)}`}
+            className="underline"
+          >
+            {started.label}
+          </Link>
+        </StatusText>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {isSlack && (
@@ -254,6 +280,25 @@ export function InboxItemCard({
             <Button variant="outline" disabled={busy !== null} onClick={() => void openChat()}>
               Chat
             </Button>
+          </>
+        )}
+        {prWorkspace && (
+          <>
+            {hasOpenComments && (
+              <>
+                <Button variant="outline" disabled={busy !== null} title={PR_ACTIONS.check.title} onClick={() => void prAction("check")}>
+                  Check if needed
+                </Button>
+                <Button variant="outline" disabled={busy !== null} title={PR_ACTIONS.validate.title} onClick={() => void prAction("validate")}>
+                  Validate
+                </Button>
+              </>
+            )}
+            {(hasOpenComments || hasFailingCi) && (
+              <Button variant="outline" disabled={busy !== null} title={PR_ACTIONS.triage.title} onClick={() => void prAction("triage")}>
+                {busy === "triage" ? "Reading the PRs…" : "Triage"}
+              </Button>
+            )}
           </>
         )}
         {item.status !== "done" && (

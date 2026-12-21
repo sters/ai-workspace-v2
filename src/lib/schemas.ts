@@ -114,12 +114,18 @@ export const resolveBaseConflictsSchema = z.object({
  * re-resolves each one against the live PR, so a stale id is skipped rather
  * than trusted.
  */
-export const validatePrCommentsSchema = z.object({
-  workspace: z.string().min(1, "workspace is required"),
-  threadIds: z.array(z.string().min(1)).min(1, "at least one threadId is required"),
-  /** What the human wrote on a selected thread, keyed by thread id. */
-  notes: z.record(z.string(), z.string()).optional(),
-});
+export const validatePrCommentsSchema = z
+  .object({
+    workspace: z.string().min(1, "workspace is required"),
+    threadIds: z.array(z.string().min(1)).default([]),
+    /** Comments by permalink, as the inbox has them: each selects the thread holding it. */
+    commentUrls: z.array(z.string().min(1)).default([]),
+    /** What the human wrote on a selected thread, keyed by thread id. */
+    notes: z.record(z.string(), z.string()).optional(),
+  })
+  .refine((d) => d.threadIds.length + d.commentUrls.length > 0, {
+    message: "at least one threadId or commentUrl is required",
+  });
 
 /**
  * Read the logs of a selection of failing checks, for the tab's triage of a CI
@@ -388,6 +394,12 @@ export const inboxProgressSchema = z.object({
   commentUrls: z.array(z.string()),
   ciRepos: z.array(z.string()),
   operationId: z.string().min(1),
+});
+
+/** Check, validate or triage a PR item's open comments (and, for triage, its failing CI) from the inbox. */
+export const inboxPrActionSchema = z.object({
+  itemId: z.coerce.number().int().positive("itemId is required"),
+  action: z.enum(["check", "validate", "triage"]),
 });
 
 export const inboxItemIdSchema = z.object({
