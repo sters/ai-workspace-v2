@@ -1,18 +1,11 @@
 /**
- * Prompt template for the PR review-comment validator.
+ * Prompt template for the PR review-comment validator, behind the Pull Requests tab's
+ * **validate** button. A person uses it when they cannot tell what a review comment
+ * asks for or whether it holds, so it returns an interpretation, a verdict and the
+ * evidence, not a fix or a reply.
  *
- * This is the agent behind the Pull Requests tab's **validate** button, and the
- * button exists for one situation: a human read a review comment and could not
- * tell what it was asking for or whether it holds. So the deliverable is
- * understanding — an interpretation, a verdict, and the evidence behind it — not
- * a fix and not a reply. Acting comes later, from a triage the human starts after
- * reading this.
- *
- * That shape decides two things about the wording. It is read-only, because a
- * validation that edited code would commit the human to an answer they pressed
- * the button to avoid deciding. And `unclear` is a first-class verdict rather
- * than a failure: an agent that picks a side to look decisive turns the button
- * into a coin flip, which is worse than no button.
+ * It is read-only, because the person has not decided to act yet. `unclear` is a valid
+ * verdict, so the agent does not pick a side without evidence.
  */
 
 import { fenceFor } from "@/lib/change-comments";

@@ -48,9 +48,6 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
   // phases[i], tagging later phases' events with the wrong label.
   const appendPhases = (newPhases: PipelinePhase[]) => {
     if (managed.operation.phases !== phaseInfos) {
-      // Defensive: callers are expected to alias these. If they ever diverge,
-      // fall back to keeping both in sync explicitly rather than silently
-      // dropping appended entries from the operation's phase list.
       managed.operation.phases = phaseInfos;
     }
     for (const p of newPhases) {
@@ -69,11 +66,9 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
 
   try {
     for (let i = startFromPhase; i < phases.length; i++) {
-      // Check if the operation was cancelled between phases
       if (managed.abortController.signal.aborted) {
         emitStatus(managed, "Operation cancelled");
         pipelineSuccess = false;
-        // Mark remaining phases as skipped
         for (let j = i; j < phases.length; j++) {
           emitPhaseUpdate(managed, j, phaseInfos[j].label, "skipped");
         }
@@ -90,14 +85,11 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
       let attempt = 0;
       let phaseSuccess = false;
 
-      // Store maxRetries on phaseInfo for UI visibility
       if (phaseInfos[i] && maxRetries > 0) {
         phaseInfos[i].maxRetries = maxRetries;
       }
 
-      // Retry loop: run the phase up to (1 + maxRetries) times
       do {
-        // On retry: emit retrying status and wait
         if (attempt > 0) {
           const retryInfo = { retryAttempt: attempt, maxRetries };
           emitPhaseUpdate(managed, i, phaseLabel, "retrying", retryInfo);
@@ -105,12 +97,8 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
 
           await delay(retryDelayMs, managed.abortController.signal);
           if (managed.abortController.signal.aborted) {
-            // A user kill landing inside the delay window is what normally
-            // cancels a retry, and the announcement above has already been
-            // written to the log. Say the retry did not happen — otherwise the
-            // log reads as though the phase re-ran on the same budget, which
-            // for a long Claude phase is a very different (and much more
-            // expensive) story than what actually occurred.
+            // The retry was already announced in the log, so record that it did
+            // not run.
             emitStatus(managed, `Phase ${phaseNum} retry ${attempt}/${maxRetries} cancelled — operation was interrupted`, phaseExtra);
             break;
           }
@@ -128,7 +116,6 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           : timeouts.claudeMs;
         const timeoutMs = phase.timeoutMs ?? defaultTimeout;
 
-        // Store timeout and start time on the phase info before emitting the update
         if (phaseInfos[i]) {
           phaseInfos[i].timeoutMs = timeoutMs;
           if (attempt === 0) {
@@ -139,9 +126,7 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
         const retryInfo = attempt > 0 ? { retryAttempt: attempt, maxRetries } : undefined;
         emitPhaseUpdate(managed, i, phaseLabel, "running", retryInfo);
 
-        // Set up timeout timer.
-        // For function phases, use a per-phase AbortController so that a timeout
-        // doesn't permanently abort the shared managed.abortController.
+        // Per-phase, so a timeout does not abort the shared managed.abortController.
         let timedOut = false;
         const phaseAbortController = phase.kind === "function"
           ? new AbortController()
@@ -161,26 +146,20 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           }
           timedOut = true;
           emitStatus(managed, `Phase ${phaseNum} timed out after ${timeoutMs}ms`, phaseExtra);
-          // Abort function phases via a per-phase abort controller
           if (phase.kind === "function" && phaseAbortController) {
             phaseAbortController.abort();
           }
-          // Kill all child processes for single/group phases.
-          // ClaudeProcess.kill() sends SIGTERM and internally schedules
-          // SIGKILL after 5 seconds, so no additional fallback is needed.
+          // kill() sends SIGTERM and schedules SIGKILL after 5 seconds itself.
           for (const [, entry] of managed.childProcesses) {
             try { entry.process.kill(); } catch { /* already exited */ }
           }
         };
         let timeoutTimer = setTimeout(onTimeout, timeoutMs);
 
-        // For function phases, swap the abort signal temporarily so the phase
-        // sees a per-phase signal that only fires on timeout, not permanently.
-        // The managed abort controller still fires for user-initiated kills.
+        // A function phase reads its signal from managed.abortController, so swap in one
+        // that fires on a user kill or on this phase's timeout, and restore it after.
         const originalAbortController = managed.abortController;
         if (phase.kind === "function" && phaseAbortController) {
-          // Create a combined controller: aborts if either the managed controller
-          // (user kill) or the phase controller (timeout) fires.
           const combinedController = new AbortController();
           const abortCombined = () => combinedController.abort();
           if (originalAbortController.signal.aborted) {
@@ -189,7 +168,6 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
             originalAbortController.signal.addEventListener("abort", abortCombined, { once: true });
             phaseAbortController.signal.addEventListener("abort", abortCombined, { once: true });
           }
-          // Temporarily replace the abort controller so runFunctionPhase sees the combined signal
           managed.abortController = combinedController;
         }
 
@@ -218,18 +196,15 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
         : undefined;
       emitPhaseUpdate(managed, i, phaseLabel, phaseSuccess ? "completed" : "failed", finalRetryInfo);
 
-      // Check phaseSuccess BEFORE calling onPhaseComplete.
-      // If the phase failed, break regardless of what onPhaseComplete returns.
       if (!phaseSuccess) {
         if (pipelineOptions?.onPhaseComplete) {
-          // Allow onPhaseComplete to see the failure, but only "abort" or "continue" are meaningful
+          // Anything but "continue" aborts.
           const action = pipelineOptions.onPhaseComplete(i, phase, phaseSuccess);
           if (action === "abort" || action !== "continue") {
             emitStatus(managed, `Phase ${phaseNum} failed, aborting pipeline`, phaseExtra);
             pipelineSuccess = false;
             break;
           }
-          // action === "continue": caller explicitly wants to continue past failure
           continue;
         }
         emitStatus(managed, `Phase ${phaseNum} failed, aborting pipeline`, phaseExtra);
@@ -245,13 +220,10 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           break;
         }
         if (action === "skip") {
-          // Skip the NEXT phase (i+1). Guard against out-of-bounds.
+          // Skips the next phase, not this one.
           if (i + 1 < phases.length) {
             emitPhaseUpdate(managed, i + 1, phaseInfos[i + 1]?.label ?? "", "skipped");
             emitStatus(managed, `Skipping phase ${phaseNum + 1}`, phaseExtra);
-            // Advance i so the loop increment brings us past the skipped phase.
-            // The for-loop will do i++ at the end of this iteration, so after
-            // setting i = i + 1 here, the next iteration will be i + 2.
             i++;
           }
           continue;

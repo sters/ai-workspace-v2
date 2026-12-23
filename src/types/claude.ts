@@ -182,9 +182,7 @@ export type DisplayNode =
       children: DisplayNode[];
     };
 
-// ---------------------------------------------------------------------------
 // CLI spawn types
-// ---------------------------------------------------------------------------
 
 export interface SpawnClaudeOptions {
   args: string[];
@@ -213,9 +211,7 @@ export type McpServerTools = {
   tools: string[];
 };
 
-// ---------------------------------------------------------------------------
 // MCP server config types
-// ---------------------------------------------------------------------------
 
 export type McpStdioServerConfig = {
   type?: "stdio";
@@ -254,9 +250,7 @@ export type McpServerEntry = {
   authStatus: McpAuthStatus;
 };
 
-// ---------------------------------------------------------------------------
 // Settings types
-// ---------------------------------------------------------------------------
 
 export const SETTINGS_SCOPES = ["project", "local", "user"] as const;
 export type SettingsScope = (typeof SETTINGS_SCOPES)[number];

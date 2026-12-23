@@ -1,44 +1,23 @@
 /**
- * `resolve-base-conflicts` — the operation behind the TODO forms' **Solve PR
- * base branch conflicts** button.
+ * `resolve-base-conflicts` — the operation behind the TODO forms' **Solve PR base
+ * branch conflicts** button. For each open pull request of the workspace: merge its
+ * base branch back in with `--no-ff`, hand any conflicts to an agent, and push.
  *
- * For each open pull request the workspace's worktrees have: merge its base
- * branch back in with `--no-ff`, hand any conflicts to an agent, and push as
- * soon as the merge is committed. A workspace worktree is cut from
- * `origin/<base>` once and never moves, so this is the state a PR drifts into
- * on its own while the base advances.
+ * `base-merge.ts` does the fetch, merge, check, commit and push. The agent only
+ * edits the conflicted files and cannot commit or push, so the leftover-marker check
+ * always runs before anything reaches the pull request.
  *
- * The split between deterministic work and the agent is the point. Everything
- * with one right answer — fetch, merge, verify, commit, push — is TypeScript in
- * `base-merge.ts`, and the agent is given exactly the part that needs judgment:
- * the content of the conflicted files. It cannot commit or push its own work, so
- * the leftover-marker check always runs between a resolution and someone else's
- * pull request.
+ * Three phases share a `MergeRun` object: `Merge base branches` → `Resolve
+ * conflicts` → `Commit and push`.
  *
- * **Three phases, one per thing that can go wrong**, sharing a `MergeRun` object
- * from the closure: `Merge base branches` → `Resolve conflicts` → `Commit and
- * push`. Each phase's own budget and result line tells the three failures apart
- * at a glance: a merge that never ran, a resolution that did not hold, a push
- * the remote rejected.
- *
- * What it costs is that a conflicted worktree is mid-merge *between* phases,
- * so each phase owns a rollback: `Resolve conflicts` rolls back what it broke or
- * was interrupted in, and `Commit and push` rolls back anything that fails its
- * check. A kill landing between phases still leaves a merge in progress, and the
- * next run reports exactly that rather than merging on top of it (`mergeBase
- * IntoBranch` refuses a worktree with `MERGE_HEAD`).
- *
- * The phases are also why the first two return `true` for a repository-level
- * problem: a failed phase aborts the pipeline (`execute-phases.ts`), which would
- * skip both the rollback and the push of a *different* repository's clean merge.
- * The run's verdict belongs to the last phase, which is the one that knows what
- * landed.
- *
- * What this deliberately does NOT do is verify the merge: no lint, no test, no
- * build. The pull request's own CI runs against the pushed merge commit, which
- * is where a bad resolution shows up, and the Pull Requests tab already triages a
- * red check into a fix. The phase result says so rather than implying the merge
- * was checked.
+ * - A conflicted worktree is mid-merge between phases, so each phase rolls back what
+ *   fails or is interrupted in it. A kill between phases leaves the merge in
+ *   progress, and `mergeBaseIntoBranch` refuses that worktree on the next run.
+ * - The first two phases return `true` for a repository-level problem. A failed
+ *   phase aborts the pipeline, which would skip the rollback and the push of another
+ *   repository's clean merge. The last phase decides the run's result.
+ * - The merge is not linted, tested or built here; the pull request's CI does that,
+ *   and the phase result says so.
  */
 
 import path from "node:path";

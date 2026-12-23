@@ -6,9 +6,9 @@ import { parseBody } from "@/lib/validate";
  * The failing checks' logs, read on demand when a human ticks them for triage.
  *
  * A POST rather than part of the tab's GET: a log costs a `gh` round trip per
- * check and nobody reads it until they decide to act, while that GET runs on
- * every mount and focus. Per-check failures come back as a `reason` instead of a
- * non-200, so one unreadable log does not block the triage.
+ * check, and that GET runs on every mount and focus. Per-check failures come back
+ * as a `reason` instead of a non-200, so one unreadable log does not block the
+ * triage.
  */
 export async function POST(
   request: Request,

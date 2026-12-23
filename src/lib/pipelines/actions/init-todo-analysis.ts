@@ -14,7 +14,7 @@ import { buildPlannerPrompt } from "@/lib/templates";
 import { STEP_TYPES } from "@/types/pipeline";
 import type { PipelinePhase } from "@/types/pipeline";
 import type { InteractionLevel } from "@/types/prompts";
-import { getTimeoutDefaults } from "@/lib/pipeline-manager";
+import { getTimeoutDefaults } from "@/lib/pipeline";
 import { readRepoGuidance } from "@/lib/workspace/repo-guidance";
 import { readRepoLessons } from "@/lib/lessons";
 import { buildCommitSnapshotPhase } from "./commit-snapshot";

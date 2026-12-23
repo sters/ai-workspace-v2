@@ -1,13 +1,11 @@
 /**
- * The instruction behind the Changes tab's **Make TODOs** button: the comments
- * the user left on lines of the workspace's diff, as the `instruction` of the
- * `update-todo` phase an `autonomous` run starts with.
+ * The instruction behind the Changes tab's **Make TODOs** button: the comments the
+ * user left on the workspace's diff, as the `instruction` of the `update-todo` phase
+ * an `autonomous` run starts with.
  *
- * Like the Pull Requests tab's triage, the comments come from a human who has
- * already decided they want the work, so the instruction asks for them to be
- * planned rather than judged. Unlike it, the author is the workspace's own user
- * writing on their own uncommitted work, so there is no thread to reply to and
- * nothing to record for `create-pr`.
+ * The user has already decided they want the work, so it asks for the comments to be
+ * planned, not judged. There is no thread to reply to, so nothing is recorded for
+ * `create-pr`.
  *
  * Built in the browser, so it imports nothing with node dependencies.
  */

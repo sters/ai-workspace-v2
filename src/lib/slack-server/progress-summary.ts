@@ -1,13 +1,9 @@
 /**
- * Compress an in-progress conversation turn's assistant text into a single
- * short status line, using a cheap model (default haiku). Used by the Slack
- * conversation heartbeat so a long turn shows "roughly what it's doing right
- * now" instead of dumping raw assistant output into the thread.
+ * Compress an in-progress conversation turn's text into one short status line with a
+ * cheap model (default haiku), for the Slack conversation heartbeat.
  *
- * This is a one-shot, throwaway `runClaude` call: no session is captured or
- * resumed, and failures/timeouts resolve to `undefined` so the caller can fall
- * back to a bare liveness marker. It deliberately carries no slack-chat system
- * prompt — it's a neutral summarizer, not part of the conversation.
+ * A one-shot `runClaude` call with no session and no slack-chat system prompt.
+ * Failures and timeouts resolve to `undefined`, and the caller posts a bare marker.
  */
 
 import { runClaude } from "@/lib/claude";

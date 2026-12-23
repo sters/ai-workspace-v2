@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach } from "bun:test";
 import { mocked } from "@/__tests__/helpers/mocks";
 import type { PhaseFunctionContext, PipelinePhase, GroupChild } from "@/types/pipeline";
 
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   getOperation: vi.fn(),
 }));
 vi.mock("@/lib/config", () => ({
@@ -40,7 +40,7 @@ import { buildBatchPipeline } from "@/lib/pipelines/batch";
 import { buildUpdateTodoPipeline } from "@/lib/pipelines/update-todo";
 import { buildExecutePipeline } from "@/lib/pipelines/execute";
 import { buildCreatePrPipeline } from "@/lib/pipelines/create-pr";
-import { getOperation } from "@/lib/pipeline-manager";
+import { getOperation } from "@/lib/pipeline";
 
 const mockBuildUpdateTodo = mocked(buildUpdateTodoPipeline);
 const mockBuildExecute = mocked(buildExecutePipeline);

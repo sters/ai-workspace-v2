@@ -1,4 +1,4 @@
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildOperationPrunePipeline } from "@/lib/pipelines/operation-prune";
 import { operationPruneSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

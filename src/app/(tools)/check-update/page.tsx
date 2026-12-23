@@ -24,7 +24,6 @@ export default function CheckUpdatePage() {
     <div>
       <PageHeader
         title="Check Update"
-        description="Check for available updates to ai-workspace-v2."
         onRefresh={() => mutate()}
       />
 

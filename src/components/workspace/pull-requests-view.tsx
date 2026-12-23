@@ -350,7 +350,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
     router.push(chatPagePath(workspaceName));
   };
 
-  if (isLoading) return <StatusText>Loading pull requests…</StatusText>;
+  if (isLoading) return <StatusText>Loading pull requests...</StatusText>;
 
   if (error) {
     return (
@@ -511,7 +511,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
                   )}
                 </p>
                 {repo.isLoading && !repo.pr && !repo.problem ? (
-                  <StatusText className="text-xs">Loading pull request…</StatusText>
+                  <StatusText className="text-xs">Loading pull request...</StatusText>
                 ) : (
                   <>
                     {/* "No PR yet" and "`gh` failed" read the same from a distance,

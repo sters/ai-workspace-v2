@@ -42,17 +42,11 @@ const DEFAULT_UPDATE_TODO_INSTRUCTION =
 /**
  * Wall-clock budgets for the cycle phases.
  *
- * Each cycle phase runs a whole sub-pipeline through `runSubPhases`, which
- * **ignores** the sub-phases' own `timeoutMs` — so the budget here is the only
- * one that applies, and it has to cover every sub-phase end to end, not just
- * the slowest one. A wrapper tighter than the pipeline it wraps fires first and
- * makes the sub-pipeline's own budgeting dead code.
+ * `runSubPhases` ignores the sub-phases' own `timeoutMs`, so the budget here is the
+ * only one that applies and has to cover every sub-phase end to end.
  *
- * These are deliberately generous rather than tuned: overshooting costs nothing
- * (a phase that finishes early just proceeds), while undershooting is expensive
- * twice over, because `execute-phases.ts` retries a timed-out phase on the same
- * budget — so it times out again, up to `maxRetries` times, re-running every
- * Claude child from scratch each time.
+ * Keep them generous: a phase that finishes early just proceeds, while one that
+ * times out is retried from scratch on the same budget, up to `maxRetries` times.
  */
 const CYCLE_BUDGETS_MS = {
   /** `review.ts`: reviewer group (scales with repo count) + constraints (10min) + collect (20min). */
@@ -709,17 +703,13 @@ export function buildAutonomousPipeline(input: {
     };
   }
 
-  // README clarity gate (init path only): decide whether the drafted README is
-  // a clear enough contract to implement autonomously. If yes, append cycle 1.
-  // If too vague, stop the run and recommend the human refine it via update-readme.
+  // README clarity gate (init path only): decide whether the drafted README is a clear
+  // enough contract to implement autonomously. If yes, append cycle 1; if not, stop
+  // and recommend refining it via update-readme.
   //
-  // The criteria-feasibility judge runs as a second child of this same phase
-  // rather than as a phase behind it. Both read only the drafted README (plus,
-  // for feasibility, the worktrees) and ask independent questions of it — is the
-  // contract clear, and is each `(auto)` criterion achievable here — so running
-  // them in sequence bought nothing but wall clock. This phase keeps
-  // `README_CLARITY_PHASE_LABEL` so the Slack notifier still finds the stop
-  // message by phase label.
+  // The criteria-feasibility judge is independent of it, so it runs as a second child
+  // of this phase. The Slack notifier finds the stop message by
+  // `README_CLARITY_PHASE_LABEL`.
   function buildReadmeClarityGatePhase(): PipelinePhase {
     return {
       kind: "function",

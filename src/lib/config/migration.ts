@@ -157,13 +157,13 @@ function findSectionEnd(lines: string[], sectionName: string): number {
 export function migrateConfigContent(content: string): string {
   let lines = content.split("\n");
 
-  // --- Phase 1: Comment out unknown active keys ---
+  // Phase 1: Comment out unknown active keys
   lines = commentOutUnknownKeys(lines);
 
-  // --- Phase 2: Add missing entries ---
+  // Phase 2: Add missing entries
   lines = addMissingEntries(lines);
 
-  // --- Phase 3: Add per-type override hint if operations section exists ---
+  // Phase 3: Add per-type override hint if operations section exists
   lines = addTypeOverrideHint(lines);
 
   return lines.join("\n");

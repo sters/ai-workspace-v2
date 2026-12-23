@@ -47,22 +47,15 @@ import { cn, formatBytes } from "@/lib/utils";
 import type { ChangedFile, ChangedFileStatus, FileDiff, RepoChangeSet } from "@/types/changes";
 
 /**
- * Every worktree's change against its base branch: one collapsible group per
- * repository, each a file tree, beside every changed file's diff in one list
- * read top to bottom, the way a pull request's files are. A diff is read only
- * as its file nears the visible part of the list, so a large change costs
- * nothing for the files nobody scrolls to.
+ * Every worktree's change against its base branch: a file tree per repository
+ * beside all the diffs in one list. A diff is read only as its file nears the
+ * visible part of the list.
  *
- * Lines selected in a diff can be commented on, the comment shown under them the
- * way a pull request review shows it. The comments are collected across files
- * and handed over together: as the opening message of a new chat session, or as
- * an `autonomous` run that plans what they ask for and carries it out.
+ * Comments on selected lines are collected across files and handed over together,
+ * as the opening message of a chat or as an `autonomous` run. The latest review's
+ * findings and the PRs' open review threads are shown under the lines they name.
  *
- * The latest review's findings and the PRs' open review threads are shown the
- * same way, under the lines they name.
- *
- * A file clicked in the tree lives in `?repo=&file=`, so a reload and a pasted
- * link scroll to it.
+ * The file clicked in the tree lives in `?repo=&file=`.
  */
 export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
   const router = useRouter();

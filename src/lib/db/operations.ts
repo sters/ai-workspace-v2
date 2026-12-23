@@ -245,9 +245,8 @@ export function updateOperationMeta(
  * Write a result summary for a settled operation that has none, leaving an
  * existing one alone. Returns whether it landed.
  *
- * The guard is in SQL rather than in the caller because the caller derives the
- * summary from the event stream, which is also what the operation's own
- * completion does — the row is the one place that can decide which wins.
+ * The guard is in SQL because the operation's own completion may write the row at
+ * the same time.
  */
 export function fillMissingOperationResultSummary(
   id: string,

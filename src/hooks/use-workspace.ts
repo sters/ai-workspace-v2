@@ -64,16 +64,11 @@ export function useReviews(name: string) {
 
 /**
  * The PRs on this workspace's branches, with their review threads, CI state and
- * any recorded validation verdicts.
+ * recorded validation verdicts.
  *
- * What is shown is each PR's last recorded read — the PR watcher's, or this
- * tab's — so opening the tab costs no `gh` call. Only a repository with
- * nothing recorded (no PR yet, or one the watcher has not read) is read over
- * `gh` on open, once per page. The list is on `SWR_REFRESH_INTERVAL` because it
- * is a local read, so the watcher's next read shows up by itself.
- *
- * `refresh` is the deliberate one: it reads every PR over `gh` past the server
- * cache, which is the only way to see a comment or a CI result from seconds ago.
+ * Shows each PR's last recorded read, so opening the tab costs no `gh` call; only a
+ * repository with nothing recorded is read over `gh`, once per page. `refresh`
+ * reads every PR over `gh`, past the server cache.
  */
 export interface RepoPullRequestState extends RepoPullRequestRead {
   repoName: string;

@@ -31,7 +31,6 @@ export async function POST(request: Request) {
     if (!parsed.success) return parsed.response;
     const { content } = parsed.data;
 
-    // Validate YAML syntax.
     if (content.trim()) {
       let yamlParsed: unknown;
       try {

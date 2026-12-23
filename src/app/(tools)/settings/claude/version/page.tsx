@@ -16,7 +16,6 @@ export default function ClaudeVersionPage() {
     <div>
       <PageHeader
         title="Claude Version"
-        description="The currently installed Claude Code CLI version."
         onRefresh={() => mutate()}
       />
       <FetchStatus

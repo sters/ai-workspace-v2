@@ -1,5 +1,5 @@
 import { getScheduledTask, updateScheduledTaskState } from "@/lib/db/scheduled-tasks";
-import { ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { ConcurrencyLimitError } from "@/lib/pipeline";
 import { startScheduledTaskRun } from "@/lib/scheduled-tasks";
 import { scheduledTaskIdSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

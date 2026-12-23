@@ -5,8 +5,7 @@ import { CHAT_BUSY_IDLE_MS, CHAT_NOTIFY_MIN_WORK_MS } from "./constants";
  *
  * Claude's TUI brackets every turn with the OSC 9;4 terminal-progress marker:
  * `ESC ] 9;4;3; BEL` (indeterminate) when the turn starts, `ESC ] 9;4;0; BEL`
- * (cleared) when it returns to the prompt — measured across a session's second
- * and third turns, not just the opening one.
+ * (cleared) when it returns to the prompt.
  */
 export interface TurnProgress {
   /** `null` until a marker has been seen at all. */
@@ -60,22 +59,15 @@ export interface ChatActivityState {
 }
 
 /**
- * Whether a session is working rather than waiting for the user to type.
- * The one predicate behind both the sidebar's `busy` flag and the
- * turned-waiting notification, so the two cannot disagree about what silence
- * means.
+ * Whether a session is working rather than waiting for the user to type. Used by
+ * both the sidebar's `busy` flag and the turned-waiting notification.
  *
- * Both halves are needed, and each covers a state the other gets wrong.
- * Silence alone counts *any* PTY output as work, and an idle session writes
- * plenty: it echoes every keystroke, repaints on the SIGWINCH a sidebar
- * collapse raises, and answers focus reports and mouse events the browser
- * terminal sends — measured on an idle session, all of them output, none of
- * them work. The marker alone is wrong in the mirror case: Claude blocked on a
- * permission prompt keeps its turn open, so progress stays set while the thing
- * being waited on is the human.
+ * Neither signal is enough alone. An idle session also writes output (keystroke
+ * echo, repaints on resize, answers to focus and mouse events), so recent output
+ * does not mean work. And a turn blocked on a permission prompt stays open, so an
+ * open turn does not mean work either.
  *
- * An unknown turn state means silence decides, so a Claude build or terminal
- * that writes no marker behaves as before rather than reading as idle forever.
+ * When the turn state is unknown, silence decides.
  */
 export function isSessionBusy(
   session: { lastOutputAt: number; progress?: TurnProgress },
@@ -86,16 +78,13 @@ export function isSessionBusy(
 }
 
 /**
- * The sessions that have just stopped working — the busy→waiting transition the
- * sidebar indicator renders as blue→muted — marking each as judged so it is
- * reported once per turn.
+ * The sessions that have just gone from busy to waiting, each marked as judged so
+ * it is reported once per turn.
  *
- * A quiet period is only worth a notification when the session *worked* through
- * it. The PTY also echoes every keystroke, so a burst of typing looks exactly
- * like output; what separates the two is that an echo arrives milliseconds
- * after its input, where a turn's last output comes long after the Enter that
- * started it. `CHAT_NOTIFY_MIN_WORK_MS` is that gap, and it doubles as the "the
- * user is still watching" cutoff for a turn that finished in seconds.
+ * Only a session that worked is reported. A keystroke echo arrives milliseconds
+ * after its input, a turn's last output much later: `CHAT_NOTIFY_MIN_WORK_MS` is
+ * the gap that separates them, and also skips turns short enough that the user is
+ * still watching.
  */
 export function takeSessionsTurnedWaiting<T extends ChatActivityState>(
   sessions: Iterable<T>,

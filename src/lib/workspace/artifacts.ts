@@ -1,14 +1,10 @@
 /**
- * Read-only access to a workspace's `artifacts/` directory.
+ * Read-only access to a workspace's `artifacts/` directory, including files no other
+ * tab reads.
  *
- * Reviews, research reports and the memo have their own tabs, which read the
- * files they know the shape of. This reads the directory as a directory, so a
- * file no tab was written for — the known-findings ledger, a grounding store, a
- * note an agent decided to write — is still reachable.
- *
- * Every path arrives from a query string, so `resolveArtifactPath` is the only
- * way in: it refuses anything that lands outside `artifacts/`, symlinks
- * included, and the walk never follows one out either.
+ * Paths come from a query string, so go through `resolveArtifactPath`: it refuses
+ * anything outside `artifacts/`, symlinks included. The walk does not follow one out
+ * either.
  */
 
 import { pathExists } from "@/lib/fs";

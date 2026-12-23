@@ -4,9 +4,7 @@ import type { ChatSessionInfo, SessionState, ServerMessage } from "@/types/chat"
 import { chatWsUrl } from "@/lib/api/client-config";
 
 
-// ---------------------------------------------------------------------------
 // localStorage helpers
-// ---------------------------------------------------------------------------
 
 function chatStorageKey(workspaceId: string): string {
   return `aiw-chat:${workspaceId}`;
@@ -371,7 +369,6 @@ export function useChatSession(
       switch (msg.type) {
         case "started":
           setState("running");
-          // Save session to localStorage for resume
           if (msg.sessionId) {
             sessionIdRef.current = msg.sessionId;
             saveChatSession(workspaceId, msg.sessionId);
@@ -487,7 +484,6 @@ export function useChatSession(
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "kill" }));
     }
-    // Clear localStorage on explicit kill
     clearChatSession(workspaceId);
   }, [workspaceId]);
 

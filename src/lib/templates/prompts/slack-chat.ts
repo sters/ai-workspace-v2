@@ -1,22 +1,14 @@
 /**
  * Prompts for free-form conversation from Slack.
  *
- * The session inherits the host's ambient Claude permissions, so Claude may
- * be able to use Bash, git, gh, and MCP servers. The write policy is NOT
- * enforced at the tool layer — it is enforced entirely by the system prompt
- * below: read-only by default, with writes allowed only when the user
- * explicitly asks for them, and repository/codebase and destructive operations
- * forbidden regardless. Code changes reach the repositories only through the
- * ai-workspace operations it may start (`slackAiwTools`). Keep that language
- * precise. A requested write has one
- * sanctioned destination — the per-thread scratch directory named in the first
- * turn (see `@/lib/slack-server/chat-scratch`) — because a model given nothing
- * but a prohibition picks its own location, and a file it invents under
- * `workspace/` is invisible to the WebUI and undeletable from Slack.
+ * The session has the host's ambient Claude permissions, and the write policy is
+ * enforced only by the system prompt below, so keep that language precise: read-only
+ * by default, writes only when the user explicitly asks, repository and destructive
+ * changes never. Code changes go through the ai-workspace operations it may start
+ * (`slackAiwTools`). Requested files go to the per-thread scratch directory named in
+ * the first turn (`@/lib/slack-server/chat-scratch`).
  *
- * The session is not scoped to a single workspace: it runs at the ai-workspace
- * root so Claude can explore `workspace/` (per-workspace state) and
- * `repositories/` (the checked-out repos) on demand.
+ * It runs at the ai-workspace root, so it can read `workspace/` and `repositories/`.
  */
 
 /**

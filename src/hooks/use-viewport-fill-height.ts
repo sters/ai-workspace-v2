@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 /**
- * The height that takes an element from where it sits on the page to the
- * bottom of the viewport, for a panel that should fill the screen whatever its
- * content's length.
+ * The height from an element's top to the bottom of the viewport, for a panel that
+ * fills the screen.
  *
- * Measured from the document rather than the viewport, so the answer does not
- * depend on how far the page happened to be scrolled when it was taken, and
- * re-measured on a window resize and whenever the page's layout moves (content
- * appearing above the element shifts its top). Scrolling does not re-measure:
- * resizing an editor on every scroll frame would fight the scroll.
+ * Measured from the document, so the scroll position does not affect it, and again
+ * on window resize and when the layout above moves. Scrolling does not re-measure.
  */
 export function useViewportFillHeight({
   bottomGap = 0,

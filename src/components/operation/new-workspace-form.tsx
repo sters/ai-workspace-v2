@@ -7,7 +7,7 @@ import { Input } from "@/components/shared/forms";
 import { RepositoryPicker } from "@/components/shared/forms/repository-picker";
 import { SnippetPicker } from "@/components/shared/forms/snippet-picker";
 import { postJson, refusalReason } from "@/lib/api";
-import { SELECTED_REPOS_HEADING, withSelectedRepositories } from "@/lib/task-description";
+import { withSelectedRepositories } from "@/lib/task-description";
 import type { OperationType } from "@/types/operation";
 
 /** Repository paths or PR URLs as typed: whitespace- or comma-separated. */
@@ -90,17 +90,14 @@ export function NewWorkspaceForm({
           id="new-description"
           value={description}
           onChange={(e) => describe(e.target.value)}
-          placeholder={"e.g., Add retry logic to the payment service in github.com/org/payment-api\ne.g., https://example.atlassian.net/browse/PROJ-123 を実装する\ne.g., github.com/org/frontend と github.com/org/api に認証機能を追加"}
+          placeholder={"e.g., Add retry logic to the payment service in github.com/org/payment-api\ne.g., Implement https://example.atlassian.net/browse/PROJ-123\ne.g., Add authentication to github.com/org/frontend and github.com/org/api"}
           className="w-full rounded-md border bg-background px-2 py-1.5 text-sm disabled:opacity-50"
           rows={6}
           autoFocus
         />
         <p className="mt-1 text-xs text-muted-foreground">
-          Start autonomous has Claude work out the task type, repositories and name, plan, and
-          carry the work through. Start chat only creates the workspace and a branch per
-          repository, keeps this text verbatim as the README&apos;s Initial Request, and hands it to
-          an interactive chat — or, for a PR review, starts the review. A PR URL among the
-          repositories checks out that PR&apos;s branch and may stand in for the text.
+          Start autonomous plans the task and carries it through. Start chat only creates the
+          workspace and opens a chat with this text, or starts the review of a PR.
         </p>
       </div>
 
@@ -123,11 +120,8 @@ export function NewWorkspaceForm({
             className="w-full"
           />
           <p className="mt-1 text-xs text-muted-foreground">
-            Not cloned yet, the same repository twice with a <code>:alias</code> suffix for a
-            second worktree, or a PR URL. Start autonomous appends these and the ticked ones to
-            the description under <code className="font-mono">{SELECTED_REPOS_HEADING}</code>, so
-            for it a repository named in the description works just as well; Start chat needs at
-            least one here.
+            For a repository not cloned yet, a second worktree of one (add <code>:alias</code>),
+            or a PR URL to check out its branch. Start chat needs at least one repository.
           </p>
         </div>
       </div>

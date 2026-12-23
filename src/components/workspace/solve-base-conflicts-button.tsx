@@ -2,14 +2,11 @@ import { GitMerge } from "lucide-react";
 import type { OperationType } from "@/types/operation";
 
 /**
- * Starts the `resolve-base-conflicts` operation: merge each open PR's base
- * branch back in, resolve whatever conflicts with an agent, push.
+ * Starts the `resolve-base-conflicts` operation: merge each open PR's base branch
+ * back in, have an agent resolve the conflicts, push.
  *
- * Unlike the "Address PR Reviews" button it sits next to, this one is not a
- * quick-fill — there is no instruction a TODO-driven run could carry, because
- * the executor is forbidden from pushing and the merge has to be committed and
- * pushed by the same phase that verified it. So the click starts the operation
- * directly, and the label says "Solve", not "describe".
+ * It starts the operation directly instead of filling in an instruction, because
+ * the executor of a TODO-driven run is not allowed to push.
  */
 export function SolveBaseConflictsButton({
   workspacePath,

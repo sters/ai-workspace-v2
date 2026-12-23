@@ -3,15 +3,11 @@ export interface ChatSessionInfo {
   workspaceId: string;
   startedAt: number;
   /**
-   * Whether the session is working rather than waiting for the user to type.
-   * Derived server-side from how recently the PTY wrote, so no caller has to
-   * compare its own clock against the chat server's.
+   * Whether the session is working rather than waiting for the user to type, derived on the chat
+   * server from the PTY.
    *
-   * Optional because the chat server is a separate process from the web
-   * server: under `dev:hot` only the latter reloads, so a chat server started
-   * before this field existed answers without it. Absence must read as
-   * unknown, never as `false` — the field is reported by the one process that
-   * can see the PTY, and guessing `false` labels a working session idle.
+   * Optional because the chat server can be running an older build than the web server. Absent means
+   * unknown, never `false`.
    */
   busy?: boolean;
   /** The Slack thread whose conversation this session continues. */

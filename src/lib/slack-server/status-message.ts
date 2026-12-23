@@ -5,8 +5,8 @@ import type { WebClient } from "@slack/web-api";
  * edited in place: {@link CREATING_WORKSPACE}, then the workspace header over
  * {@link WORKING}, then the header over {@link DONE} or {@link FAILED}. A
  * thread bound to a workspace starts from the header, since nothing is
- * created. The result itself is posted as a new message: the work usually
- * takes long, and an edit notifies nobody.
+ * created. The result itself is posted as a new message, because an edit
+ * sends no notification.
  */
 
 type ChatClient = Pick<WebClient, "chat">;

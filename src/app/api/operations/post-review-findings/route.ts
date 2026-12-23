@@ -1,5 +1,5 @@
 import { resolveWorkspaceName } from "@/lib/config";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildPostReviewFindingsPipeline } from "@/lib/pipelines/post-review-findings";
 import { postReviewFindingsSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

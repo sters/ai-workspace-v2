@@ -4,7 +4,7 @@ const mockStartOperationPipeline = vi.fn();
 const mockBuildAutonomousPipeline = vi.fn(() => [{ kind: "single" }]);
 class ConcurrencyLimitError extends Error {}
 
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   startOperationPipeline: (...a: unknown[]) => mockStartOperationPipeline(...a),
   ConcurrencyLimitError,
 }));

@@ -14,7 +14,7 @@ vi.mock("@/lib/config", () => ({
 }));
 
 const running: OperationListItem[] = [];
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   getOperationSummaries: () => running,
 }));
 

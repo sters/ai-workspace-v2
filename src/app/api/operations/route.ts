@@ -1,4 +1,4 @@
-import { getOperationSummaries } from "@/lib/pipeline-manager";
+import { getOperationSummaries } from "@/lib/pipeline";
 import { listStoredOperations, listRecentFinishedOperations } from "@/lib/operation-store";
 import type { OperationListFilter, OperationListItem } from "@/types/operation";
 
@@ -88,7 +88,6 @@ export function GET(request: Request) {
       merged = merged.filter((op) => op.workspace === workspace);
     }
 
-    // Sort: running first, then by startedAt descending
     merged.sort((a, b) => {
       if (a.status === "running" && b.status !== "running") return -1;
       if (a.status !== "running" && b.status === "running") return 1;

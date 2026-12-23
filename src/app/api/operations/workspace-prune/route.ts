@@ -1,4 +1,4 @@
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildWorkspacePrunePipeline } from "@/lib/pipelines/workspace-prune";
 import { workspacePruneSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

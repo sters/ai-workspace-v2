@@ -1,4 +1,4 @@
-import { submitAnswer } from "@/lib/pipeline-manager";
+import { submitAnswer } from "@/lib/pipeline";
 import { operationAnswerSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";
 

@@ -104,16 +104,9 @@ export function ReviewDetail({
 }
 
 /**
- * One per-repo report, read when it is opened rather than with the session.
- *
- * A cycle writes a `REVIEW-*`, `VERIFY-*` and `CONSTRAINTS-*` per repository, so
- * a session's reports run to hundreds of kilobytes — all of it fetched, parsed
- * and rendered as markdown to show a row of collapsed headings. The body reads
- * through the artifacts file route, which is the same reader the Artifacts tab
- * uses and bounds the read.
- *
- * `open` is React's, and the summary's own toggle is prevented: the body is
- * mounted only while open, and that is what makes the read lazy.
+ * One per-repo report, read when it is opened: a session's reports can run to
+ * hundreds of kilobytes. The body is mounted only while open, which is what makes
+ * the read lazy.
  */
 function ReviewReportSection({
   workspaceName,

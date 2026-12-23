@@ -2,25 +2,15 @@ import path from "node:path";
 import { getWorkspaceConfigDir } from "@/lib/config/workspace-dir";
 
 /**
- * The Slack conversation runs at the ai-workspace root with no tool-layer
- * restrictions, so the only thing keeping it out of `workspace/` and
- * `repositories/` is its system prompt. A prohibition alone leaves a request
- * that genuinely needs a file ("keep these notes", "save that diff") with
- * nowhere to go, and the model then invents a location — a stray
- * `workspace/<something>.yml` is the observed failure, and it is unreachable
- * from both ends: the WebUI skips every non-directory entry under `workspace/`
- * (`listWorkspaces`), and the prompt forbids the conversation from deleting
- * anything.
+ * One writable directory per Slack thread, named in the conversation's prompt.
  *
- * So the prompt names one sanctioned writable directory instead, per Slack
- * thread. Per-thread rather than shared because two threads asked for `notes.md`
- * would otherwise overwrite each other, and because a thread's leftovers can be
- * removed as a unit.
+ * The conversation runs at the ai-workspace root and only its system prompt keeps it
+ * out of `workspace/` and `repositories/`. Without a named place, a request that
+ * needs a file makes the model invent one, such as `workspace/<something>.yml`,
+ * which the WebUI does not list and the prompt forbids deleting.
  *
- * Nothing is created here: the path is only computed and handed to the model,
- * which creates it on demand. Creating it eagerly would leave an empty
- * directory behind for every Slack mention, which is the litter this exists to
- * prevent.
+ * Only the path is computed here; the model creates the directory when it needs it,
+ * so a mention that writes nothing leaves nothing behind.
  */
 
 /** Directory under `.ai-workspace/` holding all per-thread scratch space. */

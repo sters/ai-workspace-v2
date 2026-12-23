@@ -7,15 +7,9 @@ export function getMaxConcurrentOperations(): number {
 }
 
 /**
- * Max Claude children started concurrently within one parallel group.
- *
- * Read at call time, and shared by both places that build a group semaphore —
- * `runGroupPhase` (top-level `kind: "group"` phases) and `ctx.runChildGroup`
- * (groups run from inside a function phase, which is the path `autonomous`
- * takes).
- *
- * Clamped to >= 1 because `new Semaphore(n)` throws below that, which would fail
- * the phase outright rather than degrade.
+ * Max Claude children started concurrently within one parallel group. Read at call
+ * time, by `runGroupPhase` and `ctx.runChildGroup`. Clamped to >= 1 because
+ * `new Semaphore(n)` throws below that.
  */
 export function getMaxGroupConcurrency(): number {
   return Math.max(1, Math.floor(getConfig().operations.maxGroupConcurrency));
@@ -24,10 +18,8 @@ export function getMaxGroupConcurrency(): number {
 /**
  * Wall-clock allowance per TODO item of batch capacity in an execute phase.
  *
- * Deliberately loose: a phase killed by
- * its timeout is retried on the *same* budget, so it times out again and
- * re-runs every Claude child from scratch (see **Phase retries**). Overshooting
- * costs nothing — a batch that finishes early just proceeds.
+ * Keep it loose: a phase that times out is retried from scratch on the same
+ * budget, while a batch that finishes early just proceeds.
  */
 export const PER_ITEM_BUDGET_MS = 3 * 60 * 1000;
 
@@ -41,16 +33,11 @@ export const ROUTINE_BATCH_COUNT = 2;
 /**
  * Budget for an execute phase covering `batchCount` batches of `batchSize`.
  *
- * Sized per **item of batch capacity**, not per batch, so raising `batchSize`
- * does not shrink the budget for identical work packed into fewer batches. Budgeting capacity (items rounded
- * up to a multiple of `batchSize`) rather than the exact item count deliberately
- * over-allocates on the one-item-over case.
+ * Sized per item of batch capacity, not per batch, so raising `batchSize` does not
+ * shrink the budget for the same work. Rounding up to whole batches over-allocates.
  *
- * Shared by both places that budget execute work — `buildExecutePipeline`, which
- * knows the real batch count, and `autonomous`'s cycle phase, which wraps that
- * pipeline through `runSubPhases` and so supplies the only budget that actually
- * applies. A wrapper tighter than the pipeline it wraps fires first and makes
- * the inner sizing dead code.
+ * Used by `buildExecutePipeline` and by `autonomous`'s cycle phase, whose budget is
+ * the only one that applies because `runSubPhases` ignores the inner ones.
  */
 export function executePhaseBudgetMs(batchCount: number, batchSize: number): number {
   return Math.max(1, batchCount) * batchSize * PER_ITEM_BUDGET_MS + 5 * 60 * 1000;

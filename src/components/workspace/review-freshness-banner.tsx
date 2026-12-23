@@ -19,17 +19,13 @@ function repoLine(repo: RepoReviewFreshness): string {
 }
 
 /**
- * "The PR moved since this was reviewed" — and the button that acts on it.
+ * Says the PR moved since the last review, and offers a re-review.
  *
- * Re-review is a separate action from Review because it **mutates the
- * worktree**: it fetches and fast-forwards each repo onto the branch it tracks
- * before reading anything. That is the only way a second review of an updated
- * PR sees the new commits, and it is also why it is not the default — on a
- * workspace whose branch the pipeline itself is writing, moving HEAD is the
- * wrong thing to do.
+ * Re-review is separate from Review because it moves the worktree: it fetches and
+ * fast-forwards each repo onto its tracked branch first. That is wrong for a
+ * workspace whose branch the pipeline itself is writing.
  *
- * Renders nothing when there is nothing to act on, which is the common case:
- * no PR, never reviewed, or a review that still describes the PR head.
+ * Renders nothing when there is no PR, no review, or the review is current.
  */
 export function ReviewFreshnessBanner({ workspaceName }: { workspaceName: string }) {
   const { workspace } = useWorkspace(workspaceName);

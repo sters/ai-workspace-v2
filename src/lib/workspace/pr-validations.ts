@@ -1,16 +1,9 @@
 /**
- * The workspace's PR-comment validation store (`artifacts/pr-validations.json`).
+ * The workspace's PR-comment validation store (`artifacts/pr-validations.json`): an agent's
+ * read of a review comment against the code, from the tab's **validate** button. Stored so it
+ * survives a reload and a later triage can read it.
  *
- * A validation is what the tab's **validate** button produces: an agent's read
- * of one review comment against the code, for the case where a human cannot tell
- * what the reviewer is asking for. It is persisted rather than left in the
- * operation log because the point of validating is to decide afterwards — the
- * verdict has to survive a reload and be readable by the triage that may follow
- * it (the validate → triage route).
- *
- * One file rather than one file per thread: every write comes from the parent
- * function phase, which serializes them, so the whole-file rewrite cannot race,
- * and the tab needs all verdicts at once anyway.
+ * One file, because every write comes from the parent function phase, which serializes them.
  */
 
 import path from "node:path";

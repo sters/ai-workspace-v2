@@ -1,5 +1,5 @@
 import { resolveWorkspaceName } from "@/lib/config";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildHarvestLessonsPipeline } from "@/lib/pipelines/harvest-lessons";
 import { harvestLessonsSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

@@ -1,14 +1,11 @@
 /**
- * The parts of a new pull request's title that have one right answer.
+ * The parts of a new pull request's title that can be derived without a model: the ticket
+ * reference, and the title itself when the branch's single commit already states the change.
  *
- * A title describes what that PR changes, so it is composed per repository from
- * its own diff — never taken from the workspace's task heading, which names the
- * task rather than any one PR. What is derived here is only what an agent would
- * get right on some runs and not on others: the ticket reference, and the case
- * where the branch's single commit already states the change.
+ * A title describes its own PR's diff, so it is never taken from the workspace's task heading.
  *
- * The one git read goes through an injected seam (`GitExec`) so the rules are
- * unit-testable without a repository.
+ * The one git read goes through an injected `GitExec`, so this can be tested without a
+ * repository.
  */
 
 import { runGit, type GitExec } from "./git-exec";

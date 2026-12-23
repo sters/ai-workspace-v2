@@ -35,17 +35,13 @@ function gitFailureReason(err: unknown): string {
 }
 
 /**
- * Fetch every remote, retrying a failure a few times, and report whether the
- * refs on disk ended up current.
+ * Fetch every remote, retrying a failure a few times, and report whether the refs on
+ * disk ended up current.
  *
- * A fetch of a busy repository fails for reasons that have nothing to do with
- * this workspace, and it fails *after* updating most refs: a ref that moved
- * mid-fetch (`incorrect old value provided`) clears on a retry, while a remote
- * carrying two refs that differ only in casing cannot be stored on a
- * case-insensitive filesystem at all and fails every time. Neither is a reason
- * to abandon setup — the worktree is created from `origin/<base>`, which is
- * either present (possibly a few commits stale) or missing, and `worktree add`
- * says so loudly.
+ * A ref that moved mid-fetch (`incorrect old value provided`) clears on a retry.
+ * Two remote refs differing only in case cannot be stored on a case-insensitive
+ * filesystem and fail every time. Neither stops setup: most refs were updated, and
+ * `worktree add` fails if `origin/<base>` is missing.
  */
 async function fetchAllWithRetries(
   repoAbsPath: string,

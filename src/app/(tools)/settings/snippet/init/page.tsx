@@ -7,8 +7,8 @@ export default function SnippetInitPage() {
     <SnippetsManager
       kind="init"
       title="Snippet: Init"
-      description="Save and manage reusable text snippets for workspace descriptions."
-      placeholder="Snippet content to insert into workspace description..."
+      description="Text to insert into a workspace description."
+      placeholder="Snippet text"
     />
   );
 }

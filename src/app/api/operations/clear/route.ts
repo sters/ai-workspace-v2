@@ -1,4 +1,4 @@
-import { deleteOperation } from "@/lib/pipeline-manager";
+import { deleteOperation } from "@/lib/pipeline";
 import { deleteStoredOperation } from "@/lib/operation-store";
 import { operationClearSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

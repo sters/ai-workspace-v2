@@ -1,5 +1,5 @@
 import { resolveWorkspaceName } from "@/lib/config";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { listWorkspaceRepos } from "@/lib/workspace";
 import { buildCreatePrPipeline } from "@/lib/pipelines/create-pr";
 import { createPrSchema } from "@/lib/schemas";

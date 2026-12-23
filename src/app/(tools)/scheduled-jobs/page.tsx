@@ -456,7 +456,7 @@ export default function ScheduledTasksPage() {
     <div>
       <PageHeader
         title="Scheduled Jobs"
-        description="Run a workflow or a shell command on a schedule. A workflow runs its steps in order — commands, and agents that read workspaces and GitHub and may start operations — and sends its result as a push notification unless the task turns that off; a command step that prints nothing ends the run there. A command task runs in the background worker."
+        description="Run a workflow or a shell command on a schedule. A workflow's result is sent as a push notification unless the task turns that off."
         action={
           !creating ? (
             <Button variant="outline-muted" onClick={() => { setCreating(true); setEditingId(null); }}>

@@ -1,4 +1,4 @@
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildDiscoveryPipeline } from "@/lib/pipelines/discovery";
 
 export async function POST() {

@@ -57,7 +57,7 @@ import { writeGrants } from "@/lib/claude/read-only-tools";
 import { STEP_TYPES } from "@/types/pipeline";
 import type { PipelinePhase, GroupChild } from "@/types/pipeline";
 import type { CrossRepositoryReviewerInput } from "@/types/prompts";
-import { startOperationPipeline } from "@/lib/pipeline-manager";
+import { startOperationPipeline } from "@/lib/pipeline";
 
 export interface ReviewPipelineInput {
   workspace: string;
@@ -377,17 +377,12 @@ export async function buildReviewPipeline(
   // judged, and a child that commits during the review must not move it.
   await writeReviewBaseline(wsPath, reviewTimestamp, currentHeads);
 
-  // Cross-repository review: only when the whole workspace (no single-repo
-  // filter) has more than one repo. Catches issues that span repos — API/contract
-  // mismatches, shared-type drift, coordinated migrations — that per-repo
-  // reviewers can't see in isolation. Its report sits beside the per-repo ones,
-  // where the summary phase and the autonomous gate read it.
+  // Cross-repository review: only when the whole workspace (no single-repo filter) has
+  // more than one repo. Catches what per-repo reviewers cannot see: API/contract
+  // mismatches, shared-type drift, coordinated migrations.
   //
-  // `unshift`, not `push`: it has to be built here because it needs every repo's
-  // diff from the loop above, but the group starts children in array order
-  // behind a FIFO semaphore, and this is the longest-running child of the set
-  // (it reads across all worktrees). Appending it would put the critical path
-  // last in the queue whenever the fan-out exceeds the concurrency limit.
+  // `unshift`, not `push`: children start in array order behind a FIFO semaphore, and
+  // this is the longest-running one.
   if (!repository && boundaryRepos.length > 1) {
     reviewChildren.unshift({
       label: "review-cross-repository",
@@ -407,17 +402,11 @@ export async function buildReviewPipeline(
   }
 
   return [
-    // Constraint commands run programmatically. This is the only place
-    // lint/test/build actually run during a review — the code reviewer is told
-    // to leave them alone, because only here does a failure get compared against
-    // the merge-base before it can reach the gate as a blocker.
+    // The only place lint/test/build run during a review, because only here is a failure
+    // compared against the merge-base before the gate sees it as a blocker.
     //
-    // It runs *before* the reviewer group, not after, so the report is on disk
-    // while the completion verifier works: an acceptance criterion phrased as "the
-    // declared commands exit 0" was otherwise verified by re-running the whole
-    // build and test suite, once per cycle, duplicating this phase's work with
-    // no merge-base comparison behind it. Costs nothing in wall clock — the
-    // phase is deterministic and the same length wherever it sits.
+    // Runs before the reviewer group so the completion verifier can read the report
+    // instead of re-running the commands.
     {
       kind: "function",
       label: "Verify constraints",

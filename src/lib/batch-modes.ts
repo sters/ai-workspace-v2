@@ -78,9 +78,7 @@ export function buildNextActionBatchItems(
   }));
 }
 
-// ---------------------------------------------------------------------------
 // Autonomous helpers
-// ---------------------------------------------------------------------------
 
 function getAutonomousLabel(startWith: string): string {
   const prefix = START_LABELS[startWith];
@@ -133,9 +131,7 @@ export function extractAutonomousParams(
   return params;
 }
 
-// ---------------------------------------------------------------------------
 // Batch URL extraction
-// ---------------------------------------------------------------------------
 
 /** Batch params that may appear in URL search params. */
 const BATCH_URL_KEYS = ["startWith", "mode", "instruction", "draft"] as const;

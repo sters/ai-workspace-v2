@@ -1,4 +1,4 @@
-import { getOperationSummaries } from "@/lib/pipeline-manager";
+import { getOperationSummaries } from "@/lib/pipeline";
 import { listRecentNewOriginatedOperations } from "@/lib/operation-store";
 import type { OperationListItem } from "@/types/operation";
 

@@ -1,16 +1,11 @@
 /**
- * The workspace's grounding store (`artifacts/finding-groundings.json`).
+ * The workspace's grounding store (`artifacts/finding-groundings.json`): per finding
+ * selected for posting, the agent's check of the claim against the pushed code and the
+ * comment it wrote. Stored so the review tab can show later which findings were dropped
+ * and why.
  *
- * A grounding is what the **Post findings** operation produces per selected
- * finding: an agent's check of the reviewer's claim against the pushed code, and
- * the comment it wrote if the claim earned one. It is persisted because the
- * operation's decision outlives the operation — a later visit to the review tab
- * has to show which findings were dropped and why rather than offering them
- * again as though nothing had happened.
- *
- * One file rather than one per finding: every write comes from the single
- * function phase that collects the children's output, so the whole-file rewrite
- * cannot race.
+ * One file, because every write comes from the single function phase that collects the
+ * children's output.
  */
 
 import path from "node:path";

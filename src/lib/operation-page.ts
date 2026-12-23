@@ -2,7 +2,7 @@ import path from "node:path";
 import { pathExists } from "@/lib/fs";
 import { getWorkspaceDir } from "@/lib/config";
 import { getOperationListItem } from "@/lib/db";
-import { getOperationSummaries } from "@/lib/pipeline-manager";
+import { getOperationSummaries } from "@/lib/pipeline";
 import type { OperationListItem } from "@/types/operation";
 
 /**

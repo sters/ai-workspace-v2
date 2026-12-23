@@ -1,4 +1,4 @@
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildSearchPipeline } from "@/lib/pipelines/search";
 import { searchSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

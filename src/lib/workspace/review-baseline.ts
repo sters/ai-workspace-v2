@@ -1,16 +1,10 @@
 /**
- * Per-review-session record of what each repository's HEAD was when the review
- * ran, so the next review can scope itself to what changed since.
+ * What each repository's HEAD was when a review ran, so the next review covers only what changed
+ * since. Without it every cycle reviews the whole branch again and finds defects in code the run
+ * never touched.
  *
- * Without it every cycle re-reviews `origin/<base>...HEAD` — the whole branch —
- * with a reviewer spawned fresh each time. On a long-lived branch that means a
- * narrow follow-up run (say, "address the PR review comments") gets a full
- * re-review of every commit, surfaces defects in code the run never touched, and
- * the gate's Must/Should-Fix audit turns each one into another cycle.
- *
- * Stored next to the review's markdown rather than in SQLite: review sessions are
- * read from disk by `listReviewSessions`, so keeping the baseline there leaves a
- * session self-describing and survives a DB reset.
+ * Stored next to the review's markdown, not in SQLite, because review sessions are read from disk
+ * (`listReviewSessions`).
  */
 
 import { pathExists } from "@/lib/fs";

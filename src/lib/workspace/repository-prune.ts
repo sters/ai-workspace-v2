@@ -1,16 +1,11 @@
 /**
- * Repository prune — what is cloned under `repositories/`, when the tooling
- * last touched it, and whether anything still depends on it.
+ * Repository prune: what is cloned under `repositories/`, when the tooling last touched it, and
+ * whether anything still depends on it.
  *
- * Deleting a clone is the one destructive thing on this path, so the check is
- * deterministic and fails closed: a clone whose worktree list cannot be read is
- * refused rather than assumed unused. Nothing here calls a model.
+ * Fails closed: a clone whose worktree list cannot be read is refused, not assumed unused.
  *
- * Usage is read out of git's own worktree registrations, because that is what
- * `setupRepository` writes and the only thing that makes a workspace's
- * directory a working checkout. A workspace README that *declares* a repository
- * without a worktree is deliberately not usage — deleting the clone costs that
- * workspace a re-clone, not its work.
+ * Usage is read from git's worktree registrations. A README that declares a repository without a
+ * worktree does not count, since deleting the clone costs that workspace only a re-clone.
  */
 
 import { pathExists } from "@/lib/fs";

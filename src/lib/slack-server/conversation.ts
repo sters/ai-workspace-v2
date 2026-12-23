@@ -1,42 +1,25 @@
 /**
  * Free-form Slack conversation backed by the Claude CLI.
  *
- * Each Slack thread maps to one Claude CLI session so follow-up messages in
- * the same thread continue the conversation (via `--resume`). The mapping is
- * persisted in SQLite (`slack_conversation_sessions`, see
- * `@/lib/db/slack-sessions`) so a thread survives a slack-server restart.
+ * Each Slack thread maps to one Claude CLI session, continued with `--resume`. The
+ * mapping is in SQLite (`slack_conversation_sessions`), so it survives a restart.
  *
- * The session inherits the ambient Claude permissions of the host (the same
- * `~/.claude/settings.json` every other operation runs under), so Bash, git,
- * gh, and MCP servers work wherever the environment already permits them. The
- * write policy is NOT enforced at the tool layer — it is enforced by the system
- * prompt (`getSlackChatSystemPrompt`), see `slack-chat.ts`: read-only on the
- * model's own initiative, writes only when the user explicitly asks (mainly
- * external MCP actions like creating a Jira ticket), and git/codebase changes
- * plus destructive operations forbidden regardless — those still go through the
- * WebUI, `init`, or the operations it starts through this server's MCP
- * (`ai-workspace`, connected with every tool granted). The one exception is a per-thread scratch directory
- * (`chat-scratch.ts`) handed to it as the sole place a requested file write may
- * land — without one, a request that needs a file gets answered by inventing a
- * path under `workspace/`, which the WebUI then ignores and the prompt's own
- * no-destructive-actions rule prevents it from cleaning up.
+ * The session has the host's ambient Claude permissions. The write policy is
+ * enforced only by the system prompt (`slack-chat.ts`): read-only unless the user
+ * explicitly asks for a write, and no git, codebase or destructive changes at all.
+ * Those go through the WebUI, `init`, or operations started over this server's MCP.
+ * Requested files go to the thread's scratch directory (`chat-scratch.ts`).
  *
- * A thread bound to a workspace (`ws`) runs its turns inside that workspace
- * instead, under `slack-workspace-chat`: the worktrees are writable there,
- * committing and publishing still are not.
+ * A thread bound to a workspace (`ws`) runs inside it under `slack-workspace-chat`:
+ * the worktrees are writable, committing and publishing are not.
  *
- * Per-user memory: when `slack.memoryEnabled` is set and a Slack user id is
- * known, the conversation is pointed at a dedicated SQLite file
- * (`@/lib/slack-server/memory-db`) it may read/write via `sqlite3` to recall
- * and persist facts across threads. The prompt scopes all access to the
- * current user's rows.
+ * With `slack.memoryEnabled`, the conversation may read and write a separate SQLite
+ * file (`memory-db.ts`) to remember facts across threads. The prompt limits it to
+ * the current user's rows.
  *
- * Each `converse` call is recorded, once it settles, as a completed
- * `slack-chat` operation: filed under the bound workspace, or under the
- * `slack-chat` label, so its log reads like any other operation's in the WebUI.
- * Never written while running — the web server lists running operations from
- * its own memory, and a running row here would read as the bound workspace's
- * running operation (`bound-workspace.ts`).
+ * Each `converse` call is recorded once it settles as a completed `slack-chat`
+ * operation, under the bound workspace or the `slack-chat` label. It is never
+ * written while running: that row would read as the workspace's running operation.
  */
 
 import path from "node:path";

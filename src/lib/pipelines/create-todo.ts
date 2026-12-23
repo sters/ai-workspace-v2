@@ -6,7 +6,7 @@ import { getWorkspaceDir } from "@/lib/config";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
 import { STEP_TYPES } from "@/types/pipeline";
 import type { PipelinePhase } from "@/types/pipeline";
-import { getTimeoutDefaults } from "@/lib/pipeline-manager";
+import { getTimeoutDefaults } from "@/lib/pipeline";
 import { buildCommitSnapshotPhase } from "./actions/commit-snapshot";
 import { buildCoordinateTodosPhase } from "./actions/coordinate-todos";
 import { buildReviewTodosPhase } from "./actions/review-todos";

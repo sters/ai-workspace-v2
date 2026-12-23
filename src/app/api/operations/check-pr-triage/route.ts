@@ -1,5 +1,5 @@
 import { resolveWorkspaceName } from "@/lib/config";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildCheckPrTriagePipeline } from "@/lib/pipelines/check-pr-triage";
 import { checkPrTriageSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

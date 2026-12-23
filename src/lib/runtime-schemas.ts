@@ -11,9 +11,7 @@
 
 import z from "zod";
 
-// ---------------------------------------------------------------------------
 // Operation store (JSONL files in .operations/)
-// ---------------------------------------------------------------------------
 
 /**
  * Loose operation schema — validates key fields without duplicating the full Operation type.
@@ -43,9 +41,7 @@ export const storedEventSchema = z.object({
   timestamp: z.string(),
 }).passthrough();
 
-// ---------------------------------------------------------------------------
 // MCP server config (.mcp.json / ~/.claude.json)
-// ---------------------------------------------------------------------------
 
 const mcpStdioConfigSchema = z.object({
   type: z.literal("stdio").optional(),
@@ -80,9 +76,7 @@ export const claudeJsonProjectSchema = z.object({
   mcpServers: z.record(z.string(), z.unknown()),
 }).passthrough();
 
-// ---------------------------------------------------------------------------
 // Claude CLI stream-json fragments (used in parsers/stream.ts and cli.ts)
-// ---------------------------------------------------------------------------
 
 export const askQuestionItemSchema = z.object({
   question: z.string(),
@@ -145,9 +139,7 @@ export const completionVerificationSchema = z.object({
   recommendations: z.array(z.string()),
 });
 
-// ---------------------------------------------------------------------------
 // WebSocket ClientMessage (chat-server.ts)
-// ---------------------------------------------------------------------------
 
 const wsStartSchema = z.object({
   type: z.literal("start"),
@@ -204,9 +196,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   wsResumeSchema,
 ]);
 
-// ---------------------------------------------------------------------------
 // Client-side: localStorage and SSE events
-// ---------------------------------------------------------------------------
 
 export const operationListItemSchema = z.object({
   id: z.string(),
@@ -248,9 +238,7 @@ export const operationEventSchema = z.object({
   phaseLabel: z.string().optional(),
 }).passthrough();
 
-// ---------------------------------------------------------------------------
 // Lesson distiller structured output
-// ---------------------------------------------------------------------------
 
 export const runtimeDistilledLessonsSchema = z.object({
   lessons: z.array(z.object({

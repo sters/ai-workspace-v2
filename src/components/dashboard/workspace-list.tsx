@@ -53,7 +53,7 @@ export function WorkspaceList() {
   if (workspaces.length === 0 && olderCount === 0 && archivedCount === 0) {
     return (
       <StatusText>
-        No workspaces found. Use the Init operation to create one.
+        No workspaces yet. Create one from New Workspace.
       </StatusText>
     );
   }

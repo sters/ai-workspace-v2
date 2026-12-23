@@ -15,22 +15,17 @@ import { STEP_TYPES } from "@/types/pipeline";
 import type { GroupChild, PhaseFunctionContext, PipelinePhase } from "@/types/pipeline";
 
 /**
- * Acceptance-criteria feasibility check: records `(auto)` criteria that no change
- * in these repositories can satisfy in the known-findings ledger, so the
- * reviewers stop re-deriving them and the autonomous gate stops looping toward
- * them. Never stops the run — the rest of the contract is still worth building.
+ * Acceptance-criteria feasibility check: records `(auto)` criteria that no change in
+ * these repositories can satisfy in the known-findings ledger, so reviewers stop
+ * re-reporting them and the autonomous gate stops looping on them. Never stops the
+ * run.
  *
- * It runs where the criteria are *written*, not on every run that reads them:
- * as a sibling of the README clarity judge on the autonomous init path, and as a
- * phase of `update-readme`. A run that merely re-reads an already-judged
- * contract (autonomous starting from execute / update-todo, e.g. a PR-review
- * turnaround) relies on the verdict already in the ledger instead of paying for
- * another worktree-reading judge.
+ * Runs where the criteria are written (the autonomous init path and
+ * `update-readme`). Other runs rely on the verdict already in the ledger.
  *
- * Split into a child spec plus the code that applies its verdict so it can run
- * either inside another phase's `runChildGroup` or as its own phase. Returns
- * null when there is nothing to judge, which is the caller's cue to skip the
- * child entirely.
+ * Split into a child spec and the code that applies its verdict, so it can run in
+ * another phase's `runChildGroup` or as its own phase. Returns null when there is
+ * nothing to judge.
  */
 export async function prepareCriteriaFeasibility(ws: string): Promise<{
   child: GroupChild;

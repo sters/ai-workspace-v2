@@ -141,7 +141,6 @@ export default function OperationsPage() {
     <div>
       <PageHeader
         title="Operations"
-        description="Running and recent operations across workspaces."
         onRefresh={refresh}
       />
 

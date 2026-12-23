@@ -1,17 +1,12 @@
 /**
  * Posting selected review findings on a PR as inline comments.
  *
- * Everything goes out as **one review** (`POST /pulls/{n}/reviews` with a
- * `comments` array) rather than one comment at a time: the per-comment endpoint
- * would notify the PR's watchers once per finding, which is the spam the human's
- * selection exists to avoid in the first place.
+ * Everything goes out as one review (`POST /pulls/{n}/reviews` with a `comments` array), so
+ * the PR's watchers are notified once, not per finding.
  *
- * By default the review is left **pending** — `event` omitted — so the last step
- * before it reaches someone else's PR is still a human pressing submit on
- * GitHub. That is also why idempotency is taken from GitHub rather than from a
- * local record: each posted comment carries an invisible marker naming the
- * finding it came from, and a finding whose marker is already on the PR is
- * skipped. A local "posted" flag would drift the moment anyone deleted a comment.
+ * By default the review is left pending (`event` omitted), and a person submits it on GitHub.
+ * Each comment carries an invisible marker naming its finding, and a finding whose marker is
+ * already on the PR is skipped. A local record would go stale when someone deletes a comment.
  */
 
 import { getCleanEnv } from "@/lib/env";
@@ -78,17 +73,11 @@ export function parsePendingReviewId(raw: string): number | null {
 }
 
 /**
- * The comment as it will appear on the PR.
+ * The comment as it will appear on the PR: the grounding pass's own text, in the repository's
+ * convention, with no severity or confidence label added.
  *
- * `comment` is the grounding pass's own text, written in the repository's
- * convention, and nothing is prepended to it: an English severity label or a
- * `(confidence: low)` note would undo exactly what that pass is for. Urgency is
- * the comment's own job to convey, in the repository's words.
- *
- * The two additions are mechanical. A location line, only when the comment could
- * not be anchored to the line it is about — a file-level or body comment has lost
- * it, and without it the reader cannot find what is being discussed. And the
- * marker, which is how a re-run knows this finding is already on the PR.
+ * Two things are appended: the location, when the comment could not be anchored to its line,
+ * and the marker that tells a re-run this finding is already on the PR.
  */
 export function buildCommentBody(
   finding: AnchoredReviewFinding,

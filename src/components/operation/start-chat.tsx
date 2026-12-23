@@ -188,8 +188,8 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
     setStatus("sent");
     if (!mounted.current) return;
     const { workspace, problems, start } = response.data;
-    // A repository that failed is the one thing worth reading first, so that
-    // case reports instead of navigating — and the server started nothing.
+    // When a repository failed the server started nothing, so report it here
+    // instead of navigating.
     if (problems.length > 0 || start.kind === "failed") {
       setCreated({ response: response.data, task: note.trim() });
       return;
@@ -216,8 +216,7 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
               className="w-full"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Becomes the README title verbatim. Its ASCII slug names the workspace directory and
-              every branch. Leave it blank and the first line of the description is used.
+              Used as the README title and, as a slug, for the workspace directory and branches.
             </p>
             {namedFromPr && (
               <p className="mt-1 text-xs text-muted-foreground">

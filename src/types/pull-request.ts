@@ -1,10 +1,8 @@
 /**
  * The PR-integration model behind the workspace's Pull Requests tab.
  *
- * Scoped to the PR on each worktree's own branch — the same PR
- * `checkExistingPR` looks for — not to every open PR in the repository. The tab
- * is a view of this workspace's work, so a PR nobody in the workspace created
- * has no thread here that a triage could act on.
+ * Covers only the PR on each worktree's own branch (the one `checkExistingPR`
+ * looks for), not every open PR in the repository.
  */
 
 /** Where a review thread stands after a human looked at it in the tab. */
@@ -48,24 +46,18 @@ export interface PrReviewThread {
   isOutdated: boolean;
   /** The review's state (`CHANGES_REQUESTED`, `COMMENTED`, …), for `kind: "review"` only. */
   reviewState?: string;
-  /** File the thread is anchored to, or null for a thread on no longer existing lines. */
+  /** File the thread is anchored to, or null when its lines no longer exist. */
   path: string | null;
   line: number | null;
   comments: PrReviewComment[];
 }
 
 /**
- * Normalized CI state, collapsing GitHub's two unrelated vocabularies — a
- * CheckRun's `status` + `conclusion`, and a legacy StatusContext's single
- * `state` — into one set.
+ * CI state, normalized from a CheckRun's `status` + `conclusion` and a StatusContext's `state`.
  *
- * `queued` and `running` stay **separate** because they answer different
- * questions for someone deciding whether to wait: a queued run has not started,
- * so it has no logs yet and nothing about its outcome is knowable, while a
- * running one is producing output now. Likewise `skipped` / `cancelled` /
- * `unknown` are their own states rather than being folded into pass or fail —
- * each is a thing GitHub actually said, and guessing which side it falls on is
- * how a summary ends up claiming a PR is green.
+ * `queued` and `running` are separate because a queued run has no logs yet. `skipped`, `cancelled`
+ * and `unknown` are not folded into pass or fail, so a summary cannot call a PR green because of
+ * them.
  */
 export type PrCheckState =
   | "success"

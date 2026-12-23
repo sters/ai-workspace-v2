@@ -10,9 +10,7 @@ import type { PrCheck, PrReviewThread, WorkspacePullRequest } from "@/types/pull
 /**
  * Which rows a human can tick for triage.
  *
- * `failure` only. A queued or running check has no verdict yet, and `skipped` /
- * `cancelled` / `unknown` were never run to one — triaging any of them would
- * commission a fix for a failure nobody has seen.
+ * `failure` only: the other states have not shown a failure to fix.
  */
 export function isTriageableCheck(check: PrCheck): boolean {
   return check.state === "failure";

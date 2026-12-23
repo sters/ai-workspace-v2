@@ -45,7 +45,7 @@ export default function ClaudeAuthPage() {
     <div>
       <PageHeader
         title="Claude Auth"
-        description="Manage Claude Code authentication. Runs claude auth login."
+        description="Runs claude auth login."
         onRefresh={() => mutate()}
       />
 

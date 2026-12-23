@@ -10,7 +10,7 @@ class ConcurrencyLimitError extends Error {
   constructor(n: number) { super(`limit ${n}`); }
 }
 
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   startOperationPipeline: (...a: unknown[]) => mockStartOperationPipeline(...a),
   ConcurrencyLimitError,
 }));

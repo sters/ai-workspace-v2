@@ -1,7 +1,7 @@
 import { pathExists } from "@/lib/fs";
 import path from "node:path";
 import { getWorkspaceDir, resolveWorkspaceName } from "@/lib/config";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { listWorkspaceRepos } from "@/lib/workspace";
 import { createTodoSchema } from "@/lib/schemas";
 import { parseBody, applyOperationDefaults } from "@/lib/validate";

@@ -1,15 +1,10 @@
 /**
- * The workspace's known-findings ledger (`artifacts/known-findings.md`).
+ * The workspace's known-findings ledger (`artifacts/known-findings.md`): findings the gate
+ * deliberately did not act on, such as a criterion the contract cannot satisfy, an issue
+ * another team owns, or a pre-existing tooling failure.
  *
- * Without it, every autonomous cycle re-derives and re-reports the same
- * findings no cycle can clear — an acceptance criterion the contract cannot
- * satisfy, an escalation another team owns, a pre-existing tooling failure —
- * because the review agents have no memory across cycles and the gate only
- * receives its own past `reason`/`fixableIssues` strings.
- *
- * The gate records each finding it deliberately did not act on here. Later
- * cycles' reviewers read the file and compress recurrences to one line, and the
- * gate reads it so it does not re-litigate a decision it already made.
+ * Review agents have no memory across cycles. They read this file and report a recurrence in
+ * one line, and the gate reads it so it does not decide the same thing again.
  */
 
 import path from "node:path";

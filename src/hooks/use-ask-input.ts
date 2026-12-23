@@ -12,7 +12,6 @@ export function useAskInput({
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  // Free text per question
   const [freeTexts, setFreeTexts] = useState<Record<string, string>>({});
   // Single-select: question → selected label
   const [singleSelected, setSingleSelected] = useState<Record<string, string>>({});
@@ -44,7 +43,6 @@ export function useAskInput({
   const setFreeText = useCallback(
     (questionText: string, value: string, isMultiSelect: boolean) => {
       setFreeTexts((prev) => ({ ...prev, [questionText]: value }));
-      // For single-select, free text replaces the selection
       if (value && !isMultiSelect) {
         setSingleSelected((prev) => { const next = { ...prev }; delete next[questionText]; return next; });
       }
@@ -55,7 +53,6 @@ export function useAskInput({
   const handleSingleSelect = useCallback(
     (questionText: string, label: string) => {
       setSingleSelected((prev) => ({ ...prev, [questionText]: label }));
-      // Clear free text for this question when an option is selected
       setFreeTexts((prev) => ({ ...prev, [questionText]: "" }));
     },
     []
@@ -81,7 +78,6 @@ export function useAskInput({
     for (const q of questions) {
       const ft = freeTexts[q.question]?.trim();
       if (q.options.length > 0 && q.multiSelect) {
-        // Multi-select: combine checked options + free text
         const parts: string[] = [];
         const selected = multiSelected[q.question];
         if (selected && selected.size > 0) {
@@ -91,7 +87,6 @@ export function useAskInput({
         if (parts.length === 0) return null;
         answers[q.question] = parts.join(", ");
       } else if (ft) {
-        // Single-select / no options: free text overrides
         answers[q.question] = ft;
       } else if (q.options.length > 0) {
         const selected = singleSelected[q.question];

@@ -1,18 +1,12 @@
 /**
  * Prompts for interactive chat sessions.
  *
- * The opening user message is a set of pointers, not a corpus: the session's
- * first turn cds into the workspace and reads the README itself. Embedding the
- * README body and a TODO progress table instead cost nothing at startup but
- * pinned a snapshot of files an operation may rewrite mid-conversation, and
- * dumped the whole README into the browser terminal as the visible first
- * message. The chat server refuses to start a session whose workspace has no
- * README, so the read below always has a target.
+ * The opening message points at files instead of embedding them: the session reads
+ * the README itself, so it sees the current state and the terminal does not show the
+ * whole file. The chat server refuses a workspace without a README.
  *
- * Every variant but one ends that first turn in a wait, because nothing has
- * been asked yet. The task variant is the exception and the reason the
- * distinction is worth naming: its request arrived *with* the session, so
- * waiting would mean asking the user to say again what they already wrote.
+ * Every variant waits for the user after its first turn, except those that arrive
+ * with something to do (the task and start-prompt variants).
  */
 
 import { LISTED_SKILLS } from "./shared";
@@ -147,30 +141,17 @@ ${ON_DEMAND_READING}`;
 }
 
 /**
- * System prompt for a chat session that was handed a task up front.
+ * System prompt for a chat session that was handed a task up front (quick create's
+ * note), so it starts working instead of waiting. Publishing stays the user's to ask
+ * for, and a decision it cannot infer goes back to the user.
  *
- * Every other variant's first turn ends in a wait, because nothing has been
- * asked yet and a session that starts investigating on its own initiative is
- * reading files the user may not care about. Here the request arrived *with*
- * the session — quick create's note — so the same restraint would make the
- * user retype what they already wrote into the form. The bounds that remain
- * are the ones a waiting turn was incidentally providing: publishing is the
- * user's to ask for rather than this session's to decide, and an unguessable
- * decision still comes back to the user rather than being resolved by a guess.
+ * It also writes the README's title and `## Goal`, which quick create cannot: it
+ * calls no model, and leaves the note's first line as the title. Every PR title and
+ * later review reads them.
  *
- * It is also the one variant that writes the README, and the only place that
- * can: quick create fills the title from the note's first line and calls no
- * model at all, so the workspace reaches this session with a `# Task:` heading
- * that is raw prose and an empty `## Goal`. Both are read later by things that
- * cannot ask — the heading is every PR's title verbatim, and the Goal is what
- * a review or an `update-readme` run starts from. Writing them here costs one
- * Edit against a request the session is already holding.
- *
- * It stops at those two. Non-Goal, Assumptions, Requirements and Acceptance
- * Criteria are the done-contract the completion verifier and the autonomous gate
- * enforce, so filling them from a one-line note hands every later phase a
- * contract nobody wrote — the same reason `createQuickWorkspace` leaves them
- * as the template's comments.
+ * It leaves Non-Goal, Assumptions, Requirements and Acceptance Criteria alone. The
+ * completion verifier and the autonomous gate enforce those, so they must not be
+ * invented from a one-line note.
  */
 export function getTaskChatSystemPrompt(): string {
   return `${WORKSPACE_LAYOUT}
@@ -200,16 +181,13 @@ ${ON_DEMAND_READING}`;
 }
 
 /**
- * System prompt for a chat session opened on a topic — the Pull Requests tab's
- * Chat button, with the selected review comments and failing checks, or the
- * Changes tab's, with lines of the diff and the user's comments on them.
+ * System prompt for a chat session opened on a topic: the Pull Requests tab's Chat
+ * button with the selected comments and failing checks, or the Changes tab's with
+ * lines of the diff and the user's comments.
  *
- * Between the waiting variants and the task one: the topic arrived with the
- * session, so an acknowledgement that ignores it makes the user restate it, but
- * nothing has been asked of it yet, so acting on it decides for them. The first
- * turn therefore reads what the topic points at and says how each item stands,
- * then waits. Replying on the pull request is ruled out until asked because it
- * is published under the user's name.
+ * The first turn reads what the topic points at, says how each item stands, then
+ * waits, because nothing has been asked of it yet. It does not reply on the pull
+ * request until asked, since that is published under the user's name.
  */
 export function getDiscussionChatSystemPrompt(): string {
   return `${WORKSPACE_LAYOUT}
@@ -241,15 +219,11 @@ ${ON_DEMAND_READING}`;
 const START_PROMPT_HEADING = "### What I want to do";
 
 /**
- * System prompt for a chat session opened from a saved chat start prompt
- * (Settings → Snippet: Chat): the plain chat's first turn, with the saved
- * instruction carried out in place of the bare acknowledgement.
+ * System prompt for a chat session opened from a saved chat start prompt (Settings →
+ * Snippet: Chat). The first turn carries out the saved instruction.
  *
- * The instruction is the user's own, written ahead of time for sessions of a
- * recurring kind, so the first turn acts on it rather than asking what to do.
- * It is still a standing instruction and not a request about this workspace in
- * particular, which is why publishing stays the user's call unless the
- * instruction itself asks for it.
+ * The instruction is a standing one, not about this workspace in particular, so
+ * publishing stays the user's call unless the instruction asks for it.
  */
 export function getStartPromptChatSystemPrompt(): string {
   return `${WORKSPACE_LAYOUT}
@@ -372,19 +346,12 @@ export function buildResearchChatPrompt(
 }
 
 /**
- * Build the preamble injected at the top of every chat init prompt. The Claude
- * CLI is spawned with cwd = ai-workspace root so that `.claude/settings.local.json`
- * (permissions + managed hooks) is auto-loaded; we then instruct Claude to cd
- * into the feature workspace, mirroring how pipeline prompts (`executor.ts` etc.)
- * handle the same constraint.
+ * Build the preamble at the top of every chat init prompt, which has Claude cd into
+ * the workspace and read its startup files.
  *
- * `afterReads` is what this block says to do once the reads are done, and it is
- * a parameter rather than fixed text because this block is the **last word** on
- * "what do I do here" in the prompt the model receives. Stating the waiting
- * variants' shape here unconditionally put "then wait for the user" at the end
- * of the task variant's prompt, against a system prompt telling it to start —
- * the same way a shared fragment loses to the prompt around it in
- * `REPO_SEARCH_EFFICIENCY`.
+ * `afterReads` is what to do once the reads are done. It is a parameter because this
+ * block comes last in the prompt and overrides what precedes it: a fixed "then wait
+ * for the user" would contradict the task variant's system prompt.
  */
 function firstTurnSection(
   workspacePath: string,

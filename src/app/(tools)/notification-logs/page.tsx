@@ -31,10 +31,7 @@ export default function NotificationLogsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Notification Logs"
-        description="Web push notification history."
-      />
+      <PageHeader title="Notification Logs" />
 
       {isLoading && <StatusText>Loading...</StatusText>}
       {error && <StatusText variant="error">Failed to fetch notification logs.</StatusText>}

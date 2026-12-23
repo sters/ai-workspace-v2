@@ -1,4 +1,4 @@
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildMcpAuthPipeline } from "@/lib/pipelines/mcp-auth";
 import { mcpAuthSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

@@ -1,4 +1,4 @@
-import { getOperation } from "@/lib/pipeline-manager";
+import { getOperation } from "@/lib/pipeline";
 
 export function resolveWorkspace(operationId: string, fallback?: string): string {
   const op = getOperation(operationId);

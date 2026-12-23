@@ -1,21 +1,13 @@
 /**
  * Prompt template for the acceptance-criteria feasibility check.
  *
- * Runs once per autonomous run, before the first cycle. The README clarity gate
- * next door asks whether the contract is *clear*; this asks whether it is
- * *achievable inside these repositories*. A criterion can be perfectly clear,
- * perfectly grounded in the request, and still impossible — the usual shape is a
- * cross-repo one, where satisfying it needs a schema or API change another team
- * owns.
+ * The README clarity gate asks whether the contract is clear; this asks whether it is
+ * achievable inside these repositories. A clear criterion can still be impossible,
+ * usually because it needs a schema or API change another team owns.
  *
- * Such a criterion is expensive precisely because nothing detects it: the README
- * verifier reports it UNSATISFIED every cycle, the reviewers re-derive why every
- * cycle, and the gate keeps looping toward a target no cycle can reach. Findings
- * recorded here land in the known-findings ledger, which is what makes the rest
- * of the pipeline stop chasing them.
- *
- * Unlike the clarity gate this never stops the run — it annotates the contract
- * and lets the cycles proceed on the part that is achievable.
+ * Such a criterion would be reported UNSATISFIED and looped on every cycle. Findings
+ * recorded here go to the known-findings ledger, which stops that. It never stops
+ * the run.
  */
 
 import type { CriteriaFeasibilityInput } from "@/types/prompts";

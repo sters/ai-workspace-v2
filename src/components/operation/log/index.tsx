@@ -32,7 +32,6 @@ export function OperationLog({
     return running.length > 0 ? running[running.length - 1].index : "all" as const;
   }, [userSelectedTab, livePhases]);
 
-  // Filter entries by phase when a specific tab is selected
   const filteredEntries = useMemo(() => {
     if (activePhaseTab === "all" || !livePhases) return entries;
     return entries.filter((e) => {

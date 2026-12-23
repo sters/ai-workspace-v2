@@ -2,7 +2,7 @@ import {
   getOperation,
   getOperationEvents,
   subscribeToOperation,
-} from "@/lib/pipeline-manager";
+} from "@/lib/pipeline";
 import { readOperationLog, backfillResultSummary } from "@/lib/operation-store";
 
 /**
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
 
   const operation = getOperation(operationId);
 
-  // ---------- Not in memory → check disk ----------
+  // Not in memory → check disk
   if (!operation) {
     const stored = readOperationLog(operationId);
     if (!stored) {
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     return Response.json(stored.events);
   }
 
-  // ---------- Completed in memory → return JSON ----------
+  // Completed in memory → return JSON
   if (operation.status !== "running") {
     const events = resolveCompletedEvents(operationId) ?? [];
     backfillResultSummary(operationId, events);
@@ -52,7 +52,7 @@ export async function GET(request: Request) {
     return Response.json(events);
   }
 
-  // ---------- Running → SSE stream ----------
+  // Running → SSE stream
   console.log(`[sse][${operationId}] connected, status=running`);
 
   const encoder = new TextEncoder();
@@ -60,7 +60,6 @@ export async function GET(request: Request) {
     start(controller) {
       controller.enqueue(encoder.encode(":ok\n\n"));
 
-      // Send existing events
       const existing = getOperationEvents(operationId);
       console.log(`[sse][${operationId}] sending ${existing.length} existing events`);
       for (const event of existing) {
@@ -69,7 +68,6 @@ export async function GET(request: Request) {
         );
       }
 
-      // Subscribe to new events
       const unsubscribe = subscribeToOperation(operationId, (event) => {
         try {
           controller.enqueue(

@@ -1,14 +1,13 @@
 /**
  * Archiving a workspace, shared by the UI route and the MCP tool.
  *
- * An archived workspace is no longer watched, so a PR left open would sit
- * there unattended. Archiving with open PRs therefore requires the caller to
- * ask for them to be closed; they are closed, their branches deleted, and the
- * close recorded as aiw's own so lesson distillation does not read it as a
- * reviewer turning the work down. Lessons are then harvested from the result.
+ * An archived workspace is not watched, so archiving with open PRs requires the caller
+ * to ask for them to be closed. They are closed, their branches deleted, and the close
+ * recorded as aiw's own so lesson distillation does not read it as a rejection. Lessons
+ * are then harvested from the result.
  *
- * A review or research workspace opens no PR of its own: a PR on its branch is
- * the one it checked out to read, so archiving neither waits on nor closes it.
+ * A review or research workspace opens no PR of its own, so the PR on its branch
+ * neither blocks archiving nor is closed.
  */
 
 import path from "node:path";

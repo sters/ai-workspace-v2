@@ -8,14 +8,8 @@ import { Spinner } from "../shared/feedback/spinner";
 import type { OperationType, OperationContext } from "@/types/operation";
 
 /**
- * Shared component for running Claude operations.
- *
- * Handles:
- * - Operation state lifecycle (via useOperation, with optional localStorage persistence)
- * - Status badge, Cancel button (running), Clear button (done)
- * - OperationLog rendering
- *
- * The caller provides trigger UI (buttons, forms) via `children` render prop.
+ * Runs one Claude operation and shows its status, log and Cancel / Clear buttons.
+ * The caller supplies the trigger UI through the `children` render prop.
  */
 export function ClaudeOperation({
   storageKey,

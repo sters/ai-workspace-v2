@@ -1,15 +1,9 @@
 /**
  * Where on a PR a review finding can be attached.
  *
- * GitHub only accepts an inline review comment whose line falls inside a diff
- * hunk; anything else comes back 422. That check is done here, against the same
- * three-dot diff GitHub computes, so the human ticking findings sees up front
- * which ones will land inline — a selection of six that returns four successes
- * and two rejections is the failure this exists to prevent.
- *
- * Ranges include **context** lines, not just changed ones, because GitHub's diff
- * carries three lines of context on each side and a comment on one of them is
- * accepted.
+ * GitHub rejects an inline comment whose line is outside a diff hunk (422). Checking
+ * against the same three-dot diff here shows which findings will land inline before
+ * anything is posted. Ranges include context lines, which GitHub also accepts.
  */
 
 import { execArgs } from "./helpers";

@@ -34,7 +34,7 @@ export default function RunCostsPage() {
     <div>
       <PageHeader
         title="Run Costs"
-        description="What each pipeline step and chat spent on Claude, priced from its tokens at list rates (or as the CLI reported it). A run whose subagents used another model is priced at its costliest model's rates. Time is summed over runs, so parallel children overlap; a chat counts its API time, recorded when it exits."
+        description="What each pipeline step and chat spent on Claude. A run that mixed models is priced at its costliest model's rates, and time is summed over parallel runs."
       />
 
       <div className="mb-4 flex flex-wrap gap-2">

@@ -233,9 +233,7 @@ export function buildDisplayNodes(entries: LogEntry[]): DisplayNode[] {
   return nodes;
 }
 
-// ---------------------------------------------------------------------------
 // Group by childLabel (for operation groups/pipelines)
-// ---------------------------------------------------------------------------
 
 function getChildLabel(node: DisplayNode): string | undefined {
   if (node.type === "entry") return node.entry.childLabel;
@@ -338,9 +336,7 @@ export function groupByChildLabel(
   return result;
 }
 
-// ---------------------------------------------------------------------------
 // Group by phase (for "all phases" view)
-// ---------------------------------------------------------------------------
 
 /** Get the phaseIndex of the first entry within a display node tree. */
 function getNodePhaseIndex(node: DisplayNode): number | undefined {

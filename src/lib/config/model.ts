@@ -6,43 +6,22 @@ import { STEP_TYPES } from "@/types/pipeline";
 import { getConfig } from "./resolver";
 
 /**
- * Code-level default model and `--effort` per step type — the lowest-priority
- * defaults, which config overrides. Both tables cover every `STEP_TYPES` value
- * (`effort.test.ts`), so a new step type has to pick a pairing.
+ * Code-level default model and `--effort` per step type, which config overrides.
+ * Both tables cover every `STEP_TYPES` value (`effort.test.ts`).
  *
- * Pick each pairing from the published price list and from independent
- * benchmarks of cost per task against score (e.g. artificialanalysis.ai,
- * agentic-coding benchmarks first), weighed against what a wrong answer from
- * the step costs: the cheapest pairing whose score holds for that kind of work.
- * A smaller model at a higher effort is often both cheaper and stronger than a
- * larger one at `low`; compare across models, not only within one.
+ * Pick a pairing from the published price list and independent cost-per-task
+ * benchmarks (e.g. artificialanalysis.ai, agentic coding first), weighed against
+ * what a wrong answer from the step costs. A smaller model at a higher effort is
+ * often cheaper and stronger than a larger one at `low`, but higher effort can
+ * multiply the tokens and so the wall clock, which matters on the critical path.
+ * Measure a candidate with `bun run bench` before changing a default.
  *
- * Benchmarks price a task, not its wall clock. A higher effort can multiply the
- * tokens a step generates — Haiku at `max` thinks tens of thousands of tokens
- * where Opus at `medium` thinks hundreds — so a pairing that is cheap per task
- * can still be many times slower, which matters on the critical path. Measure a
- * candidate with `bun run bench` — cost, time and output tokens, and its
- * answers read next to the current pairing's — before changing a default, and
- * re-check when models or prices change.
- *
- * Currently that comes to:
- *   opus / medium — implementation, review and planning: the agentic-coding work
- *                   where a smaller model scores clearly lower. Also the TODO
- *                   plan reviewer, where Haiku raised findings Opus did not and
- *                   took minutes where Opus took seconds.
- *   sonnet / high — the autonomous gate: one short call over an already
- *                   structured summary whose wrong answer costs a whole cycle.
- *                   It gave opus / high's verdicts and reasons at a fifth to a
- *                   third of the cost, in the least time; Haiku agreed too but
- *                   took up to minutes on the critical path.
- *   haiku / high  — the completion verifier: on a long criteria list it found
- *                   the gaps opus / low passed, with the same verdicts as
- *                   `xhigh` in about half the time.
- *   haiku / xhigh — checking claims and lists against code, bounded lookups and
- *                   mechanics: the same verdicts as opus at a few percent of
- *                   the cost, at a latency that fits beside the parallel steps
- *                   (`max` thinks several times longer for no measured gain).
- *   haiku / low   — reshaping text already handed over.
+ *   opus / medium — implementation, review, planning and the TODO plan review
+ *   sonnet / high — the autonomous gate: one short call whose wrong answer costs
+ *                   a whole cycle
+ *   haiku / high  — the completion verifier, which is on the critical path
+ *   haiku / xhigh — checking claims and lists against code, bounded lookups
+ *   haiku / low   — reshaping text already handed over
  *
  * The smaller models are pinned to full IDs because the CLI resolves the bare
  * `sonnet` and `haiku` aliases to a previous generation.
@@ -59,7 +38,7 @@ export const STEP_DEFAULT_MODELS: Partial<Record<StepType, ClaudeModel>> = {
   [STEP_TYPES.UPDATE_README]: "opus",
   [STEP_TYPES.RESOLVE_CONFLICTS]: "opus",
   [STEP_TYPES.SUGGEST_WORKSPACE]: "opus",
-  // Its verdict reaches someone else's PR with nobody reading it first.
+  // Its verdict is posted on a PR without a person reading it first.
   [STEP_TYPES.GROUND_FINDING]: "opus",
   [STEP_TYPES.REVIEW_TODOS]: "opus",
   [STEP_TYPES.VERIFY]: "opus",
@@ -70,7 +49,7 @@ export const STEP_DEFAULT_MODELS: Partial<Record<StepType, ClaudeModel>> = {
   [STEP_TYPES.DISTILL_LESSONS]: CLAUDE_MODELS.SONNET_5_5,
   [STEP_TYPES.PLAN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_5,
   [STEP_TYPES.RUN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_5,
-  // A short reply a person reads and edits before it is sent; not yet benched.
+  // A short reply a person reads and edits before it is sent.
   [STEP_TYPES.DRAFT_INBOX_REPLY]: CLAUDE_MODELS.SONNET_5_5,
 
   [STEP_TYPES.VERIFY_COMPLETION]: CLAUDE_MODELS.HAIKU_5_5,
@@ -91,10 +70,8 @@ export const STEP_DEFAULT_MODELS: Partial<Record<StepType, ClaudeModel>> = {
 };
 
 /**
- * The effort half of each pairing; see `STEP_DEFAULT_MODELS`. A step's
- * importance alone is not a reason to raise it — nearly every step feeds
- * something downstream that treats its output as fact — so a raise needs a
- * measured gain. Raise one via config where a run needs more depth.
+ * The effort half of each pairing; see `STEP_DEFAULT_MODELS`. Raise one
+ * only for a gain measured with `bun run bench`, not because the step matters.
  */
 export const STEP_DEFAULT_EFFORTS: Partial<Record<StepType, ClaudeEffort>> = {
   // Decides whether to run another cycle from an already-structured summary; a
@@ -138,7 +115,7 @@ export const STEP_DEFAULT_EFFORTS: Partial<Record<StepType, ClaudeEffort>> = {
 
   [STEP_TYPES.DISCOVER_CONSTRAINTS]: "xhigh",
   [STEP_TYPES.DISCOVER_GUIDANCE]: "xhigh",
-  // A single yes/no, deliberately biased toward proceeding.
+  // A single yes/no, biased toward proceeding.
   [STEP_TYPES.README_CLARITY_GATE]: "xhigh",
   [STEP_TYPES.README_FOLLOW_UP]: "xhigh",
   [STEP_TYPES.DEEP_SEARCH]: "xhigh",

@@ -59,17 +59,14 @@ export function OperationsList({ workspaceName }: { workspaceName: string }) {
     return [...running, ...completed];
   })();
 
-  // Sort: running first, then by start time descending
   const sortedOps = [...mergedOps].sort((a, b) => {
     if (a.status === "running" && b.status !== "running") return -1;
     if (a.status !== "running" && b.status === "running") return 1;
     return new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime();
   });
 
-  // Auto-expand specific operation from URL
   const expandOperationId = searchParams.get("operationId");
 
-  // Auto-action from URL
   const autoActionRef = useRef(false);
   useEffect(() => {
     if (autoActionRef.current) return;

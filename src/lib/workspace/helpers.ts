@@ -60,14 +60,12 @@ export async function remoteBranchExists(repoAbsPath: string, branch: string): P
 const COMMON_BASE_BRANCHES = ["main", "master", "develop", "development"];
 
 /**
- * The base branch as the refs already on disk report it, with no network call.
+ * The base branch as the refs already on disk report it, with no network call, or an empty
+ * string when they do not say. For display only: the repository picker and the Changes tab
+ * run it once per repository on every load.
  *
- * This answers a *display* question: the repository picker and the Changes tab
- * run it once per repository on every page load. `detectBaseBranch` answers
- * the question `git worktree add` is about to be held to — it may run `remote
- * set-head --auto`, which talks to the remote, and it throws when it cannot
- * decide. Creation still goes through that one; an empty string here only
- * means the caller has nothing to show.
+ * Creating a worktree uses `detectBaseBranch`, which may talk to the remote and throws when
+ * it cannot decide.
  */
 export async function localBaseBranch(repoAbsPath: string): Promise<string> {
   try {

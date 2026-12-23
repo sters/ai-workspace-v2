@@ -35,14 +35,11 @@ export async function GET(request: Request) {
 }
 
 /**
- * Started here rather than by the page that asked: it may have been navigated
- * away from by the time the create returns, and what follows must not depend
- * on it still being there.
+ * Starts on the server, so it does not depend on the page that asked still being open.
  *
- * A review workspace whose PR is checked out gets a review operation, which is
- * what posts findings onto the PR; without a PR its worktree is a fresh branch
- * with an empty diff, so it gets a chat like any other. A repository that
- * failed starts nothing, since that is the thing to read first.
+ * A review workspace with its PR checked out gets a review operation, which posts
+ * findings onto the PR; without a PR there is no diff to review, so it gets a chat.
+ * Nothing starts when a repository failed to set up.
  */
 async function startAfterCreate(
   result: QuickCreateResult,

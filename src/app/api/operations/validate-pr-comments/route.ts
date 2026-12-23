@@ -1,5 +1,5 @@
 import { resolveWorkspaceName } from "@/lib/config";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildValidatePrCommentsPipeline } from "@/lib/pipelines/validate-pr-comments";
 import { validatePrCommentsSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

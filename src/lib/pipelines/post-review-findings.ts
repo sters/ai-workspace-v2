@@ -1,18 +1,12 @@
 /**
  * `post-review-findings` — the operation behind the review tab's **Post** button.
  *
- * The human's selection is a set of *candidates*, not a set of comments. Each
- * selected finding gets a read-only grounding child that checks the reviewer's
- * claim against the pushed code and decides whether it deserves a comment at all;
- * a trailing deterministic phase posts the ones that survive, one review per
- * repository. Nobody reads the verdicts in between — that is the point, and it is
- * what the grounder's prompt is biased around.
+ * Each selected finding gets a read-only grounding child that checks the claim
+ * against the pushed code and decides whether it deserves a comment. A trailing
+ * deterministic phase posts the ones that survive, one review per repository. No
+ * person reads the verdicts in between.
  *
- * The split matters. The children never post: they have no write tools and no
- * `gh api` reach, and the phase does the posting from their structured output.
- * That keeps one review per repository instead of one notification per finding,
- * keeps the marker-based idempotency in one place, and means an agent is never
- * holding a mutation on someone else's pull request.
+ * The children cannot post: they have no write tools and no `gh api`.
  */
 
 import path from "node:path";
@@ -100,18 +94,11 @@ export function parseGroundingResult(
 }
 
 /**
- * The declined findings, as ledger entries for the next review.
+ * The declined findings, as ledger entries, so the next review reports each in one
+ * line (`RECURRING_FINDINGS_POLICY`) instead of deriving it again.
  *
- * Without this the ledger has no writer outside the autonomous gate, so a
- * workspace that only ever reviews — a PR-review workspace, or any review a
- * human starts — re-derives and re-reports at full length exactly the findings
- * a grounding pass already checked and dropped. `RECURRING_FINDINGS_POLICY`
- * compresses a listed finding to one line, which is what this buys.
- *
- * The filter is `shouldPost`, not `posted`: a finding that earned a comment and
- * failed to reach GitHub is still an ask the human wants made, and recording it
- * here would tell the next reviewer to stop mentioning it. Only what the
- * grounding pass itself declined goes in.
+ * Filtered on `shouldPost`, not `posted`: a finding that earned a comment but failed
+ * to reach GitHub still has to be reported.
  */
 export function knownFindingsFromGroundings(
   entries: { grounding: FindingGrounding; title: string }[],
@@ -197,8 +184,7 @@ export function summarizeGroundings(groundings: FindingGrounding[]): string {
 /**
  * The repository's own review comments, as the sample the grounder matches.
  *
- * Deliberately bounded: this is evidence of language and register, not the
- * discussion. A long thread would crowd out the finding being judged.
+ * Bounded, because only their language and register matter here.
  */
 function conventionSamples(
   comments: { author: string; body: string }[],

@@ -47,7 +47,6 @@ export function buildPhaseFunctionContext(
     },
     emitAsk: (questions, askOptions) => {
       const toolUseId = `fn-ask-${operationId}-${phaseIndex}-${childCounter++}`;
-      // Emit an ask event that the UI will render
       emitEvent(managed, {
         type: "output",
         operationId: managed.operation.id,
@@ -72,8 +71,6 @@ export function buildPhaseFunctionContext(
         timestamp: new Date().toISOString(),
         ...fnExtra,
       });
-      // Return a promise that resolves when the user answers
-      // or rejects when the operation is cancelled
       return new Promise<Record<string, string>>((resolve, reject) => {
         const signal = managed.abortController.signal;
         if (signal.aborted) {

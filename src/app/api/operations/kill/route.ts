@@ -1,4 +1,4 @@
-import { killOperation } from "@/lib/pipeline-manager";
+import { killOperation } from "@/lib/pipeline";
 import { operationKillSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";
 

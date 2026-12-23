@@ -253,15 +253,10 @@ function RepoSection({
 /**
  * The review's findings, offered for posting on the PR.
  *
- * The selection is a set of **candidates**, not of comments. Each one is checked
- * against the pushed code by its own agent, and that check decides whether it is
- * posted at all and writes the comment in the repository's own conventions — a
- * review finding is a claim, and `REVIEW_COVERAGE_POLICY` has the reviewer report
- * claims it is unsure of on purpose.
- *
- * The list itself stays complete for the same reason: filtering belongs
- * downstream, and here downstream is a human choosing candidates and then an
- * agent checking them.
+ * A selected finding is a candidate, not a comment: an agent checks it against the
+ * pushed code, decides whether it is posted, and writes the comment. The list is
+ * unfiltered because reviewers also report findings they are unsure of
+ * (`REVIEW_COVERAGE_POLICY`).
  */
 export function ReviewFindingsList({
   workspaceName,
@@ -354,7 +349,7 @@ export function ReviewFindingsList({
     });
   };
 
-  if (isLoading) return <StatusText>Loading findings…</StatusText>;
+  if (isLoading) return <StatusText>Loading findings...</StatusText>;
 
   if (error) {
     return (

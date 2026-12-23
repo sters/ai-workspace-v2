@@ -32,16 +32,13 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   const [query, setQuery] = useState(initialQ);
   const [activeMode, setActiveMode] = useState<SearchMode>(initialMode);
 
-  // Quick search state
   const [quickData, setQuickData] = useState<QuickSearchResponse | null>(null);
   const [quickLoading, setQuickLoading] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
 
-  // Deep search state
   const { operation, events, isRunning, start, cancel, reset } =
     useOperation("dashboard-search");
 
-  // Auto-run search from URL params on mount
   const initialRunRef = useRef(false);
   useEffect(() => {
     if (initialRunRef.current || !initialQ || !initialMode) return;
@@ -53,7 +50,6 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Parse deep search structured results from SSE events
   const deepData = useMemo<DeepSearchResponse | null>(() => {
     if (activeMode !== "deep" || isRunning || events.length === 0) return null;
 

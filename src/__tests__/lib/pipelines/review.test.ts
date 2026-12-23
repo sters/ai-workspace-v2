@@ -57,7 +57,7 @@ vi.mock("@/lib/workspace/prompts", () => ({
   ensureSystemPrompt: vi.fn(() => "/mock/prompts/agent.md"),
 }));
 
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   getTimeoutDefaults: vi.fn(() => ({ claudeMs: 60_000, functionMs: 30_000 })),
 }));
 

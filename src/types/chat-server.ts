@@ -1,9 +1,7 @@
 import type { DataListener, TerminalSubprocess } from "@/types/pty";
 import type { TurnProgress } from "@/lib/chat-server/activity";
 
-// ---------------------------------------------------------------------------
 // Session
-// ---------------------------------------------------------------------------
 
 export interface ChatSession {
   id: string;
@@ -25,7 +23,7 @@ export interface ChatSession {
   lastOutputAt: number;
   /**
    * When the browser last sent keystrokes. Seeded with `startedAt`, so the
-   * opening turn — which nobody typed — reads as work rather than as echo.
+   * opening turn, which has no keystrokes, reads as work and not as echo.
    */
   lastInputAt: number;
   /** Whether Claude has a turn open, per the TUI's progress marker. */
@@ -39,17 +37,13 @@ export interface ChatSession {
   rows: number;
 }
 
-// ---------------------------------------------------------------------------
 // WebSocket data attached to each connection
-// ---------------------------------------------------------------------------
 
 export interface WsData {
   sessionId: string | null;
 }
 
-// ---------------------------------------------------------------------------
 // Client → Server messages
-// ---------------------------------------------------------------------------
 
 interface StartMessage {
   type: "start";
@@ -122,9 +116,7 @@ interface ResumeMessage {
 
 export type ClientMessage = StartMessage | InputMessage | ResizeMessage | KillMessage | ResumeMessage;
 
-// ---------------------------------------------------------------------------
 // Server → Client messages
-// ---------------------------------------------------------------------------
 
 interface ServerOutputMessage {
   type: "output";

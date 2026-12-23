@@ -1,12 +1,8 @@
 /**
  * Workspace directory and branch naming.
  *
- * Pure string work with no node imports, because the quick-create form
- * previews these names in the browser before anything is created. A second
- * copy of the rule in the client is a copy that drifts — and what the preview
- * is for is the case where the rule surprises the caller: a name with nothing
- * ASCII in it collapses to `sanitizeSlug`'s `workspace` fallback, so the README
- * says `# Task: ログイン時のクラッシュ` while the branch says `workspace`.
+ * No node imports: the quick-create form previews these names in the browser. A
+ * name with nothing ASCII in it becomes `sanitizeSlug`'s `workspace` fallback.
  */
 
 /**
@@ -39,16 +35,9 @@ export function sanitizeSlug(input: string, maxLength = 50): string {
 export const DERIVED_NAME_MAX_CHARS = 70;
 
 /**
- * The name a quick create ends up with: what the caller typed, or the note's
- * first line when they typed nothing.
- *
- * The note is the field that says what the change is, so requiring a name as
- * well is asking for the same thing twice. Only the *derived* name is capped —
- * a caller who typed a long name meant it, while a note's first line is prose
- * that happens to be first.
- *
- * Returns `""` when neither was given; naming a workspace with nothing to go on
- * is the caller's call to refuse, not this function's to invent.
+ * The name a quick create ends up with: what the caller typed, or the note's first
+ * line. Only the derived name is capped in length. Returns `""` when neither was
+ * given; the caller refuses that.
  */
 export function quickWorkspaceName(name: string, note: string): string {
   const typed = name.trim();

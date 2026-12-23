@@ -49,8 +49,7 @@ const SIGNAL_NUMBERS: Record<string, number> = { SIGHUP: 1, SIGINT: 2, SIGTERM: 
 
 /**
  * Exit code to use when we were stopped by a signal we could not re-raise.
- * An unknown signal still yields a non-zero code, since the whole point is to
- * not report a clean `0` for a death we did not choose.
+ * An unknown signal still yields a non-zero code.
  */
 export function signalExitCode(signal: string): number {
   return 128 + (SIGNAL_NUMBERS[signal] ?? 0);

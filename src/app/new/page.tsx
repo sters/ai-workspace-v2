@@ -10,10 +10,7 @@ function NewWorkspacePageContent() {
 
   return (
     <div>
-      <PageHeader
-        title="New Workspace"
-        description="Describe the task, ticket, or feature. Start autonomous plans and carries it through; Start chat just creates the workspace and opens an interactive chat on it."
-      />
+      <PageHeader title="New Workspace" />
 
       <NewWorkspaceForm initialDescription={searchParams.get("description") ?? ""} />
 

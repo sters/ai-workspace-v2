@@ -1,4 +1,4 @@
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildPlanScheduledTaskPipeline, SCHEDULED_TASKS_LABEL } from "@/lib/pipelines/scheduled-task";
 import { planScheduledTaskSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

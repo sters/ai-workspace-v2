@@ -1,17 +1,12 @@
 /**
- * The failing job's log, fetched on demand for the Pull Requests tab's triage of
- * a CI failure.
+ * The failing job's log, for the Pull Requests tab's triage of a CI failure.
  *
- * This is read **at click time and inlined into the triage instruction**, not
- * left for the run to fetch, because neither agent downstream can go get it: the
- * TODO updater's `allowedTools` grant `Bash(git:*)` and nothing else, and the
- * executor's prompt forbids `gh run view` outright, working instead from "the
- * failing job name and its key error line" the item is required to quote. So the
- * log has to be in the instruction or the item cannot name a cause.
+ * Read when the user clicks and put into the triage instruction, because the agents after it
+ * cannot fetch it: the TODO updater is granted only `Bash(git:*)`, and the executor's prompt
+ * forbids `gh run view`.
  *
- * Deliberately kept out of the tab's own read (`pr-threads.ts`): a log costs a
- * `gh` round trip per failing check and nobody reads it until they decide to act,
- * whereas that read runs on every mount and focus.
+ * Not part of the tab's own read (`pr-threads.ts`), since a log costs a `gh` round trip per
+ * failing check.
  */
 
 import { getCleanEnv } from "@/lib/env";
@@ -39,8 +34,8 @@ export interface CheckRunRef {
 /**
  * Locate the Actions job (or failing that, the run) behind a check's details url.
  *
- * Host-agnostic on purpose — an enterprise instance uses the same path shape —
- * and returns null for anything that is not GitHub Actions, since an external
+ * Host-agnostic, since an enterprise instance uses the same path shape. Returns
+ * null for anything that is not GitHub Actions, since an external
  * CI's `targetUrl` points at that CI and `gh` has no log to fetch there.
  */
 export function parseCheckRunRef(url: string | null | undefined): CheckRunRef | null {

@@ -19,14 +19,8 @@ import { cn, formatBytes } from "@/lib/utils";
 import type { ArtifactEntry, ArtifactFileContent } from "@/types/artifact";
 
 /**
- * The workspace's `artifacts/` directory as a file tree.
- *
- * Reviews, research and the memo have tabs that read the files they know the
- * shape of. This one reads the directory, so the files no tab was written for —
- * the known-findings ledger, the grounding and validation stores, whatever an
- * agent wrote next to them — are reachable too.
- *
- * The selected file lives in `?file=`, so a reload and a pasted link land on it.
+ * The workspace's `artifacts/` directory as a file tree, including the files no
+ * other tab reads. The selected file lives in `?file=`.
  */
 export function ArtifactsBrowser({ workspaceName }: { workspaceName: string }) {
   const router = useRouter();

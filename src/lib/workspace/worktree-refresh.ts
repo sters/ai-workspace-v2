@@ -1,22 +1,13 @@
 /**
- * Bringing a workspace worktree back up to the branch it tracks.
+ * Bringing a workspace worktree up to the branch it tracks. Nothing else fetches a worktree after
+ * it is created, so a second review of someone's pull request would read the old code.
  *
- * A worktree is checked out once, when the workspace is created, and nothing
- * fetches it afterwards. For a workspace reviewing someone else's pull request
- * that makes a second review read the code as it was: the author pushes, the
- * PR moves, and the worktree stays where `setupRepository` left it. The stale
- * state is already *detected* elsewhere (`staleWorktree` on the findings target
- * PR) — this is the part that acts on it.
+ * Done here, not by an agent: a rebased branch needs `git reset --hard`, which the managed
+ * `blockDangerousBash` hook blocks for agents.
  *
- * Deliberately deterministic TypeScript rather than an agent instruction. There
- * is one right answer for each state, and a rebased branch needs
- * `git reset --hard`, which the managed `blockDangerousBash` hook stops an agent
- * from running at all.
- *
- * Every git call goes through one injected seam (`GitExec`) so the decision
- * table below is unit-testable without a repository. A call that fails yields
- * `ok: false` rather than throwing: most of the failures here are states to
- * report (no upstream, dirty tree), not exceptions.
+ * Every git call goes through an injected `GitExec`, so this can be tested without a repository. A
+ * failing call yields `ok: false` rather than throwing, since most failures (no upstream, dirty
+ * tree) are states to report.
  */
 
 import { runGit, type GitExec } from "./git-exec";
@@ -61,22 +52,15 @@ function shortSha(sha: string): string {
 }
 
 /**
- * Fast-forward one worktree onto the branch it tracks, resetting when the
- * remote was rewritten.
+ * Fast-forward one worktree onto the branch it tracks, resetting when the remote was rewritten.
  *
- * Ordering is the substance of this function:
- *
- * - The **fetch failure is not fatal**. A locally known upstream ref can still
- *   be ahead of HEAD from an earlier fetch, and moving onto it is better than
- *   reviewing an older commit. The failure travels in `detail`.
- * - **Dirty is checked only once something would move**, so an untouched
- *   worktree with local edits reports `up-to-date` rather than a warning about
- *   changes that are in nobody's way.
- * - **Dirty never mutates.** Discarding a human's uncommitted work to make a
- *   review current is the one trade this must not make on its own.
- * - The pre-reset head is **saved to a ref before the reset**, because
- *   "upstream was rewritten" and "we have local commits" are the same shape
- *   from here: both are commits on HEAD that upstream does not contain.
+ * - A failed fetch is not fatal: the upstream ref from an earlier fetch can still be ahead of HEAD.
+ *   The failure is reported in `detail`.
+ * - Dirty is checked only once something would move, so local edits on a current worktree report
+ *   `up-to-date`.
+ * - A dirty worktree is never changed.
+ * - The old head is saved to a ref before a reset, because a rewritten upstream and local commits
+ *   look the same from here.
  */
 export async function refreshWorktree(
   repo: { repoName: string; worktreePath: string },

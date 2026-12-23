@@ -1,5 +1,5 @@
 import { resolveWorkspaceName } from "@/lib/config";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildAddRepositoryPipeline } from "@/lib/pipelines/add-repository";
 import { addRepositorySchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

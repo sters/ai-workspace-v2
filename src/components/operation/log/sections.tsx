@@ -23,9 +23,7 @@ function DisplayNodeList({ nodes }: { nodes: DisplayNode[] }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Phase-group section (for "all phases" view)
-// ---------------------------------------------------------------------------
 
 export function PhaseGroupSection({
   group,
@@ -46,9 +44,7 @@ export function PhaseGroupSection({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Child-group section (for operation groups/pipelines)
-// ---------------------------------------------------------------------------
 
 export function ChildGroupSection({
   group,

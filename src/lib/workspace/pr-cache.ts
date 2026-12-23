@@ -1,21 +1,12 @@
 /**
- * TTL cache in front of the PR read.
+ * TTL cache in front of the PR read, which costs two `gh` round trips per repository and is
+ * repeated by SWR on every mount and focus.
  *
- * Reading the tab costs two `gh` network round trips **per repository** — a `gh
- * pr view` and a GraphQL query — and nothing on the page can render until they
- * both return. SWR revalidates on mount and on focus, so switching tabs, coming
- * back to the browser, or having the page open twice all paid that again for
- * data that changes on the timescale of a human writing a review comment.
+ * The promise is cached, not the value, so concurrent reads share one round trip.
  *
- * What is cached is the **promise**, not the value, which buys in-flight
- * coalescing as well as the TTL: two tabs loading at once, or a focus
- * revalidation landing while the first load is still out, share one round trip.
- *
- * The cost of the cache is that a review comment posted seconds ago may not
- * appear for up to `PR_CACHE_TTL_MS`. That is what the tab's Refresh button is
- * for — it forces a read past the cache — and it is why operations never read
- * through here: `validate-pr-comments` resolves thread ids against the live PR
- * precisely so a thread GitHub has since resolved is skipped.
+ * A new review comment may take up to `PR_CACHE_TTL_MS` to appear; the tab's Refresh button
+ * reads past the cache. Operations never read through it, since they need the live state of
+ * a thread.
  */
 
 import { recordPrRead } from "@/lib/pr-watcher";

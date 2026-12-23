@@ -97,7 +97,7 @@ describe("WorkspaceList", () => {
       refresh: vi.fn(),
     });
     render(<WorkspaceList />);
-    expect(screen.getByText(/No workspaces found/)).toBeInTheDocument();
+    expect(screen.getByText(/No workspaces yet/)).toBeInTheDocument();
   });
 
   it("renders workspaces as cards", () => {

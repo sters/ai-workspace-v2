@@ -1,15 +1,9 @@
 /**
- * Whether each repository's pull request has moved since the last review
- * judged it.
+ * Whether each repository's pull request has moved since the last review: the HEAD recorded in
+ * `baseline.json` against the head commit GitHub has.
  *
- * `baseline.json` records what each worktree's HEAD was when a review ran, and
- * the PR read knows the head commit GitHub has. Comparing the two tells whether
- * the newest review still describes a PR someone else keeps pushing to.
- *
- * `worktreeStale` is kept separate from `updatedSinceReview` because they lead
- * to different actions: a PR that moved calls for a re-review, while a worktree
- * behind the PR head is what makes that re-review read the wrong code — the
- * state the refresh phase exists to clear.
+ * `worktreeStale` is separate from `updatedSinceReview`: a PR that moved calls for a re-review,
+ * while a worktree behind the PR head has to be refreshed first or the review reads old code.
  */
 
 import path from "node:path";

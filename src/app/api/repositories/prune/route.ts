@@ -7,8 +7,7 @@ import {
 
 /**
  * Separate from `/api/repositories`, the repository picker's cached list: this
- * one runs `git worktree list` per clone to answer whether anything still uses
- * it, and nobody needs that to tick a box on a form.
+ * one runs `git worktree list` per clone to tell whether anything still uses it.
  */
 export async function GET() {
   try {

@@ -1,6 +1,6 @@
 import { getDb, markAllSessionsExited } from "@/lib/db";
 import { syncManagedHooks } from "@/lib/claude/hooks/sync";
-import { failStaleOperations } from "@/lib/pipeline-manager";
+import { failStaleOperations } from "@/lib/pipeline";
 import { startSelectableRepositoriesRefresh } from "@/lib/workspace/selectable-repositories";
 
 const g = globalThis as unknown as { __aiwWebStartup?: Promise<void> };

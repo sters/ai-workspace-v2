@@ -1,25 +1,15 @@
 /**
- * Prompt template for the merge-conflict resolver.
+ * Prompt template for the merge-conflict resolver. `base-merge.ts` has already run
+ * the merge and found the conflicted paths; this agent produces the merged content
+ * and stages it, and the phase commits and pushes afterwards.
  *
- * The one part of "merge the base branch back in" that no decision table can
- * settle. `base-merge.ts` has already fetched, run `git merge --no-ff` and found
- * the conflicted paths; this agent produces the merged content and stages it,
- * and the phase commits and pushes afterwards.
+ * - It does not commit or push, so the check for leftover markers always runs.
+ * - It edits only the conflicted files, because its edits land on a PR under review.
+ * - "I cannot resolve this" is a valid answer: the phase rolls the merge back and
+ *   reports it, instead of pushing a guess.
  *
- * Three things follow from where it sits. It **does not commit or push** — the
- * deterministic side checks the staged content for leftover markers before
- * anything reaches an open pull request, and a resolver that committed would
- * skip that check. It is **scoped to the conflicted files**, because everything
- * it edits lands on a PR someone is already reviewing, and a resolution that
- * also tidies a neighbouring file is diff nobody asked for. And **an honest
- * "I cannot resolve this" is a wanted answer**: the phase rolls the merge back
- * and reports it, which costs one rerun, where a guessed resolution reaches the
- * PR looking finished.
- *
- * `TOOLCHAIN_RESOLUTION` is deliberately not composed in, even though this
- * writes code: its escalation step is written in TODO-file vocabulary (mark the
- * item `[!]` blocked with a Note) that has no meaning here, and this agent runs
- * no lint / test / build — the pull request's own CI does, on the pushed merge.
+ * `TOOLCHAIN_RESOLUTION` is not composed in: its escalation step is about TODO items,
+ * and this agent runs no lint / test / build.
  */
 
 import { LISTED_SKILLS, REPO_SEARCH_EFFICIENCY, SCOPE_DISCIPLINE, worktreeCdRules } from "./shared";

@@ -50,7 +50,7 @@ export function useSSE(operationId: string | null) {
 
         const contentType = res.headers.get("Content-Type") ?? "";
 
-        // ---------- JSON response (completed operations) ----------
+        // JSON response (completed operations)
         if (contentType.includes("application/json")) {
           const data: OperationEvent[] = await res.json();
           dispatch({ type: "append", events: data });
@@ -58,7 +58,7 @@ export function useSSE(operationId: string | null) {
           return;
         }
 
-        // ---------- SSE stream (running operations) ----------
+        // SSE stream (running operations)
         setConnected(true);
         setError(false);
         retryCount = 0;
@@ -73,7 +73,6 @@ export function useSSE(operationId: string | null) {
 
           buffer += decoder.decode(value, { stream: true });
 
-          // Process complete lines
           const lines = buffer.split("\n");
           buffer = lines.pop() ?? "";
 

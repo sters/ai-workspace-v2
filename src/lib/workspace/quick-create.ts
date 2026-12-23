@@ -1,34 +1,19 @@
 /**
- * Deterministic workspace creation: pick repositories, get worktrees.
+ * Workspace creation with no Claude call: a worktree per repository, and a README whose
+ * `## Repositories` section the rest of the tooling can read. `init` is the path that has a
+ * model draft the README, discover constraints and plan TODOs.
  *
- * Nothing on this path calls Claude. `init` spends its first phase having a
- * model name the workspace and draft the done-contract README, and its later
- * phases discovering constraints and planning TODOs — the right trade for a
- * task whose shape nobody knows yet, and the wrong one for a change whose plan
- * already fits in the author's head. What that author still cannot do in one
- * step is the part kept here: a worktree per repository cut from its base
- * branch, and a README whose `## Repositories` section the rest of the tooling
- * can read.
+ * Non-Goal, Assumptions, Requirements and Acceptance Criteria stay as the template's comments.
+ * The completion verifier and the autonomous gate treat them as authoritative, so they must
+ * not be invented here; `update-readme` fills them. No TODO file is written either: the TODO
+ * tab offers to plan one.
  *
- * The contract sections (Non-Goal, Assumptions, Requirements, Acceptance
- * Criteria) are left as the template's comments. The completion verifier and the
- * autonomous gate treat them as authoritative, so filling them from a one-line
- * name would hand every later phase a contract nobody wrote; an empty one is
- * honest, and `update-readme` is the path that fills it if the task turns out
- * to be bigger. The same reasoning leaves out the TODO file: the TODO tab
- * renders a `No TODO file` card for a declared repository without one, and that
- * card starts the autonomous path that plans properly.
+ * The `# Task:` heading is provisional. The chat that follows rewrites it and `## Goal` on its
+ * first turn (`getTaskChatSystemPrompt`).
  *
- * The `# Task:` heading written here is provisional, and `## Goal` is the one
- * contract section that does get written — not here, but on the first turn of
- * the chat this creation hands over to, which is the first thing on the path
- * holding both the request and a model (`getTaskChatSystemPrompt`).
- *
- * A repository entry may also be a GitHub PR URL. Its worktree then checks out
- * the PR's own head branch off the PR's base instead of cutting a new branch,
- * and the PR's title and body are what the workspace is named from and what
- * its `## Initial Request` records when the caller wrote nothing themselves —
- * everything a model would otherwise have been asked to draft a README from.
+ * A repository entry may also be a GitHub PR URL. Its worktree checks out the PR's head branch,
+ * and the PR's title and body supply the workspace name and `## Initial Request` when the caller
+ * wrote neither.
  */
 
 import { pathExists } from "@/lib/fs";

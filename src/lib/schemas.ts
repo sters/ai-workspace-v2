@@ -18,17 +18,13 @@ export const workspaceSchema = z.object({
 });
 
 /**
- * Create a workspace and its worktrees with no model call anywhere — the
- * caller supplies everything `init` would have asked Claude to infer. The task
- * type is an enum rather than free text because it prefixes both the workspace
- * directory and every branch, and the rest of the pipeline reads those four
- * values (see `INIT_ANALYSIS_SCHEMA`).
- */
-/**
- * The name is optional because the note already says what the change is:
- * `quickWorkspaceName` derives one from its first line. One of the two has to
- * be there, since a workspace with neither has nothing to be called — unless
- * a repository entry is a PR URL, whose title the server reads and names it by.
+ * Create a workspace and its worktrees with no model call. The task type is an enum
+ * because it prefixes the workspace directory and every branch, and the pipeline
+ * reads those four values (see `INIT_ANALYSIS_SCHEMA`).
+ *
+ * One of name, note or a PR URL among the repositories is required: without a name,
+ * `quickWorkspaceName` takes the note's first line, or the server takes the PR's
+ * title.
  */
 export const quickCreateWorkspaceSchema = z
   .object({

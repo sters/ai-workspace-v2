@@ -26,8 +26,7 @@ export default function AiwSettingsPage() {
           <>
             Edit{" "}
             <code className="text-xs">.ai-workspace/config.yml</code>.
-            Changes take effect immediately (cached config is invalidated on
-            save).
+            Changes take effect on save.
           </>
         }
       />

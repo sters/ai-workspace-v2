@@ -1,5 +1,5 @@
 import { getInboxItem, setInboxItemDraft } from "@/lib/db/inbox";
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildDraftInboxReplyPipeline, INBOX_LABEL } from "@/lib/pipelines/draft-inbox-reply";
 import { inboxItemIdSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";

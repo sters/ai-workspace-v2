@@ -1,13 +1,9 @@
 /**
- * Prompt fragments shared across agent system prompts.
+ * Prompt fragments shared across agent system prompts:
  *
- * Two kinds of things live here:
- *
- * 1. Conventions that MUST stay identical across agents (the working-directory
- *    rules), because the same wording drifting per-file is how one agent ends
- *    up told to `cd` and another told never to.
- * 2. Model-behavior calibrations that apply to a whole class of agents
- *    (deliverable length, subagent delegation, scope, review coverage).
+ * 1. Conventions that must stay identical across agents (the working-directory rules).
+ * 2. Model-behavior calibrations for a class of agents (deliverable length, subagent
+ *    delegation, scope, review coverage).
  */
 
 /**
@@ -41,24 +37,19 @@ export const NO_CD_RULES = `### Working Directory Rules
 **NEVER use \`cd\` in Bash commands. ALWAYS use path arguments or \`-C\` flags.**`;
 
 /**
- * Search strategy for agents that explore a repository before writing anything.
+ * Search strategy for agents that explore a repository before writing anything. Each
+ * clause prevents a specific misreading:
  *
- * Each clause answers a specific misreading:
+ *  - The unit is tool calls in one turn, shown with an example. "In a single message"
+ *    gets read as one Bash command with `;` between lookups.
+ *  - The shell-to-tool table is marked non-exhaustive, or every unlisted command
+ *    (`sed`, `head`, `awk`, `wc`) reads as permitted.
+ *  - `Read`'s offset and limit are stated, or the shell seems the only way to read
+ *    part of a large file.
+ *  - It leads with the directive and renders after `worktreeCdRules`, whose MUST about
+ *    Bash would otherwise win.
  *
- *  - **The unit is tool calls in one turn**, named and shown, with `;`-packing
- *    several lookups into one Bash string called out as not it. "In a single
- *    message" is harness vocabulary and reads as "one command".
- *  - **The shell-to-tool table is marked non-exhaustive** and states the test for
- *    when a shell is needed at all, because a closed list of tools is read as
- *    closed and every unlisted one (`sed`, `head`, `awk`, `wc`) feels permitted.
- *  - **`Read` takes an offset and a limit**, said outright, or the shell stays
- *    the only way to read a slice of a large file.
- *  - **It leads with the directive and renders after `worktreeCdRules`**, whose
- *    opening all-caps MUST about Bash otherwise has the last word; rationale
- *    alone does not outrank a MUST.
- *
- * It still narrows `cd` to shell commands rather than forbidding it — forbidding
- * it is `NO_CD_RULES`, a different convention for a different class of agent.
+ * It narrows `cd` to shell commands; `NO_CD_RULES` is the one that forbids it.
  */
 export const REPO_SEARCH_EFFICIENCY = `### Searching the Repository
 
@@ -174,16 +165,12 @@ Confidence measures **whether the mechanism you describe is real**, checked agai
 Write it inline with the finding (e.g. \`(Confidence: medium)\`). Confidence is independent of severity: a low-confidence Critical and a high-confidence Suggestion are both normal and both worth reporting.`;
 
 /**
- * Severity calibration for review agents, and the other half of the autonomous
- * gate's loop rule: the gate loops only on Critical / Warning-level findings, so
- * the severity label is what decides whether a finding is ever acted on. A real
- * defect filed under Suggestions is a defect the run will not come back to, and a
- * nit filed as a Warning costs a full execute + review cycle.
+ * Severity calibration for review agents. The autonomous gate loops only on Critical /
+ * Warning-level findings, so a real defect filed under Suggestions is never fixed, and
+ * a nit filed as a Warning costs a full execute + review cycle.
  *
- * Anchored to the deliverable — is this done and sound — rather than to what a
- * later human reviewer might say. This is a *self*-review: the run's job is to
- * finish its own work, and predicting an outside reader's preferences is how
- * polish becomes a loop reason.
+ * Anchored to whether the deliverable is done and sound, not to what a later human
+ * reviewer might say, which would turn polish into a reason to loop.
  */
 export const SEVERITY_CALIBRATION = `### Calibrating Severity
 
@@ -325,22 +312,14 @@ export const TOOLCHAIN_RESOLUTION = `### Toolchain & Environment Resolution
 5. If, after genuinely attempting steps 1–4 (corepack, mise/asdf, documented bootstrap), the toolchain still cannot be provisioned (e.g. it needs network access you don't have, or a credentialed private registry), mark the affected item \`[!]\` (blocked) with a Note stating exactly which tool/version/manager is missing and what you tried. Do NOT silently switch to a different manager, and do NOT treat it as "unsolvable" without recording the attempts.`;
 
 /**
- * Audience rule for every agent whose output leaves the workspace — a commit
- * message, a PR title or body, a review-thread reply, a comment on someone
- * else's pull request, or a file written into the repository.
+ * Audience rule for every agent whose output leaves the workspace: a commit message, a
+ * PR title or body, a review-thread reply, a comment on a pull request, or a file
+ * written into the repository. Its readers have a clone of one repository and cannot
+ * open the workspace's files.
  *
- * The workspace is the pipeline's own scratch space, and its contents are the
- * agents' richest context, so pointing at them is the shortest way to look
- * thorough. But the reader on the other side has a clone of one repository and
- * nothing else: a PR body ending "the approach taken and the alternatives
- * rejected are recorded in the workspace's artifacts/<ticket>-design.md" hands
- * them a reference they cannot resolve and cannot even tell is unresolvable.
- *
- * Stated as an outlet rather than a prohibition, for the reason CLAUDE.md's
- * prompt conventions give: "do not mention the workspace" leaves the agent
- * holding a rationale it believes the reader needs, and the pointer is what that
- * belief produces. So the rule routes it — say the thing in one sentence, or
- * decide it was not worth one.
+ * Phrased as what to do instead of a prohibition: the agent states the point in one
+ * sentence or leaves it out. Told only not to mention the workspace, it still believes
+ * the reader needs the reference and writes one.
  */
 export const NO_WORKSPACE_REFERENCES = `### The Workspace Is Invisible Outside It
 

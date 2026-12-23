@@ -1,24 +1,13 @@
 /**
- * Merging a pull request's base branch back into the branch it targets.
+ * Merging a pull request's base branch back into its branch: fetch, merge `--no-ff`,
+ * and afterwards commit and push. An agent resolves the conflicts in between.
  *
- * A workspace worktree is cut from `origin/<base>` once and never moves, so a
- * base branch that has advanced since leaves the PR behind it — and, once the
- * two sides touch the same lines, unmergeable until someone sits down with the
- * conflicts. This module is the deterministic half of doing that: fetch, merge
- * `--no-ff`, and afterwards commit and push. The conflicts themselves are the
- * one part no decision table can settle, so they go to an agent, and everything
- * around that agent lives here.
+ * The commit and the push are done here, not by that agent, so the check for leftover
+ * conflict markers cannot be skipped.
  *
- * Deliberately TypeScript rather than an agent instruction, for the same reasons
- * as `worktree-refresh.ts`: each state below has exactly one right answer, and
- * the commit and the push must not be reachable from the agent that edits the
- * files — a resolver that commits by itself defeats the marker check that stands
- * between a half-merged file and someone else's PR.
- *
- * Every git call goes through one injected seam (`GitExec`) so the decision
- * table is unit-testable without a repository. A failing call yields
- * `ok: false` rather than throwing: most of what fails here is a state to report
- * (dirty tree, rejected push), not an exception.
+ * Every git call goes through an injected `GitExec`, so this can be tested without a
+ * repository. A failing call yields `ok: false` rather than throwing, since most
+ * failures (dirty tree, rejected push) are states to report.
  */
 
 import { runGit, type GitExec } from "./git-exec";
@@ -101,11 +90,9 @@ function lines(text: string): string[] {
 /**
  * Conflict markers left in the index, over the paths that were conflicted.
  *
- * The staged content is what a commit would carry, so that — not the working
- * tree — is what gets checked. Scoped to the conflicted paths because a
- * repository may legitimately contain a line like `>>>>>>> ` in a document
- * about merges, and a file this merge never touched is none of our business.
- * `git grep` exits 1 when it matches nothing, which is the wanted case.
+ * Checks the staged content, since that is what a commit would carry, and only the
+ * conflicted paths, since other files may contain such lines legitimately.
+ * `git grep` exits 1 when it matches nothing.
  */
 export async function findConflictMarkers(
   worktreePath: string,
@@ -124,43 +111,24 @@ export async function findConflictMarkers(
 /**
  * Fetch `origin/<base>` and merge it into the worktree's branch with `--no-ff`.
  *
- * **The question is about the commit the pull request holds, not about the
- * worktree.** GitHub judges the *pushed* head, so a merge sitting unpushed in
- * the worktree — a push this operation failed to land, a human merging by hand,
- * an autonomous run's own mid-run merge — leaves the pull request conflicting
- * even though HEAD contains `origin/<base>`. So `prHeadSha` (from `gh pr view`,
- * i.e. the commit GitHub judged) decides what counts as done, and the base being
- * contained locally without being contained there is `unpushed`: nothing to
- * merge, everything to push.
+ * What counts as done is decided by the commit the pull request holds (`prHeadSha`), not
+ * by the worktree, because GitHub judges the pushed head. When only the local HEAD
+ * contains the base, the outcome is `unpushed`: nothing to merge, everything to push.
  *
- * The ordering around that carries the rest:
+ * - The base ref is fetched with an explicit forced refspec. A plain `git fetch origin
+ *   <base>` may leave `refs/remotes/origin/<base>` stale and still exit 0.
+ * - The branch is checked against the PR's head ref first, because the result is pushed
+ *   to that PR's branch.
+ * - A worktree behind the pushed head is refused: its push would be rejected.
+ * - A merge already in progress is refused; it belongs to whoever started it.
+ * - A failed fetch is not fatal. An `origin/<base>` from an earlier fetch is still worth
+ *   merging.
+ * - `already-current` is decided before the dirty check, so local edits are not reported
+ *   when there is nothing to merge.
+ * - A merge that failed with no unmerged paths is rolled back, so later phases do not
+ *   find the worktree half-merged.
  *
- * - **The base ref is fetched with an explicit forced refspec.** `git fetch
- *   origin <base>` leaves updating `refs/remotes/origin/<base>` to git's
- *   opportunistic behaviour, which depends on the clone's configured refspec,
- *   and it exits 0 either way — so the ancestry test could be answered by a ref
- *   from an earlier fetch while the log reported a successful one.
- * - **The branch is checked against the PR's head ref before anything moves.**
- *   Everything downstream pushes to the branch the PR is open on, so a worktree
- *   sitting somewhere else must not be merged into — the push would land this
- *   branch's commits on someone else's PR.
- * - **A worktree behind the pushed head is refused up front** rather than merged
- *   and pushed: that push is rejected as a non-fast-forward, and finding out
- *   afterwards costs a conflict resolution against code that is not current.
- * - **A merge already in progress is refused, not continued.** It belongs to
- *   whoever started it, and its index is the one thing the resolver reads.
- * - **A failed fetch is not fatal**, matching `refreshWorktree`: a locally known
- *   `origin/<base>` from an earlier fetch is still worth merging, and it is
- *   `rev-parse --verify` that decides whether there is anything to merge at all.
- * - **`already-current` is decided before the dirty check**, so a worktree with
- *   local edits and nothing to merge reports the truth rather than a warning
- *   about changes standing in nobody's way.
- * - **A merge that failed with no unmerged paths is rolled back.** That is not
- *   the conflict case — it is git refusing for some other reason — and leaving
- *   the worktree half-merged would strand every later phase.
- *
- * Every verdict names the shas it rests on, so it can be checked after the
- * fact.
+ * Every verdict names the shas it rests on.
  */
 export async function mergeBaseIntoBranch(
   repo: { repoName: string; worktreePath: string },
@@ -243,9 +211,7 @@ export async function mergeBaseIntoBranch(
   }
   const baseSha = baseRev.out;
 
-  // What the pull request actually holds. Everything below is judged against
-  // this rather than against the worktree, since that is the commit GitHub
-  // computes the PR's mergeability from.
+  // The commit GitHub computes the PR's mergeability from.
   const pushedSha = await (async () => {
     const given = opts.prHeadSha?.trim();
     if (given) return given;
@@ -342,10 +308,9 @@ export async function mergeBaseIntoBranch(
 }
 
 /**
- * Roll an in-progress merge back, for the path where the phase itself is going
- * away — a thrown error, or a budget that ran out mid-resolution. A worktree
- * left mid-merge is dirty to every later phase and to whoever opens it next,
- * and the resolution it holds was never verified.
+ * Roll an in-progress merge back when the phase itself ends early (a thrown error,
+ * or a budget that ran out mid-resolution), so the worktree is not left dirty with
+ * an unchecked resolution.
  */
 export async function abortMerge(
   repo: { worktreePath: string },
@@ -366,16 +331,12 @@ export interface ConflictFinalizeResult {
 /**
  * Turn a resolved conflict into the merge commit, or roll the merge back.
  *
- * The resolution is judged from git and from the staged content, never from what
- * the resolver said it did: an unmerged path it forgot to `git add`, or a
- * conflict marker it left in a file it did add, are both things it can report as
- * done. Either one rolls the merge back rather than committing, because the next
- * step is a push onto an open pull request.
+ * Judged from git and the staged content, not from what the resolver reports: an unmerged
+ * path or a leftover conflict marker rolls the merge back, because the next step pushes to
+ * an open pull request.
  *
- * A resolver that committed the merge itself — which its prompt forbids, and
- * which the tool grants do not reliably prevent — is accepted rather than
- * re-committed: MERGE_HEAD is gone, the index is clean, and the work is already
- * where the push needs it.
+ * A merge the resolver committed itself is accepted. Its prompt forbids that, but the tool
+ * grants do not reliably prevent it.
  */
 export async function finalizeConflictedMerge(
   repo: { repoName: string; worktreePath: string },
@@ -434,9 +395,8 @@ export async function finalizeConflictedMerge(
 /**
  * Push the merge to the branch the pull request is open on.
  *
- * No `--force` of any kind: the merge commit sits on top of the branch, so a
- * rejected push means the remote holds something this worktree has not seen,
- * which is a state to report rather than to overwrite.
+ * Never `--force`: a rejected push means the remote has commits this worktree has
+ * not seen.
  */
 export async function pushMergedBranch(
   repo: { repoName: string; worktreePath: string },
@@ -459,10 +419,8 @@ export async function pushMergedBranch(
  * The merge phase's own result block: what state each repository's worktree is
  * in before anything is resolved, committed or pushed.
  *
- * Separate from `summarizeBaseMerges` because they answer different questions —
- * this one says what the merge did, that one says what reached the pull request
- * — and a reader looking at a three-phase log needs the first answer without the
- * second being implied.
+ * This one says what the merge did; `summarizeBaseMerges` says what reached the pull
+ * request.
  */
 export function summarizeBaseMergeAttempts(attempts: BaseMergeAttempt[]): string {
   if (attempts.length === 0) return "No repositories were merged.";

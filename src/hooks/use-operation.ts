@@ -55,7 +55,7 @@ export function useOperation(storageKey?: string) {
     setBaseOperation(null);
   }
 
-  // ---------- Derive effective operation from base + events (no effect needed) ----------
+  // Derive effective operation from base + events (no effect needed)
   const operation = useMemo(() => {
     if (!baseOperation) return null;
 

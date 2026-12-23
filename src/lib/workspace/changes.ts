@@ -1,15 +1,9 @@
 /**
  * Each worktree's change against its base branch, for the Changes tab.
  *
- * The comparison is the working tree against `merge-base(origin/<base>, HEAD)`
- * rather than `origin/<base>...HEAD`: a workspace is mostly looked at while an
- * executor or a chat is still editing it, and a commits-only view would hide
- * exactly the work in progress. Untracked files are listed too, for the same
- * reason — a new file is untracked until someone commits it.
- *
- * Nothing here fetches. The base is `origin/<base>` as last fetched, which is
- * what every worktree was cut from; a listing that talked to the remote on
- * every page load would be the slow part of the page.
+ * Compares the working tree with `merge-base(origin/<base>, HEAD)` and lists untracked
+ * files, so work in progress shows. Nothing here fetches: the base is `origin/<base>` as
+ * last fetched.
  */
 
 import { pathExists } from "@/lib/fs";

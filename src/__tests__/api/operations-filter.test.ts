@@ -4,7 +4,7 @@ import { getDb, _resetDb, _setDbPath, insertOperation, updateOperationStatus } f
 
 const mockGetOperationSummaries = vi.fn<() => OperationListItem[]>();
 
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   getOperationSummaries: () => mockGetOperationSummaries(),
 }));
 

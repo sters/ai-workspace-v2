@@ -1,4 +1,4 @@
-import { startOperationPipeline } from "@/lib/pipeline-manager";
+import { startOperationPipeline } from "@/lib/pipeline";
 import { buildScheduledTaskPipeline, scheduledTaskLabel } from "@/lib/pipelines/scheduled-task";
 import type { Operation } from "@/types/operation";
 import type { ScheduledTask } from "@/types/scheduled-task";

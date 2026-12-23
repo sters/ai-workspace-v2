@@ -1,17 +1,13 @@
 /**
- * Reads the PR on each workspace worktree's branch, together with its review
- * threads and its conversation comments / review bodies, for the workspace's
- * Pull Requests tab.
+ * Reads the PR on each worktree's branch with its review threads, conversation comments and
+ * review bodies, for the workspace's Pull Requests tab.
  *
- * Everything here joins on the GraphQL **thread node id** rather than the
- * comment's numeric id, because that is the id the rest of the pipeline already
- * speaks: `## PR Review Threads` rows carry it, and `create-pr` replies to and
- * resolves threads by it after a push. Reading comments through the REST
- * endpoint would be one call fewer but yields neither the node id nor
- * `isResolved`, so a resolved thread could not be told from a live one.
+ * Everything joins on the GraphQL thread node id, not the comment's numeric id: `## PR Review
+ * Threads` rows carry it, and `create-pr` replies and resolves by it. The REST endpoint
+ * returns neither that id nor `isResolved`.
  *
- * The `gh` calls are split into pure parsers and a thin spawn layer so the JSON
- * shapes are testable without a network or a GitHub account.
+ * Pure parsers are separate from the code that runs `gh`, so they can be tested without a
+ * network.
  */
 
 import { execArgs } from "./helpers";
@@ -199,7 +195,7 @@ export function parseReviewThreads(raw: string): PrReviewThread[] {
  *
  * A review with an empty body is skipped: it only carried inline comments, which
  * already arrive as review threads. A `PENDING` review is skipped too, since it is
- * an unsubmitted draft nobody but its author can see.
+ * an unsubmitted draft only its author can see.
  */
 export function parseConversationComments(raw: string): PrReviewThread[] {
   let pullRequest: { comments?: { nodes?: unknown }; reviews?: { nodes?: unknown } } | undefined;
@@ -253,14 +249,12 @@ export function parseConversationComments(raw: string): PrReviewThread[] {
 }
 
 /**
- * A CheckRun is only judged by its conclusion once it has finished; before that
- * its `status` says whether it has started.
+ * A CheckRun is judged by its conclusion once it has finished; before that its `status` says
+ * whether it has started.
  *
- * `IN_PROGRESS` alone is `running`. Everything else short of `COMPLETED` —
- * including a status GitHub adds later — is `queued`, which is deliberate: the
- * one property that must survive an unrecognized value is that the run is **not
- * finished**, since calling it `unknown` would let a summary report that
- * everything passed while a job is still outstanding.
+ * Anything other than `IN_PROGRESS` and `COMPLETED`, including a status GitHub adds later, is
+ * `queued`: an unrecognized value must still count as not finished, or a summary could report
+ * that everything passed.
  */
 function checkRunState(status: string, conclusion: string): PrCheckState {
   if (status !== "COMPLETED") return status === "IN_PROGRESS" ? "running" : "queued";

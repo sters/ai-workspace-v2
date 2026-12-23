@@ -5,7 +5,7 @@ import path from "node:path";
 import { _resetConfig, _resetWorkspaceRoot, setWorkspaceRoot } from "@/lib/config";
 import { _resetDb, _setDbPath, getDb } from "@/lib/db";
 import { addInboxEntry, getInboxItem, setInboxItemReasons, upsertInboxItem } from "@/lib/db/inbox";
-import * as actualPipelineManager from "@/lib/pipeline-manager";
+import * as actualPipelineManager from "@/lib/pipeline";
 import * as actualPrThreads from "@/lib/workspace/pr-threads";
 import * as actualPrCheckLogs from "@/lib/workspace/pr-check-logs";
 import { operations } from "@/lib/pipeline/store";
@@ -18,7 +18,7 @@ const realPrCheckLogs = { ...actualPrCheckLogs };
 const startOperationPipeline = vi.fn();
 const listWorkspacePullRequests = vi.fn();
 const fetchPrCheckFailureLogs = vi.fn();
-vi.mock("@/lib/pipeline-manager", () => ({ ...realPipelineManager, startOperationPipeline }));
+vi.mock("@/lib/pipeline", () => ({ ...realPipelineManager, startOperationPipeline }));
 vi.mock("@/lib/workspace/pr-threads", () => ({ ...realPrThreads, listWorkspacePullRequests }));
 vi.mock("@/lib/workspace/pr-check-logs", () => ({ ...realPrCheckLogs, fetchPrCheckFailureLogs }));
 

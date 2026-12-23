@@ -44,18 +44,14 @@ export async function checkExistingPR(worktreePath: string): Promise<ExistingPR>
 const MAX_PATHSPEC_ENTRIES = 400;
 
 /**
- * The branch's own new work since `sinceSha`, for a re-review that should look at
- * what changed rather than at the whole branch again.
+ * The branch's own new work since `sinceSha`, for a re-review of only what changed.
  *
- * Returns null when `sinceSha` is unusable — absent, or no longer an ancestor of
- * HEAD after a rebase or force-push. Null means "no usable baseline", and the
- * caller's correct response is a full-branch review, not an error.
+ * Returns null when `sinceSha` is absent or, after a rebase or force-push, not an ancestor of
+ * HEAD. The caller then does a full-branch review.
  *
  * Restricted to paths the branch itself touches (`origin/<base>...HEAD`), because
- * `<sinceSha>..HEAD` also contains everything a mid-run `origin/<base>` merge
- * brought in. The restriction is an approximation in one direction:
- * a file both the branch and the base branch changed stays in scope, which is
- * wanted, since that is where a merge resolution lands.
+ * `<sinceSha>..HEAD` also contains what a merge of `origin/<base>` brought in. A file both
+ * sides changed stays in scope, since that is where a merge resolution lands.
  */
 export async function getIncrementalChanges(
   worktreePath: string,

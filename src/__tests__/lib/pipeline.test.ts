@@ -7,7 +7,7 @@ import {
   ConcurrencyLimitError,
   WorkspaceBusyError,
   getMaxConcurrentOperations,
-} from "@/lib/pipeline-manager";
+} from "@/lib/pipeline";
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
 import { archiveWorkspace, isWorkspaceArchived } from "@/lib/db/archives";
 
@@ -26,7 +26,7 @@ function getGlobalOps(): Map<string, unknown> {
   return g.__aiWorkspaceOps!;
 }
 
-describe("pipeline-manager GC", () => {
+describe("pipeline GC", () => {
   beforeEach(() => {
     getGlobalOps().clear();
   });
@@ -101,7 +101,7 @@ describe("pipeline-manager GC", () => {
   });
 });
 
-describe("pipeline-manager concurrency", () => {
+describe("pipeline concurrency", () => {
   beforeEach(() => {
     getGlobalOps().clear();
   });
@@ -153,7 +153,7 @@ describe("pipeline-manager concurrency", () => {
   });
 });
 
-describe("pipeline-manager archive", () => {
+describe("pipeline archive", () => {
   beforeEach(() => {
     getGlobalOps().clear();
     _resetDb();
@@ -182,7 +182,7 @@ describe("pipeline-manager archive", () => {
   });
 });
 
-describe("pipeline-manager killOperation", () => {
+describe("pipeline killOperation", () => {
   beforeEach(() => {
     getGlobalOps().clear();
   });
@@ -265,7 +265,7 @@ describe("pipeline-manager killOperation", () => {
   });
 });
 
-describe("pipeline-manager phase timeout", () => {
+describe("pipeline phase timeout", () => {
   beforeEach(() => {
     getGlobalOps().clear();
   });
@@ -307,7 +307,7 @@ describe("pipeline-manager phase timeout", () => {
   });
 });
 
-describe("pipeline-manager workspace conflicts", () => {
+describe("pipeline workspace conflicts", () => {
   const phases = () => [{ kind: "function" as const, label: "test", fn: () => new Promise<boolean>(() => {}) }];
 
   beforeEach(() => {

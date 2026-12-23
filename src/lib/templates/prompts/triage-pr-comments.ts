@@ -1,25 +1,15 @@
 /**
- * The instruction behind the Pull Requests tab's **triage** button.
+ * The instruction behind the Pull Requests tab's **triage** button: the `instruction`
+ * of an autonomous run starting at `update-todo`.
  *
- * Like `getAddressPrReviewsInstruction` this is a user-facing instruction rather
- * than a system prompt — it becomes the `instruction` of an autonomous run
- * starting at `update-todo` — and it lives here so the wording is tuned next to
- * the prompts it feeds.
+ * `getAddressPrReviewsInstruction` fetches every thread and judges validity itself.
+ * Here a person already picked the threads, so the run must not judge them again. The
+ * instruction supplies the comment bodies and thread ids, and rules out replying,
+ * resolving, or going past the listed threads.
  *
- * The difference from that quick-fill is who judged. `Address PR Reviews` starts
- * from a PR nobody has looked at: it fetches every thread and decides validity
- * itself. Triage starts from threads a human already picked, so re-litigating
- * them would silently drop work that was explicitly asked for. What this
- * instruction has to supply instead is everything the run would otherwise re-fetch
- * (the comment bodies, the thread ids) and everything it must not do (reply,
- * resolve, or widen past the listed threads).
- *
- * The `## PR Review Threads` rows are the load-bearing part. `create-pr` reads
- * that section back after a successful push to answer each recorded item whose
- * TODO item is done — replying to and resolving a review thread, or replying to a
- * conversation comment / review summary and hiding it as resolved — and
- * non-checkbox table rows are what survives `stripCompletedTodoItems` deleting
- * the `[x]` items worth replying about.
+ * `create-pr` reads the `## PR Review Threads` rows back after a push, to answer and
+ * resolve (or hide) each item whose TODO is done. They are table rows, not checkboxes,
+ * because `stripCompletedTodoItems` deletes the `[x]` items.
  */
 
 import { fenceFor } from "@/lib/change-comments";

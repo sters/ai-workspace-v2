@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "bun:test";
-import * as actualPipelineManager from "@/lib/pipeline-manager";
+import * as actualPipelineManager from "@/lib/pipeline";
 import * as actualOperationStore from "@/lib/operation-store";
 import * as actualReader from "@/lib/workspace/reader";
 import * as actualArchive from "@/lib/workspace/archive";
@@ -16,7 +16,7 @@ const mockReadLog = vi.fn();
 const mockWorkspaceSummary = vi.fn();
 const mockArchive = vi.fn();
 
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   ...realPipelineManager,
   getOperationSummaries: () => mockSummaries(),
   getOperationEvents: (id: string) => mockEvents(id),

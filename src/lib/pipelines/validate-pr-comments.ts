@@ -1,24 +1,14 @@
 /**
- * `validate-pr-comments` — the operation behind the Pull Requests tab's
- * **validate** button.
+ * `validate-pr-comments` — the operation behind the Pull Requests tab's **validate**
+ * button.
  *
- * One Claude child per selected review thread, all in a single group phase, each
- * answering one question: what is this comment asking for, and does it hold
- * against the code? Verdicts land in the workspace's validation store, which the
- * tab reads back, so the result is durable and can be fed into a later triage
- * (the validate → triage route).
+ * One Claude child per selected review thread, in a single group phase: what is this
+ * comment asking for, and does it hold against the code? One child per thread costs
+ * more than one call for all, but gives each comment full attention and runs
+ * concurrently.
  *
- * One child per thread rather than one per PR is a deliberate cost trade. A
- * single call covering ten comments shares the worktree context and is cheaper,
- * but it treats the tenth comment as an afterthought, and each verdict here is
- * read by a human deciding whether to spend a whole autonomous run on it. The
- * threads are independent, so per-thread children also run concurrently — bounded
- * by `getMaxGroupConcurrency()`, like every other group — which keeps the wall
- * clock near that of a single comment.
- *
- * The children never write anything: the phase collects their structured output
- * and does the one write itself, which is also what makes a single store file
- * race-free.
+ * The children write nothing. The phase stores their verdicts itself, so the single
+ * store file has one writer.
  */
 
 import path from "node:path";

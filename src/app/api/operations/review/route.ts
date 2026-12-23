@@ -1,5 +1,5 @@
 import { resolveWorkspaceName } from "@/lib/config";
-import { ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { ConcurrencyLimitError } from "@/lib/pipeline";
 import { listWorkspaceRepos } from "@/lib/workspace";
 import { startUserReview } from "@/lib/pipelines/review";
 import { reviewSchema } from "@/lib/schemas";

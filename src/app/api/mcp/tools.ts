@@ -5,7 +5,7 @@ import { WebClient } from "@slack/web-api";
 import { getConfig, getWorkspaceDir, resolveWorkspaceName } from "@/lib/config";
 import { unarchiveWorkspace } from "@/lib/db/archives";
 import { archiveWorkspaceWithPrs, OpenPullRequestsError } from "@/lib/workspace/archive";
-import { getOperation, getOperationEvents, getOperationSummaries } from "@/lib/pipeline-manager";
+import { getOperation, getOperationEvents, getOperationSummaries } from "@/lib/pipeline";
 import { readOperationLog } from "@/lib/operation-store";
 import { eventsToLogEntries, extractResultSummary } from "@/lib/parsers/stream";
 import { findPendingAsk } from "@/components/operation/log/display-nodes";

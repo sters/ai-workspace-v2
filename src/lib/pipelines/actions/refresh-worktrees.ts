@@ -1,17 +1,10 @@
 /**
- * Pipeline action: bring the workspace's worktrees up to the branches they
- * track, before a review reads them.
+ * Pipeline action: bring the workspace's worktrees up to the branches they track,
+ * before a re-review reads them. The review then covers `<last reviewed sha>..HEAD`,
+ * which is empty without this phase.
  *
- * This is the first half of a re-review. The second half is already in place:
- * `review.ts` records each repo's HEAD per session, so the review that follows
- * this phase scopes itself to `<last reviewed sha>..HEAD` — exactly the commits
- * the author pushed since. Without the phase that range is always empty and the
- * review re-reads the same code.
- *
- * It is **best-effort by design**: the phase reports what it could not move and
- * returns success anyway. Failing here would abort the operation before the
- * review, and a review of a slightly older commit is worth more than no review
- * — as long as it says so, which is what the result message is for.
+ * Best-effort: it reports what it could not move and returns success, since a review
+ * of a slightly older commit is better than none.
  */
 
 import { listWorkspaceRepos } from "@/lib/workspace/git";

@@ -1,25 +1,14 @@
 /**
- * Prompt template for the review-finding grounder.
+ * Prompt template for the review-finding grounder, which checks an internal review
+ * finding before it becomes a comment on someone else's pull request.
  *
- * This is the agent between an internal review finding and a comment on someone
- * else's pull request. It is the mirror of `pr-comment-validator.ts` pointed
- * outward: that one checks a claim *arriving* from a reviewer, this one checks a
- * claim about to *leave*.
+ * It exists because `REVIEW_COVERAGE_POLICY` has the code reviewer report findings it
+ * is unsure of and leaves filtering to a later step.
  *
- * It exists because `REVIEW_COVERAGE_POLICY` has the code reviewer report
- * everything, including findings it is unsure of, and says outright that
- * filtering is a downstream job. Nothing downstream did that for outbound
- * comments — a human ticking rows cannot cheaply confirm a mechanism — so this is
- * the missing filter, and its verdict decides whether the comment is posted at
- * all. No human reads it in between.
- *
- * That last point is what the wording is built around. Nobody catches a wrong
- * answer here before it reaches a stranger's PR, so the bias is toward silence:
- * `unclear` is a real answer, refuting the finding is a success, and the one
- * outcome to avoid is asserting something the code does not support. It also may
- * not become a second reviewer — it judges the one claim it was given and adds
- * nothing of its own, because a finding nobody selected is a comment nobody
- * asked for.
+ * No person reads its verdict before the comment is posted, so the wording is biased
+ * toward not posting: `unclear` and refuted are good answers, and asserting something
+ * the code does not support is the outcome to avoid. It judges only the one finding
+ * it was given.
  */
 
 import { NO_WORKSPACE_REFERENCES, REPO_SEARCH_EFFICIENCY, worktreeCdRules } from "./shared";

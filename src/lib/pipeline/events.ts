@@ -28,10 +28,8 @@ export function emitEvent(managed: ManagedOperation, event: OperationEvent) {
     managed.events = managed.events.slice(-3000);
   }
 
-  // Buffer event for periodic SQLite flush
   bufferEvent(managed.operation.id, event);
 
-  // Detect AskUserQuestion events to track pending ask state
   if (event.type === "output" && event.data.includes('"AskUserQuestion"')) {
     try {
       const parsed = JSON.parse(event.data);
@@ -89,7 +87,6 @@ export function markComplete(managed: ManagedOperation, success: boolean) {
     timestamp: new Date().toISOString(),
   });
 
-  // Stop auto-flush and do final flush of buffered events
   stopAutoFlush(managed.operation.id);
 
   // The listing renders a completed operation's result without the card being
@@ -108,9 +105,8 @@ export function markComplete(managed: ManagedOperation, success: boolean) {
     .then(({ writeOperationLog }) => {
       writeOperationLog(operationSnapshot, summarySnapshot);
     })
-    .catch((err) => console.warn("[pipeline-manager] Failed to persist operation log:", err));
+    .catch((err) => console.warn("[pipeline] Failed to persist operation log:", err));
 
-  // Release references to help GC
   managed.childProcesses.clear();
   managed.pendingAsks.clear();
   managed.listeners.clear();

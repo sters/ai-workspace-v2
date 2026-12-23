@@ -1,19 +1,10 @@
 /**
- * The findings this workspace has already put on its pull requests, restated as
- * asks a later review can check.
+ * The findings this workspace has already posted on its pull requests, as asks for a later
+ * review to check. `review.ts` passes them to the fix verifier (`requestedFixes`), which
+ * reports LANDED / PARTIAL / NOT LANDED for each.
  *
- * A finding that was grounded and posted is an outstanding request to the PR's
- * author. Re-reviewing without it asks the wrong question — "is this code
- * good?" — of a branch whose author has, in between, been answering "did you do
- * what I asked?". `review.ts` already has the machinery for the second
- * question: `requestedFixes` spawns the fix verifier, which reports
- * LANDED / PARTIAL / NOT LANDED per ask out of the code. This module supplies
- * that list for a manual re-review, the way the autonomous gate's
- * `fixableIssues` supplies it inside a cycle.
- *
- * The two sources are kept separate and never merged: a gate ask is one the gate
- * may later retire, while these were written by a human onto someone else's PR
- * and only the author can settle them.
+ * Kept separate from the autonomous gate's `fixableIssues`: the gate may retire its own asks,
+ * while only the PR's author can settle these.
  */
 
 import { pathExists } from "@/lib/fs";

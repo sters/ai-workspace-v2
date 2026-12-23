@@ -1,4 +1,4 @@
-import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline-manager";
+import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
 import { buildAggregateSuggestionsPipeline } from "@/lib/pipelines/aggregate-suggestions";
 
 export async function POST() {

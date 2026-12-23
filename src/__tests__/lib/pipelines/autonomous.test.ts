@@ -4,7 +4,7 @@ import type { PipelinePhase, PhaseFunctionContext } from "@/types/pipeline";
 
 import * as actualKnownFindings from "@/lib/workspace/known-findings";
 const realKnownFindings = { ...actualKnownFindings };
-vi.mock("@/lib/pipeline-manager", () => ({
+vi.mock("@/lib/pipeline", () => ({
   getOperation: vi.fn(),
 }));
 vi.mock("@/lib/config", () => ({
@@ -100,7 +100,7 @@ import { buildUpdateTodoPipeline } from "@/lib/pipelines/update-todo";
 import { buildExecutePipeline } from "@/lib/pipelines/execute";
 import { buildReviewPipeline } from "@/lib/pipelines/review";
 import { buildCreatePrPipeline } from "@/lib/pipelines/create-pr";
-import { getOperation } from "@/lib/pipeline-manager";
+import { getOperation } from "@/lib/pipeline";
 import { getReviewSessions, getReviewDetail } from "@/lib/workspace/reader";
 import { stripCompletedTodosFromWorkspace } from "@/lib/workspace/todo-cleanup";
 

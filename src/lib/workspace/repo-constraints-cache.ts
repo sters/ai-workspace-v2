@@ -1,20 +1,14 @@
 /**
- * Discovered repository constraints, kept per clone so a later workspace of the
- * same repository reuses them instead of spawning discovery again.
+ * Discovered repository constraints, kept per clone so a later workspace of the same repository
+ * reuses them.
  *
- * One file per clone at `.ai-workspace/repo-constraints/<repo path>.md`, so a
- * worktree and an aliased worktree of the same clone share it. The file carries
- * a key computed from the files discovery reads (task runners, root docs,
- * version pins, the command-bearing parts of manifests); an entry is served only
- * while a new worktree computes the same key. That is checked when a workspace
- * is set up rather than when the clone is fetched: the fetch updates refs
- * without checking anything out, and a key over a tree nobody reads would be
- * work for nothing.
+ * One file per clone at `.ai-workspace/repo-constraints/<repo path>.md`, shared by its
+ * worktrees. It carries a key computed from the files discovery reads (task runners, root docs,
+ * version pins, the command-bearing parts of manifests), and is used only while a new worktree
+ * computes the same key.
  *
- * The recorded invocations also depend on this machine's toolchain (an exec
- * prefix the probe settled on), which no key over the repository can see.
- * Deleting the file is how that kind of staleness is cleared, and editing a
- * command in it is kept until the key moves.
+ * The recorded commands also depend on this machine's toolchain, which the key does not cover:
+ * delete the file to clear that. A command edited in the file is kept until the key changes.
  */
 
 import { readFile } from "node:fs/promises";
