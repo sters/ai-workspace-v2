@@ -12,8 +12,8 @@ export const CONFIG_DEFAULTS: AppConfig = {
   claude: {
     path: null,
     trustClones: false,
-    // Full IDs for the smaller models: the bare `sonnet` / `haiku` aliases reach a previous generation.
-    models: [CLAUDE_MODELS.OPUS, CLAUDE_MODELS.SONNET_5_5, CLAUDE_MODELS.HAIKU_5_5],
+    // Full IDs for the smaller models, as the step defaults pin them (`model.ts`).
+    models: [CLAUDE_MODELS.OPUS, CLAUDE_MODELS.SONNET_5_6, CLAUDE_MODELS.HAIKU_5_5],
   },
   operations: {
     maxConcurrent: 3,
@@ -49,7 +49,7 @@ export const CONFIG_DEFAULTS: AppConfig = {
     botToken: "",
     appToken: "",
     allowedUserIds: [],
-    chatModel: CLAUDE_MODELS.SONNET_5_5,
+    chatModel: CLAUDE_MODELS.SONNET_5_6,
     chatEffort: "medium",
     chatHeartbeatMs: 1 * 60 * 1000,
     chatMaxTurnMs: 18 * 60 * 1000,

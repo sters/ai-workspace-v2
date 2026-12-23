@@ -103,7 +103,7 @@ describe("migration: model support", () => {
     const block = result.slice(result.indexOf("Built-in step defaults"), result.indexOf("Per-operation-type overrides"));
     const named = new Set(block.match(/[a-z]+(?:-[a-z]+)+|\bexecute\b|\bresearch\b|(?<!-)\bverify\b(?!-)/g));
     for (const step of Object.values(STEP_TYPES)) expect(named, step).toContain(step);
-    // The bare aliases resolve to a previous generation, so no pairing names them.
+    // The defaults pin full IDs, so no pairing names a bare alias.
     expect(result).not.toMatch(/# {3}# {3}(sonnet|haiku) \//);
   });
 });

@@ -44,13 +44,13 @@ describe("resolveModel", () => {
   it("returns operation type model over global", () => {
     setConfig({
       operations: {
-        model: "claude-sonnet-5-5",
+        model: "claude-sonnet-5-6",
         execute: { model: "opus" },
       },
     });
     expect(resolveModel("execute")).toBe("opus");
     // Other operation types still fall back to global
-    expect(resolveModel("review")).toBe("claude-sonnet-5-5");
+    expect(resolveModel("review")).toBe("claude-sonnet-5-6");
   });
 
   it("returns step model over operation type model", () => {
@@ -58,7 +58,7 @@ describe("resolveModel", () => {
       operations: {
         model: "claude-haiku-5-5",
         review: {
-          model: "claude-sonnet-5-5",
+          model: "claude-sonnet-5-6",
           steps: {
             "code-review": { model: "opus" },
           },
@@ -67,16 +67,16 @@ describe("resolveModel", () => {
     });
     expect(resolveModel("review", "code-review")).toBe("opus");
     // Other steps fall back to operation type model
-    expect(resolveModel("review", "verify-todo")).toBe("claude-sonnet-5-5");
+    expect(resolveModel("review", "verify-todo")).toBe("claude-sonnet-5-6");
     // No step specified falls back to operation type model
-    expect(resolveModel("review")).toBe("claude-sonnet-5-5");
+    expect(resolveModel("review")).toBe("claude-sonnet-5-6");
   });
 
   it("returns explicitModel over step model (highest priority)", () => {
     setConfig({
       operations: {
         review: {
-          model: "claude-sonnet-5-5",
+          model: "claude-sonnet-5-6",
           steps: {
             "code-review": { model: "opus" },
           },

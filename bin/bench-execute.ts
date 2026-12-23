@@ -3,7 +3,7 @@
  *
  *   bun run bench:execute --workspace <name> --repo <worktree>
  *     [--from <workspace commit>] [--start <repository commit>]
- *     [--configs opus/medium,claude-sonnet-5-5/high] [--repeats 1]
+ *     [--configs opus/medium,claude-sonnet-5-6/high] [--repeats 1]
  *     [--concurrency 2] [--ttl 1h|5m] [--out-dir <dir>] [--root <workspace root>]
  *
  * The plan is the README and TODO at `--from` (default: the workspace's last
@@ -29,7 +29,7 @@ const { values: args } = parseArgs({
     repo: { type: "string" },
     from: { type: "string" },
     start: { type: "string" },
-    configs: { type: "string", default: "opus/medium,claude-sonnet-5-5/high" },
+    configs: { type: "string", default: "opus/medium,claude-sonnet-5-6/high" },
     repeats: { type: "string", default: "1" },
     concurrency: { type: "string", default: "2" },
     ttl: { type: "string", default: "1h" },

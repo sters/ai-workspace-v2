@@ -2,15 +2,14 @@ import type { OperationEvent, OperationStatus } from "./operation";
 import type { DataListener } from "./pty";
 
 /**
- * Known values for the CLI --model flag: the short aliases, plus full IDs for
- * models an alias does not reach (the CLI resolves `sonnet` and `haiku` to a
- * previous generation).
+ * Known values for the CLI --model flag: the short aliases, which move to each
+ * new release, plus the full IDs the step defaults pin.
  */
 export const CLAUDE_MODELS = {
   OPUS: "opus",
   SONNET: "sonnet",
   HAIKU: "haiku",
-  SONNET_5_5: "claude-sonnet-5-5",
+  SONNET_5_6: "claude-sonnet-5-6",
   HAIKU_5_5: "claude-haiku-5-5",
 } as const;
 

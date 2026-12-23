@@ -14,15 +14,18 @@ interface ModelRates {
   cacheRead: number;
 }
 
-// `cacheRead` is published for Opus 5.5, Sonnet 5.5 and Fable 5.1; elsewhere it
+// `cacheRead` is published for Opus and Sonnet 5.5 / 5.6 and Fable 5.1 / 5.2; elsewhere it
 // is taken as 0.1x input, the usual ratio.
 const RATES: Record<string, ModelRates> = {
+  "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2 },
   "claude-fable-5-1": { input: 10, output: 50, cacheRead: 0.25 },
   "claude-fable-5": { input: 10, output: 50, cacheRead: 1 },
+  "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-opus-4-8": { input: 5, output: 25, cacheRead: 0.5 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2 },
+  "claude-sonnet-5-6": { input: 2, output: 10, cacheRead: 0.1 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
   "claude-sonnet-5": { input: 2, output: 10, cacheRead: 0.2 },
   // Haiku 5.5 steps up to $0.50 / $2.50 past 100K prompt tokens per request,
   // which per-run totals cannot see; its runs are priced at the base tier.

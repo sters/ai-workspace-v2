@@ -23,8 +23,8 @@ import { getConfig } from "./resolver";
  *   haiku / xhigh — checking claims and lists against code, bounded lookups
  *   haiku / low   — reshaping text already handed over
  *
- * The smaller models are pinned to full IDs because the CLI resolves the bare
- * `sonnet` and `haiku` aliases to a previous generation.
+ * The smaller models are pinned to full IDs so that an alias moving to a new
+ * release does not change what a step runs on.
  */
 export const STEP_DEFAULT_MODELS: Partial<Record<StepType, ClaudeModel>> = {
   [STEP_TYPES.ANALYZE_README]: "opus",
@@ -43,14 +43,14 @@ export const STEP_DEFAULT_MODELS: Partial<Record<StepType, ClaudeModel>> = {
   [STEP_TYPES.REVIEW_TODOS]: "opus",
   [STEP_TYPES.VERIFY]: "opus",
 
-  [STEP_TYPES.AUTONOMOUS_GATE]: CLAUDE_MODELS.SONNET_5_5,
+  [STEP_TYPES.AUTONOMOUS_GATE]: CLAUDE_MODELS.SONNET_5_6,
   // Reads a report against the README; reruns nothing itself.
-  [STEP_TYPES.VERIFY_REVIEW]: CLAUDE_MODELS.SONNET_5_5,
-  [STEP_TYPES.DISTILL_LESSONS]: CLAUDE_MODELS.SONNET_5_5,
-  [STEP_TYPES.PLAN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_5,
-  [STEP_TYPES.RUN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_5,
+  [STEP_TYPES.VERIFY_REVIEW]: CLAUDE_MODELS.SONNET_5_6,
+  [STEP_TYPES.DISTILL_LESSONS]: CLAUDE_MODELS.SONNET_5_6,
+  [STEP_TYPES.PLAN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_6,
+  [STEP_TYPES.RUN_SCHEDULED_TASK]: CLAUDE_MODELS.SONNET_5_6,
   // A short reply a person reads and edits before it is sent.
-  [STEP_TYPES.DRAFT_INBOX_REPLY]: CLAUDE_MODELS.SONNET_5_5,
+  [STEP_TYPES.DRAFT_INBOX_REPLY]: CLAUDE_MODELS.SONNET_5_6,
 
   [STEP_TYPES.VERIFY_COMPLETION]: CLAUDE_MODELS.HAIKU_5_5,
   [STEP_TYPES.VERIFY_FIXES]: CLAUDE_MODELS.HAIKU_5_5,

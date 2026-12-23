@@ -98,7 +98,7 @@ describe("getOperationConfig", () => {
       operations: {
         model: "claude-haiku-5-5",
         review: {
-          model: "claude-sonnet-5-5",
+          model: "claude-sonnet-5-6",
           steps: {
             "code-review": { model: "opus" },
           },
@@ -109,7 +109,7 @@ describe("getOperationConfig", () => {
     _resetConfig();
 
     const cfg = getOperationConfig("review");
-    expect(cfg.model).toBe("claude-sonnet-5-5");
+    expect(cfg.model).toBe("claude-sonnet-5-6");
     expect(cfg.steps?.["code-review"]?.model).toBe("opus");
   });
 
