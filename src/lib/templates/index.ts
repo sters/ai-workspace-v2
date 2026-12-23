@@ -8,7 +8,6 @@ export {
   buildExecutorPrompt,
   buildBatchedExecutorPrompt,
   getPlannerSystemPrompt,
-  getResearchPlannerSystemPrompt,
   buildPlannerPrompt,
   getCoordinatorSystemPrompt,
   buildCoordinatorPrompt,

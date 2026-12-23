@@ -84,7 +84,7 @@ describe("chat system prompts", () => {
 describe("built opening prompts", () => {
   it("points the init prompt at the workspace it was handed", () => {
     const prompt = buildInitPrompt(workspaceId, workspacePath);
-    expect(prompt).toContain(`cd ${workspacePath}`);
+    expect(prompt).toContain(`\`${workspacePath}\``);
     expect(prompt).toContain(`${workspacePath}/README.md`);
     expect(prompt).toContain(`${workspacePath}/TODO-*.md`);
     expect(prompt).toContain(`${workspacePath}/artifacts/`);
@@ -125,7 +125,7 @@ describe("built opening prompts", () => {
     const content = "Check the failing CI checks first.\nThen propose a fix.";
     const prompt = buildStartPromptChatPrompt(workspaceId, workspacePath, content);
     expect(prompt.endsWith(content)).toBe(true);
-    expect(prompt).toContain(`cd ${workspacePath}`);
+    expect(prompt).toContain(`\`${workspacePath}\``);
     expect(prompt).toContain(`${workspacePath}/README.md`);
   });
 

@@ -1,5 +1,6 @@
+import { PR_REVIEW_THREADS_HEADING } from "@/lib/parsers/todo";
 import type { CreateTodoPlannerInput } from "@/types/prompts";
-import { BEHAVIOR_PRESERVING_CHANGES } from "./shared";
+import { BEHAVIOR_PRESERVING_CHANGES, worktreeCdRules } from "./shared";
 
 export function getCreateTodoPlannerSystemPrompt(): string {
   return `You are a specialized agent for creating TODO items based on review findings. Your role is to read review artifacts and generate actionable TODO items that address the issues found during code review.
@@ -32,13 +33,9 @@ export function getCreateTodoPlannerSystemPrompt(): string {
 
 Write the TODO file to the path specified in the user prompt.
 
-If a TODO file already exists, preserve completed items and add new items for unaddressed review findings.
+If a TODO file already exists, keep its unfinished items, its Notes and any \`## ${PR_REVIEW_THREADS_HEADING}\` section as they are, remove the completed items, and add items for the unaddressed findings.
 
-### Working Directory
-
-**IMPORTANT: Your first Bash tool call MUST be \`cd\` alone to change the working directory to the worktree path specified in the user prompt. Do NOT combine \`cd\` with any other command using \`&&\` or \`;\`.**
-
-After that, run commands like \`git status\`, \`git diff\`, etc. as separate Bash calls. Do NOT use \`git -C\` — you are already in the repo directory.
+${worktreeCdRules({ examples: "`git status`, `git diff`, etc." })}
 
 ### TODO Item Format
 

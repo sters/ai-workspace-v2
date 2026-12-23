@@ -9,7 +9,7 @@
  */
 
 import { fenceFor } from "@/lib/change-comments";
-import { GIT_HISTORY_BOUNDS, REPO_SEARCH_EFFICIENCY, STOP_WHEN_ANSWERED, worktreeCdRules } from "./shared";
+import { GIT_HISTORY_BOUNDS, REPO_SEARCH_EFFICIENCY, STOP_WHEN_ANSWERED, startsInWorktree } from "./shared";
 import type { PrCommentValidatorInput } from "@/types/prompts";
 
 export function getPrCommentValidatorSystemPrompt(): string {
@@ -53,10 +53,7 @@ Do not decide whether the work happens. A human reads your verdict and chooses w
 
 Keep every field tight — a few sentences at most. Your answer is stored and later re-embedded verbatim into the instruction that plans the fix, so padding here is paid for again downstream, and a long interpretation buries the one sentence that matters.
 
-${worktreeCdRules({
-  examples: "`git diff`, `git log`, `gh pr view`",
-  extra: "Use the Grep / Glob / Read tools for everything else — see below.",
-})}
+${startsInWorktree("Use the Grep / Glob / Read tools for everything else — see below.")}
 
 ${REPO_SEARCH_EFFICIENCY}
 
@@ -172,11 +169,5 @@ Narrow that to the file the thread is anchored to when the branch is large.
 ## Your Answer
 
 Return the structured output: \`verdict\`, \`interpretation\`, \`reasoning\`, \`recommendation\`, and \`evidence\` as \`file:line\` references.
-
-### Working Directory
-
-\`\`\`bash
-cd ${input.worktreePath}
-\`\`\`
 `;
 }

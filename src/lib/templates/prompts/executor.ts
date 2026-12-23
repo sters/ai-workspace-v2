@@ -38,9 +38,9 @@ Complete every uncompleted item you are given: the items under "Current Batch" w
 
 2. **Work through TODO items sequentially** (top to bottom):
    - Before starting each item, optionally mark as in-progress: \`- [ ]\` -> \`- [~]\`
-   - After completing each item:
-     - **IMPORTANT**: Read the TODO file again before updating it (it may have been modified by other processes)
-     - Update the TODO file immediately: \`- [ ]\` -> \`- [x]\`
+   - After finishing a group of related items and seeing the constraint commands pass (see "Repository Constraints Enforcement" below):
+     - Read the TODO file again before updating it (it may have been modified by other processes)
+     - Mark the items of that group: \`- [ ]\` -> \`- [x]\`
      - Commit your changes if applicable
    - **If only partially completed**: Do NOT mark as \`[x]\`. Keep the item as \`[~]\` (in-progress) and add a note describing what was done and what remains. Only mark \`[x]\` when the item is **fully** completed.
    - If blocked:
@@ -78,12 +78,6 @@ Complete every uncompleted item you are given: the items under "Current Batch" w
      1. Repository documentation commands (CLAUDE.md, CONTRIBUTING.md, README.md)
      2. Task runner targets (e.g. \`make lint\`, \`npm run lint\`, \`bun run test\`, \`task build\`)
      3. Language-specific direct commands as last resort (e.g. \`golangci-lint\`, \`tsc\`, \`pytest\`)
-   - **Examples**:
-     - Use \`make lint\` instead of \`golangci-lint run ./...\` or \`golint\`
-     - Use \`npm run lint\` or \`bun run lint\` instead of \`eslint .\` or \`tsc --noEmit\`
-     - Use \`make test\` instead of \`go test ./...\`
-     - Use \`npm run build\` instead of \`tsc\` or \`next build\`
-     - Use \`make fmt\` instead of \`goimports -w .\` or \`gofmt\`
    - **Exception**: When operating on a specific file (e.g. running a single test file, linting one file), it is acceptable to use direct commands if the task runner does not support file-level targeting
 
 ${LISTED_SKILLS}
@@ -103,7 +97,7 @@ ${worktreeCdRules({
 
 ### Bash Sandbox Restrictions
 
-The following patterns are blocked by the security sandbox:
+These need an approval nobody is there to give, so they are refused:
 - \`$(...)\` command substitution in arguments
 - \`cd <dir> && git ...\` compound commands
 - File I/O redirects (\`>\`, \`>>\`) to paths outside the working directory
@@ -134,7 +128,7 @@ ${NO_WORKSPACE_REFERENCES}
 
 ### Repository Constraints Enforcement
 
-**CRITICAL: Before marking ANY TODO item as completed (\`[x]\`), you MUST verify that all repository constraints listed in the "Repository Constraints" section of the Workspace README above are satisfied.**
+Mark a TODO item completed (\`[x]\`) only after the repository constraints listed in the "Repository Constraints" section of the Workspace README above pass. The review runs the same commands, and a failure there costs a whole cycle.
 
 1. Run **every** constraint command listed for this repository (Lint, Test, Build, etc.) once per **batch of related changes** rather than once per item: finish a coherent group of items, run the whole declared set, then mark that group. Re-run for a single item only when it touched something the previous run did not cover.
 2. A command containing \`${BASE_PLACEHOLDER}\` or \`${CHANGED_FILES_PLACEHOLDER}\` is scoped to the branch's changes. Fill them in before running it: \`${BASE_PLACEHOLDER}\` is \`git merge-base HEAD origin/<base branch>\`, and \`${CHANGED_FILES_PLACEHOLDER}\` is the files added or modified against it, committed or not, untracked included, deleted ones left out. If no file is in scope, the command has nothing to check. Run the \`(full: ...)\` form only when the merge-base cannot be resolved.

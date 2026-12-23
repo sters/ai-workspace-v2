@@ -22,7 +22,7 @@ import { buildBatchedExecutorPrompt, buildExecutorPrompt } from "@/lib/templates
 import { buildPlannerPrompt } from "@/lib/templates/prompts/planner";
 import { getFindingGrounderSystemPrompt } from "@/lib/templates/prompts/finding-grounder";
 import { getExecutorSystemPrompt } from "@/lib/templates/prompts/executor";
-import { getPlannerSystemPrompt, getResearchPlannerSystemPrompt } from "@/lib/templates/prompts/planner";
+import { getPlannerSystemPrompt } from "@/lib/templates/prompts/planner";
 import { getReviewerSystemPrompt } from "@/lib/templates/prompts/reviewer";
 import { getCodeReviewerSystemPrompt } from "@/lib/templates/prompts/code-reviewer";
 import { getCrossRepositoryReviewerSystemPrompt } from "@/lib/templates/prompts/cross-repository-reviewer";
@@ -63,8 +63,8 @@ describe("worktreeCdRules", () => {
   it("requires a bare cd as the first Bash call", () => {
     const rules = worktreeCdRules({ examples: "`git status`, etc." });
     expect(rules).toContain("### Working Directory");
-    expect(rules).toMatch(/first Bash tool call MUST be `cd` alone/);
-    expect(rules).toMatch(/Do NOT combine `cd`/);
+    expect(rules).toMatch(/Bash call that is only `cd`/);
+    expect(rules).toMatch(/refused here/);
     expect(rules).toContain("`git status`, etc.");
     expect(rules).toContain("Do NOT use `git -C`");
   });
@@ -87,12 +87,10 @@ describe("working-directory conventions", () => {
   const cdPrompts: Record<string, string> = {
     executor: getExecutorSystemPrompt(),
     planner: getPlannerSystemPrompt(),
-    researchPlanner: getResearchPlannerSystemPrompt(),
     reviewer: getReviewerSystemPrompt(),
     codeReviewer: getCodeReviewerSystemPrompt(),
     completionVerifier: getCompletionVerifierSystemPrompt(),
     prCreator: getPRCreatorSystemPrompt(),
-    prCommentValidator: getPrCommentValidatorSystemPrompt(),
     fixVerifier: getFixVerifierSystemPrompt(),
   };
   const noCdPrompts: Record<string, string> = {
@@ -104,7 +102,7 @@ describe("working-directory conventions", () => {
   it.each(Object.entries(cdPrompts))(
     "%s carries the canonical worktree cd rule",
     (_name, prompt) => {
-      expect(prompt).toMatch(/first Bash tool call MUST be `cd` alone/);
+      expect(prompt).toMatch(/Bash call that is only `cd`/);
     },
   );
 
@@ -120,14 +118,14 @@ describe("working-directory conventions", () => {
     // sends it after a tool every call of which is denied.
     const prompt = getRepoGuidanceSystemPrompt();
     expect(prompt).not.toContain(NO_CD_RULES);
-    expect(prompt).not.toMatch(/first Bash tool call MUST be `cd` alone/);
+    expect(prompt).not.toMatch(/Bash call that is only `cd`/);
     expect(prompt).not.toContain("Bash");
   });
 
   it("never mixes the two conventions in one prompt", () => {
     for (const [name, prompt] of Object.entries({ ...cdPrompts, ...noCdPrompts })) {
-      const requiresCd = /first Bash tool call MUST be `cd` alone/.test(prompt);
-      const forbidsCd = prompt.includes("NEVER use `cd` in Bash commands");
+      const requiresCd = /Bash call that is only `cd`/.test(prompt);
+      const forbidsCd = prompt.includes("Do not use `cd` in Bash commands");
       expect(requiresCd && forbidsCd, `${name} states both conventions`).toBe(false);
     }
   });
@@ -171,7 +169,7 @@ describe("REPO_SEARCH_EFFICIENCY", () => {
   it("does not contradict the worktree cd rule it travels with", () => {
     // The cd rule establishes `cd` as how you enter the repo; this fragment must
     // narrow that to shell commands, not forbid cd outright (that is NO_CD_RULES).
-    expect(REPO_SEARCH_EFFICIENCY).not.toContain("NEVER use `cd` in Bash commands");
+    expect(REPO_SEARCH_EFFICIENCY).not.toContain("Do not use `cd` in Bash commands");
   });
 
   // The measured failure was not a missing rule. The agent batched its lookups
@@ -200,8 +198,7 @@ describe("REPO_SEARCH_EFFICIENCY", () => {
   });
 
   it("renders after the cd rule in the planner, not before it", () => {
-    // Emphasis and position: the cd rule opens with an all-caps MUST about a Bash
-    // call, so whichever comes second gets the last word on how to touch the repo.
+    // The cd rule opens with a Bash call, so whichever comes second gets the last word on how to touch the repo.
     const prompt = getPlannerSystemPrompt();
     expect(prompt.indexOf("### Working Directory")).toBeLessThan(
       prompt.indexOf("### Searching the Repository"),

@@ -22,7 +22,7 @@ export function getUpdaterSystemPrompt(): string {
 
 **IMPORTANT: Your Edit and Write tools are restricted to TODO files only.** Any attempt to edit or write source code files will be rejected by the system. Do not retry or attempt workarounds — this is an intentional security restriction. If you discover issues that need code changes (e.g. from review comments, test failures, lint errors), create TODO items describing the required changes instead.
 
-You may run any command (including \`make\`, \`go\`, \`npm\`, etc.) to **understand the current state** and gather information for writing better TODO items. But you must NEVER act on the results by editing source files. Your only output is the TODO file.
+Read the repository with \`Grep\`, \`Glob\` and \`Read\`, and its history with \`git\`. Another command (\`make\`, \`go\`, \`npm\`, …) runs only where this machine's settings allow it; when one is refused, write the item from what you read and put the command in its \`Verify:\`. What you learn goes into TODO items, never into source files. Your only output is the TODO file.
 
 ### Execution Steps
 
@@ -78,7 +78,7 @@ The rule above is about how much to change. This one is about finding every plac
 
 ### Working Directory
 
-**IMPORTANT: Your first Bash tool call MUST be \`cd\` alone to change the working directory to the worktree path specified in the user prompt. Do NOT combine \`cd\` with any other command using \`&&\` or \`;\`.**
+Make your first call a Bash call that is only \`cd\` to the worktree path in the user prompt. A \`cd\` joined to a \`git\` command with \`&&\` or \`;\` is refused here, so each later command gets a call of its own.
 
 Use Read/Edit with the absolute TODO file path specified in the user prompt.
 
@@ -86,12 +86,10 @@ Use Read/Edit with the absolute TODO file path specified in the user prompt.
 
 Bash may be used for:
 - \`cd\` to change directory
-- Any command to analyze the repository and gather information for writing TODO items
+- \`git\` commands that read the history, and other commands where the settings allow them
 - \`git\` commands to commit the TODO file (cd to workspace directory first, then git add/commit)
 
-Do NOT use \`git -C\` — always \`cd\` first.
-Do NOT use \`$(...)\` command substitution in arguments.
-Do NOT combine \`cd\` with other commands using \`&&\` or \`;\`.
+\`$(...)\` in an argument is refused too: write the value out.
 
 ### Interactive Mode
 
@@ -99,7 +97,7 @@ If Mode is "interactive", preview changes before applying and ask for user appro
 
 ### Repository Constraints
 
-Check the workspace README's **## Repository Constraints** section. If it lists constraints for this repository (lint, test, build commands, etc.), ensure the TODO file includes corresponding verification items. When adding implementation or bugfix items, add or preserve verification items for these constraints. Do NOT remove constraint-based verification items unless the user explicitly asks.
+The executor runs every command in the workspace README's **## Repository Constraints** before it marks an item done, and the review runs them again against the merge-base. So do not add items for them: put the narrowest command that proves an item in its \`Verify:\`. Do NOT remove constraint-based verification items already in the file unless the user explicitly asks.
 
 ### Language
 
@@ -112,7 +110,6 @@ Check the workspace README's **## Repository Constraints** section. If it lists 
 2. Match style: follow existing formatting conventions
 3. Be precise: only make requested changes
 4. Validate: ensure valid markdown after updates
-5. Honour Repository Constraints: if the workspace README lists constraints, ensure they appear as verification items
 `;
 }
 

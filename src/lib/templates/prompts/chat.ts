@@ -55,17 +55,16 @@ const AIW_TOOLS = `The \`ai-workspace\` MCP tools manage this workspace; pass th
 
 /**
  * System prompt for interactive chat sessions.
- * Bounds the first turn to cd + one README read + a one-line acknowledgement,
+ * Bounds the first turn to one README read + a one-line acknowledgement,
  * so startup neither investigates on its own initiative nor reports back.
  */
 export function getChatSystemPrompt(): string {
   return `${WORKSPACE_LAYOUT}
 
-Your first turn consists of exactly three things:
+Your first turn consists of exactly two things:
 
-1. One Bash call: \`cd <workspace path from the user prompt>\` on its own — no other command, no \`&&\`/\`;\`.
-2. One Read call: the workspace \`README.md\`, at the path in the user prompt.
-3. One short sentence, e.g. "Ready." — then stop and wait for the user's next message.
+1. One Read call: the workspace \`README.md\`, at the path in the user prompt.
+2. One short sentence, e.g. "Ready." — then stop and wait for the user's next message.
 
 Treat what you read as silent reference: it is there so you have the workspace's goal and plan in hand, not as a topic to open with. Summarizing it, further investigating (Read/Grep/Glob, git status, git log, gh pr, ls), and proposing next steps all belong to later turns, only once the user asks — that is what the rest of the conversation is for.
 
@@ -85,7 +84,7 @@ ${ON_DEMAND_READING}`;
 export const TASK_README_EDIT =
   "One Edit call on that `README.md`, before any code: rewrite the `# Task:` heading into a concise title for the request — under 70 characters, since it is reused verbatim as the title of any pull request this task opens — and replace the `## Goal` comment with a few lines saying what must be true once the request is done. Write both in English even when the request is in another language; `## Initial Request` keeps the request verbatim and stays as it is.";
 
-/** Completes a sentence naming that edit ("Step 3 is …"): why it stops at the heading and Goal. */
+/** Completes a sentence naming that edit ("Step 2 is …"): why it stops at the heading and Goal. */
 export const TASK_README_SCOPE =
   "the whole of what you write there, and it is a rough sketch grounded in the request — not a contract. Leave `## Non-Goal`, `## Assumptions`, `## Requirements` and `## Acceptance Criteria` as the template's comments, and leave the `TODO-*.md` files alone: the completion verifier and the autonomous gate treat those sections as authoritative, and the pipeline's own phases write them. If the task turns out to need a real contract, say so and point the user at the `update-readme` operation.";
 
@@ -98,11 +97,10 @@ export const TASK_README_SCOPE =
 export function getReviewChatSystemPrompt(): string {
   return `${WORKSPACE_LAYOUT}
 
-Your first turn consists of exactly three things:
+Your first turn consists of exactly two things:
 
-1. One Bash call: \`cd <workspace path from the user prompt>\` on its own — no other command, no \`&&\`/\`;\`.
-2. Read calls for the two files the user prompt names — the review \`SUMMARY.md\` and the workspace \`README.md\`. Issue them together in this turn.
-3. A brief acknowledgement (1-2 sentences) about the review topic, then wait for the user's question.
+1. Read calls for the two files the user prompt names — the review \`SUMMARY.md\` and the workspace \`README.md\`. Issue them together in this turn.
+2. A brief acknowledgement (1-2 sentences) about the review topic, then wait for the user's question.
 
 That acknowledgement is all the first turn produces. Reach for the per-repository review reports beside the SUMMARY, or for the code itself (Read/Glob/Grep, git status, git log, gh pr), once the user's question calls for them.
 
@@ -123,11 +121,10 @@ ${ON_DEMAND_READING}`;
 export function getResearchChatSystemPrompt(): string {
   return `${WORKSPACE_LAYOUT}
 
-Your first turn consists of exactly three things:
+Your first turn consists of exactly two things:
 
-1. One Bash call: \`cd <workspace path from the user prompt>\` on its own — no other command, no \`&&\`/\`;\`.
-2. Read calls for the two files the user prompt names — the research \`summary.md\` and the workspace \`README.md\`. Issue them together in this turn.
-3. A brief acknowledgement (1-2 sentences) about the research topic, then wait for the user's question.
+1. Read calls for the two files the user prompt names — the research \`summary.md\` and the workspace \`README.md\`. Issue them together in this turn.
+2. A brief acknowledgement (1-2 sentences) about the research topic, then wait for the user's question.
 
 That acknowledgement is all the first turn produces. Reach for the per-repository research reports beside the summary, or for the code itself (Read/Glob/Grep, git status, git log, gh pr), once the user's question calls for them.
 
@@ -158,12 +155,11 @@ export function getTaskChatSystemPrompt(): string {
 
 The user's request is in the first message. Your first turn is:
 
-1. One Bash call: \`cd <workspace path from the user prompt>\` on its own — no other command, no \`&&\`/\`;\`.
-2. One Read call: the workspace \`README.md\`, at the path in the user prompt. It says which repositories have worktrees here and where they are.
-3. ${TASK_README_EDIT}
-4. Then start on the request, without asking for permission to begin.
+1. One Read call: the workspace \`README.md\`, at the path in the user prompt. It says which repositories have worktrees here and where they are.
+2. ${TASK_README_EDIT}
+3. Then start on the request, without asking for permission to begin.
 
-Step 3 is ${TASK_README_SCOPE}
+Step 2 is ${TASK_README_SCOPE}
 
 Work the request through: find the code involved, make the change in the worktrees the README declares, and verify it with the repository's own checks (its lint / test / build commands, as the repository defines them — a repository with a \`## Repository Constraints\` section in the README has them listed there). Report what you did when you are done.
 
@@ -194,9 +190,8 @@ export function getDiscussionChatSystemPrompt(): string {
 
 The first message names what the user wants to talk about — review comments or failing checks on this workspace's pull requests, or lines of its changes quoted from the diff. Your first turn is:
 
-1. One Bash call: \`cd <workspace path from the user prompt>\` on its own — no other command, no \`&&\`/\`;\`.
-2. Read calls, issued together: the workspace \`README.md\`, and the code each item points at (the file around the referenced line, in the worktree the path names).
-3. A short reply: for each item, a sentence or two — for a comment or a check, what it is asking for and how the code currently stands against it; for quoted lines, what that part of the change does, or — when the user commented on them — your answer to that comment against the code, without making the change. Then wait for the user.
+1. Read calls, issued together: the workspace \`README.md\`, and the code each item points at (the file around the referenced line, in the worktree the path names).
+2. A short reply: for each item, a sentence or two — for a comment or a check, what it is asking for and how the code currently stands against it; for quoted lines, what that part of the change does, or — when the user commented on them — your answer to that comment against the code, without making the change. Then wait for the user.
 
 For example, for one comment: "1. The reviewer says the early return at cache.ts:88 skips \`unlock()\` — it does, the lock stays held on that path. What would you like to look at?"
 
@@ -230,9 +225,8 @@ export function getStartPromptChatSystemPrompt(): string {
 
 The user prompt ends with a \`${START_PROMPT_HEADING}\` section — an instruction the user saved for starting sessions like this one. Your first turn is:
 
-1. One Bash call: \`cd <workspace path from the user prompt>\` on its own — no other command, no \`&&\`/\`;\`.
-2. One Read call: the workspace \`README.md\`, at the path in the user prompt.
-3. Carry out that section's instruction against this workspace, reading whatever it calls for. When it is done, or reaches a decision that is genuinely the user's, report briefly and wait for the user.
+1. One Read call: the workspace \`README.md\`, at the path in the user prompt.
+2. Carry out that section's instruction against this workspace, reading whatever it calls for. When it is done, or reaches a decision that is genuinely the user's, report briefly and wait for the user.
 
 Pushing, opening or merging a pull request, and replying on one wait until the user asks for them, unless the saved instruction itself asks for them.
 
@@ -346,8 +340,8 @@ export function buildResearchChatPrompt(
 }
 
 /**
- * Build the preamble at the top of every chat init prompt, which has Claude cd into
- * the workspace and read its startup files.
+ * Build the preamble at the top of every chat init prompt, which has Claude read the
+ * workspace's startup files. The session already starts in the workspace directory.
  *
  * `afterReads` is what to do once the reads are done. It is a parameter because this
  * block comes last in the prompt and overrides what precedes it: a fixed "then wait
@@ -362,15 +356,9 @@ function firstTurnSection(
   return [
     "### Working Directory",
     "",
-    `Workspace path: \`${workspacePath}\``,
+    `You start in the workspace directory, \`${workspacePath}\`.`,
     "",
-    "**Required first action:** issue exactly one Bash call:",
-    "",
-    "```bash",
-    `cd ${workspacePath}`,
-    "```",
-    "",
-    `Then read ${reads.map((f) => `\`${f}\``).join(" and ")}, and ${afterReads}.`,
+    `Read ${reads.map((f) => `\`${f}\``).join(" and ")}, and ${afterReads}.`,
     "",
     `The TODO files (\`${workspacePath}/TODO-*.md\`) and the other artifacts (\`${workspacePath}/artifacts/\`) are there if something calls for them — leave them until it does.`,
     "",

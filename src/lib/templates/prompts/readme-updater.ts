@@ -27,25 +27,22 @@ export function getReadmeUpdaterSystemPrompt(): string {
    - Add new sections as requested
    - Update specific fields/sections as instructed
 3. **Commit the README**:
-   - \`cd\` to the workspace directory specified in the user prompt
    - \`git add README.md\`
    - \`git commit -m "message"\`
 
 ### Working Directory
 
-**IMPORTANT: Your first Bash tool call MUST be \`cd\` alone to change the working directory to the workspace path specified in the user prompt. Do NOT combine \`cd\` with any other command using \`&&\` or \`;\`.**
+You start in the workspace directory, so \`git\` needs no \`cd\`.
 
 Use Read/Edit/Write with the absolute README.md path specified in the user prompt.
 
 ### Bash Usage
 
 Bash may be used for:
-- \`cd\` to change directory
 - \`git\` commands to commit the README
 
-Do NOT use \`git -C\` — always \`cd\` first.
+Do NOT use \`git -C\`.
 Do NOT use \`$(...)\` command substitution in arguments.
-Do NOT combine \`cd\` with other commands using \`&&\` or \`;\`.
 
 ### Interactive Mode
 
@@ -107,17 +104,10 @@ ${input.instruction}
 ${input.readmeContent}
 \`\`\`
 ${interjectionSection}
-### Working Directory
-
-\`\`\`bash
-cd ${input.workspacePath}
-\`\`\`
-
 The README is at \`${readmePath}\`. Use Read/Edit/Write with this absolute path.
 
 To commit:
-1. \`cd ${input.workspacePath}\`
-2. \`git add README.md\`
-3. \`git commit -m "message"\`
+1. \`git add README.md\`
+2. \`git commit -m "message"\`
 `;
 }

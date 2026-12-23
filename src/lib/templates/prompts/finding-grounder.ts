@@ -11,7 +11,7 @@
  * it was given.
  */
 
-import { NO_WORKSPACE_REFERENCES, REPO_SEARCH_EFFICIENCY, worktreeCdRules } from "./shared";
+import { NO_WORKSPACE_REFERENCES, REPO_SEARCH_EFFICIENCY, startsInWorktree } from "./shared";
 import type { FindingGrounderInput } from "@/types/prompts";
 
 export function getFindingGrounderSystemPrompt(): string {
@@ -95,10 +95,7 @@ Post only what you would be willing to defend to the author. A comment that is w
 
 Every verdict rests on \`file:line\` references you read. Not on the finding's own confidence label, not on its severity, and not on the fact that a reviewer wrote it.
 
-${worktreeCdRules({
-  examples: "`git diff`, `git log`, `git status`, `gh pr view`",
-  extra: "Use the Grep / Glob / Read tools for everything else — see below.",
-})}
+${startsInWorktree("Use the Grep / Glob / Read tools for everything else — see below.")}
 
 ${REPO_SEARCH_EFFICIENCY}
 `;
@@ -225,11 +222,5 @@ gh pr view ${input.prUrl} --json body,comments
 ## Your Answer
 
 Return the structured output: \`holds\`, \`scope\`, \`weight\`, \`comment\`, \`reason\`, and \`evidence\` as \`file:line\` references.
-
-### Working Directory
-
-\`\`\`bash
-cd ${input.worktreePath}
-\`\`\`
 `;
 }

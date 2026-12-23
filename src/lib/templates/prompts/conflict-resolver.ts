@@ -12,7 +12,7 @@
  * and this agent runs no lint / test / build.
  */
 
-import { LISTED_SKILLS, REPO_SEARCH_EFFICIENCY, SCOPE_DISCIPLINE, worktreeCdRules } from "./shared";
+import { LISTED_SKILLS, REPO_SEARCH_EFFICIENCY, SCOPE_DISCIPLINE, startsInWorktree } from "./shared";
 import type { ConflictResolverInput } from "@/types/prompts";
 
 export function getConflictResolverSystemPrompt(): string {
@@ -65,10 +65,7 @@ ${LISTED_SKILLS}
 
 ${SCOPE_DISCIPLINE}
 
-${worktreeCdRules({
-  examples: "`git status`, `git log`, `git show`, `git add`",
-  extra: "Use the Grep / Glob / Read / Edit tools for the files themselves — see below.",
-})}
+${startsInWorktree("Use the Grep / Glob / Read / Edit tools for the files themselves — see below.")}
 
 ${REPO_SEARCH_EFFICIENCY}
 
@@ -154,10 +151,6 @@ ${pr}
 ${files || "_(none reported — check `git diff --name-only --diff-filter=U`)_"}
 
 ## Where To Start
-
-\`\`\`bash
-cd ${input.worktreePath}
-\`\`\`
 
 \`\`\`bash
 git status --short

@@ -8,12 +8,12 @@ import { SCOPE_DISCIPLINE } from "@/lib/templates/prompts/shared";
 const system = getConflictResolverSystemPrompt();
 
 describe("getConflictResolverSystemPrompt", () => {
-  it("carries the shared scope rule and the single-worktree cd convention", () => {
+  it("carries the shared scope rule and starts in the worktree", () => {
     expect(system).toContain(SCOPE_DISCIPLINE);
-    expect(system).toMatch(/first Bash tool call MUST be `cd` alone/);
+    expect(system).toContain("You start in the repository's worktree");
   });
 
-  it("renders the search fragment after the cd rule, not before it", () => {
+  it("renders the search fragment after the working-directory section", () => {
     expect(system.indexOf("### Working Directory")).toBeLessThan(
       system.indexOf("### Searching the Repository"),
     );

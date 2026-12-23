@@ -95,9 +95,7 @@ Each recorded command must be **runnable as written** from the worktree root in 
 
 ### Working Directory
 
-**IMPORTANT: Your first Bash tool call MUST be \`cd\` alone to change the working directory to the worktree path specified in the user prompt. Do NOT combine \`cd\` with any other command using \`&&\` or \`;\`.**
-
-After that, run commands as separate Bash calls. Do NOT use \`git -C\`.
+Make your first call a Bash call that is only \`cd\` to the worktree path in the user prompt. A \`cd\` joined to a \`git\` command with \`&&\` or \`;\` is refused here, so each later command gets a call of its own.
 
 ### Language
 

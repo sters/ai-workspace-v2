@@ -8,8 +8,8 @@
 
 /**
  * Working-directory rules for agents that operate inside a single repository
- * worktree. The bare-`cd`-first requirement exists because the Bash sandbox
- * blocks `cd <dir> && ...` compound commands.
+ * worktree. The bare `cd` comes first because the CLI asks for approval of
+ * `cd <dir> && git ...`, and nobody is there to give it.
  */
 export function worktreeCdRules(opts: {
   /** Example commands to run after the cd, e.g. "`git status`, `git diff`, etc." */
@@ -23,7 +23,7 @@ export function worktreeCdRules(opts: {
   const extra = opts.extra ? `\n\n${opts.extra}` : "";
   return `### Working Directory
 
-**IMPORTANT: Your first Bash tool call MUST be \`cd\` alone to change the working directory to the worktree path specified in the user prompt. Do NOT combine \`cd\` with any other command using \`&&\` or \`;\`.**
+Make your first call a Bash call that is only \`cd\` to the worktree path in the user prompt. A \`cd\` joined to a \`git\` command with \`&&\` or \`;\` is refused here, so each later command gets a call of its own.
 
 After that, run commands like ${opts.examples} as separate Bash calls. Do NOT use ${forbidden} — you are already in the repo directory.${extra}`;
 }
@@ -34,7 +34,14 @@ After that, run commands like ${opts.examples} as separate Bash calls. Do NOT us
  */
 export const NO_CD_RULES = `### Working Directory Rules
 
-**NEVER use \`cd\` in Bash commands. ALWAYS use path arguments or \`-C\` flags.**`;
+Do not use \`cd\` in Bash commands: you work across several directories, so name each one with a path argument or \`-C\`.`;
+
+/** For agents whose process already starts in the worktree they work on. */
+export function startsInWorktree(extra: string): string {
+  return `### Working Directory
+
+You start in the repository's worktree, so no command needs a \`cd\` or \`git -C\`. ${extra}`;
+}
 
 /**
  * Search strategy for agents that explore a repository before writing anything. Each
@@ -46,8 +53,8 @@ export const NO_CD_RULES = `### Working Directory Rules
  *    (`sed`, `head`, `awk`, `wc`) reads as permitted.
  *  - `Read`'s offset and limit are stated, or the shell seems the only way to read
  *    part of a large file.
- *  - It leads with the directive and renders after `worktreeCdRules`, whose MUST about
- *    Bash would otherwise win.
+ *  - It leads with the directive and renders after `worktreeCdRules`, whose rule about
+ *    Bash would otherwise be the last word.
  *
  * It narrows `cd` to shell commands; `NO_CD_RULES` is the one that forbids it.
  */
@@ -336,7 +343,7 @@ The same goes for the machinery that produced the change. Cycles, phases, TODO i
  */
 export const NO_TICKET_IDS_IN_CODE = `### No Ticket IDs in Code
 
-**CRITICAL: Ticket IDs and issue references must NEVER appear inside the codebase.** This includes Jira keys (e.g. \`PROJ-123\`, \`JIRA-456\`), GitHub issue/PR refs (\`#789\`, \`org/repo#789\`), Linear IDs, and any similar task-tracker identifier.
+Keep ticket IDs and issue references out of the codebase: they say nothing to a reader without the tracker, and commit messages and the PR already carry them. This includes Jira keys (e.g. \`PROJ-123\`, \`JIRA-456\`), GitHub issue/PR refs (\`#789\`, \`org/repo#789\`), Linear IDs, and any similar task-tracker identifier.
 
 Forbidden locations (non-exhaustive):
 - Source code, including identifiers, string literals, constants, enum values

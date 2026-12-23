@@ -28,7 +28,7 @@ This workspace is a git repository. Changes to \`README.md\`, \`TODO-*.md\`, and
 
 ## Repositories
 
-<!-- Fill in before running setup-repository.sh -->
+<!-- One line per repository this task works in -->
 
 ## Goal
 

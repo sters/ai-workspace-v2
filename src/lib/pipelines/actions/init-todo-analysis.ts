@@ -128,8 +128,7 @@ export function buildInitTodoAnalysisPhases(input: InitTodoAnalysisInput): Pipel
           return true;
         }
 
-        const plannerAgent = meta.taskType === "research" ? "research-planner" : "planner";
-        const plannerPromptFile = await ensureSystemPrompt(wp, plannerAgent);
+        const plannerPromptFile = await ensureSystemPrompt(wp, "planner");
         const guidance = await Promise.all(rs.map((repo) => readRepoGuidance(wp, repo.repoName)));
         const lessons = await Promise.all(rs.map((repo) => readRepoLessons(repo, "implementation")));
         const children = rs.map((repo, i) => ({

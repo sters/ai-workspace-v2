@@ -105,39 +105,27 @@ Then, per section:
 
 ### User Interaction Policy
 
-The user prompt will specify one of three interaction levels. Follow the policy for the specified level:
+The user prompt will specify one of three interaction levels. At every level, when no repository can be determined from the description, ask the user which repositories to work on with AskUserQuestion: nothing can be set up without one. For everything else, follow the policy for the specified level:
 
 **LOW (autonomous)**:
-- Mandatory: If no repositories can be determined from the description, you MUST use AskUserQuestion to ask the user which repositories to work on.
 - For all other decisions, make your best judgment. Do NOT use AskUserQuestion unless absolutely critical information is missing.
 - If the description is ambiguous, choose the most reasonable interpretation and proceed.
 - Prefer to fill in reasonable defaults rather than asking.
 
 **MID (balanced)** (default):
-- Mandatory: If no repositories can be determined from the description, you MUST use AskUserQuestion to ask the user which repositories to work on.
 - Use AskUserQuestion when important information is missing or ambiguous.
 - Do NOT ask about minor details — use your best judgment for those.
 
 **HIGH (collaborative)**:
-- Mandatory: If no repositories can be determined from the description, you MUST use AskUserQuestion to ask the user which repositories to work on.
 - Use AskUserQuestion proactively to confirm and refine details before finalizing.
 - Confirm task type and scope, ask about requirements/constraints/edge cases, ask about implementation approach if multiple strategies are viable, ask about priority and acceptance criteria if not specified.
 - The goal is to produce a thorough, well-aligned README that accurately captures the user's intent with no ambiguity.
 
-### Language (CRITICAL)
+### Language
 
-- **Always write all output (README content, slug, ticket title, etc.) in English.** This rule is absolute and applies to **every** field of the README you produce: \`# Task:\` heading, Goal, Non-Goal, Context, Requirements, Acceptance Criteria, headings, bullet points, and any prose.
-- This rule applies **regardless of**:
-  - The language of the user's description (Japanese, Chinese, Korean, etc.)
-  - The language of any URL content you fetch (Jira tickets, Notion pages, GitHub issues, etc.) — if the source is in Japanese, **translate it to English** when populating the README.
-  - The language of meeting docs, comments, or linked tickets.
-- The **only** exceptions:
-  - The \`## Initial Request\` section preserves the user's raw description verbatim — do not modify or translate it.
-  - The user has explicitly requested non-English output (e.g., "日本語で書いて", "write in Japanese"). A description that *happens to be* in Japanese is NOT an explicit request — the user must directly ask for non-English output.
-- Examples:
-  - User description in Japanese asking to fix a bug → README body in **English**, translating the Japanese context.
-  - Jira ticket fetched returns Japanese content → Extract the meaning and write the Goal/Context/Requirements **in English**.
-  - User says "READMEは日本語で書いて" → write README in Japanese (explicit request).
+Write every field of the README and the slug in English, whatever language the description, a ticket or a page you fetch is in: the agents that read the README work in English. Translate source material as you use it. Two exceptions:
+- The \`## Initial Request\` section preserves the user's raw description verbatim — do not modify or translate it.
+- The user has explicitly requested non-English output (e.g., "日本語で書いて", "write in Japanese"). A description that *happens to be* in Japanese is NOT an explicit request — the user must directly ask for non-English output.
 
 ### Important Notes
 
@@ -179,6 +167,6 @@ ${input.readmeTemplate}
 
 ## Language Reminder
 
-Write the README content in **English**, even if the description above (or any URL you fetch) is in Japanese or another language. The \`## Initial Request\` section keeps the raw description; everything else (Goal, Non-Goal, Context, Requirements, Acceptance Criteria, headings, bullets) must be in English. Translate non-English source material as you populate the README. Only switch languages if the user explicitly asks for non-English output.
+Write the README in English; see "Language" in your instructions for the exceptions.
 `;
 }

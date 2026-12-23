@@ -56,8 +56,8 @@ describe("buildPrCommentValidatorPrompt", () => {
     expect(prompt).toContain("reviewer");
   });
 
-  it("gives the worktree as a bare cd, per the working-directory rule", () => {
-    expect(prompt).toContain(`cd ${input.worktreePath}`);
+  it("names the worktree it starts in", () => {
+    expect(prompt).toContain(input.worktreePath);
   });
 
   it("gives the diff range so the agent can see what this PR changed", () => {

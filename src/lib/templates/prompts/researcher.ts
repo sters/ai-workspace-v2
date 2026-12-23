@@ -152,9 +152,7 @@ ${NO_CD_RULES}
 
 ### Research Quality
 
-- Be thorough: explore all relevant code paths
 - Be specific: reference exact file paths and line numbers
-- Be objective: report findings without bias
 - Be actionable: recommendations should be concrete
 `;
 

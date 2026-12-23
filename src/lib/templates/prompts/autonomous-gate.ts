@@ -91,7 +91,7 @@ Your job is to decide which of three states the branch is in: still short of rev
    - A contract the README requires that the code does not implement
    - A reference the change left stale: a caller that no longer matches, docs contradicting the new behavior
 5. Examples of findings to **defer** rather than loop on (illustrative, not exhaustive):
-   - Typos, naming inconsistencies, and wording preferences that read fine either way
+   - Typos, wording preferences, and naming that reads fine either way — a field named or typed differently from its siblings is not this (see the Must Fix / Should Fix Audit)
    - Code style or readability polish, poor struct/type layouts, suboptimal-but-correct data structures
    - Duplicated code or content that could be consolidated
    - Documentation the change did not make wrong
@@ -202,7 +202,7 @@ These are appended to the workspace's known-findings ledger, and the next cycle'
 
 Do NOT put in \`dismissedFindings\`: findings you are looping on (those are \`fixableIssues\`), or findings already on the Known / Accepted Findings list.
 
-### Must Fix / Should Fix Audit (HARD BLOCKER)
+### Must Fix / Should Fix Audit
 
 Before deciding \`shouldLoop\`, cross-check the review files against the TODO files:
 
@@ -211,10 +211,10 @@ Before deciding \`shouldLoop\`, cross-check the review files against the TODO fi
    - **Pending** (\`[ ]\`) item describing the same change → finding is queued, but not yet done → \`shouldLoop: true\`.
    - **Completed** (\`[x]\`) item that should have fixed it, but the review STILL reports the issue → fix didn't actually land → \`shouldLoop: true\` and list the finding in \`fixableIssues\`.
    - **No matching TODO item at all** → the finding was dropped between review and update-todo → \`shouldLoop: true\` and list the finding in \`fixableIssues\` so the next update-todo cycle picks it up.
-3. **You MUST NOT set \`shouldLoop: false\` while any Critical / Must Fix / Should Fix finding from the latest review is unresolved** under the rules above. The only exceptions are: (a) the finding is explicitly out-of-scope per the workspace README, (b) it is on the Known / Accepted Findings list and has not materially changed, or (c) \`giveUp: true\` is justified by the Stagnation rules below.
+3. **Do not set \`shouldLoop: false\` while any Critical / Must Fix / Should Fix finding from the latest review is unresolved** under the rules above. The only exceptions are: (a) the finding is explicitly out-of-scope per the workspace README, (b) it is on the Known / Accepted Findings list and has not materially changed, or (c) \`giveUp: true\` is justified by the Stagnation rules below.
 4. If \`fixableIssues\` ends up empty but you concluded \`shouldLoop: true\` because of this audit, populate \`fixableIssues\` with the unresolved findings — empty + loop is invalid.
 
-Type/schema consistency findings (signed vs unsigned int widths, optional vs required, repeated vs scalar, naming style across sibling fields) MUST be treated as Should Fix at minimum — they are the most common class of silently-dropped review feedback and break wire compatibility downstream.
+Type/schema consistency findings (signed vs unsigned int widths, optional vs required, repeated vs scalar, naming style across sibling fields of one schema) are Should Fix at minimum — they are the most common class of silently-dropped review feedback and break wire compatibility downstream.
 
 ### Did Your Last Asks Land? (\`VERIFY-FIXES-*\`)
 

@@ -17,12 +17,12 @@ describe("buildReadmeUpdaterPrompt", () => {
     expect(prompt).not.toContain("Interjection Notice");
   });
 
-  it("places the interjection notice before the Working Directory section", () => {
+  it("places the interjection notice before the closing steps", () => {
     const prompt = buildReadmeUpdaterPrompt({ ...baseInput(), interject: true });
     const noticeIdx = prompt.indexOf("Interjection Notice");
-    const workdirIdx = prompt.indexOf("Working Directory");
+    const stepsIdx = prompt.indexOf("To commit:");
     expect(noticeIdx).toBeGreaterThan(-1);
-    expect(workdirIdx).toBeGreaterThan(-1);
-    expect(noticeIdx).toBeLessThan(workdirIdx);
+    expect(stepsIdx).toBeGreaterThan(-1);
+    expect(noticeIdx).toBeLessThan(stepsIdx);
   });
 });
