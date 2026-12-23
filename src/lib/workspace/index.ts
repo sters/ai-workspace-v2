@@ -1,5 +1,5 @@
 export { sanitizeSlug, detectBaseBranch } from "./helpers";
-export { listStaleWorkspaces, listAllWorkspacesWithAge } from "./helpers";
+export { listAllWorkspacesWithAge } from "./helpers";
 
 export { parseAnalysisResultText, setupWorkspace } from "./setup";
 

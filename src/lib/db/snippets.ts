@@ -94,13 +94,6 @@ export function deleteSnippet(id: number): boolean {
   return result.changes > 0;
 }
 
-export function getSnippet(id: number): Snippet | null {
-  const db = getDb();
-  const st = stmts(db);
-  const row = st.get.get(id) as SnippetRow | null;
-  return row ? rowToDomain(row) : null;
-}
-
 export function listSnippets(kind: SnippetKind = "init"): Snippet[] {
   const db = getDb();
   const st = stmts(db);

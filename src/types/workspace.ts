@@ -121,11 +121,6 @@ export interface TaskAnalysis {
   repositories: string[];
 }
 
-export interface StaleWorkspace {
-  name: string;
-  lastModified: Date;
-}
-
 export interface WorkspaceAgeInfo {
   name: string;
   lastModified: Date;

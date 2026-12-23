@@ -5,7 +5,6 @@ import type { WorkspaceSuggestion } from "@/types/suggestion";
 let _insert: Statement | null = null;
 let _listActive: Statement | null = null;
 let _dismiss: Statement | null = null;
-let _get: Statement | null = null;
 function stmts(db: Database) {
   if (!_insert) {
     _insert = db.prepare(`
@@ -23,10 +22,7 @@ function stmts(db: Database) {
       "UPDATE workspace_suggestions SET dismissed = 1 WHERE id = ?",
     );
   }
-  if (!_get) {
-    _get = db.prepare("SELECT * FROM workspace_suggestions WHERE id = ?");
-  }
-  return { insert: _insert, listActive: _listActive, dismiss: _dismiss, get: _get };
+  return { insert: _insert, listActive: _listActive, dismiss: _dismiss };
 }
 
 /** Reset cached statements (needed when DB is reset in tests). */
@@ -34,7 +30,6 @@ export function _resetSuggestionStatements(): void {
   _insert = null;
   _listActive = null;
   _dismiss = null;
-  _get = null;
 }
 
 _onDbReset(_resetSuggestionStatements);
@@ -95,12 +90,5 @@ export function dismissSuggestion(id: string): boolean {
   const st = stmts(db);
   const result = st.dismiss.run(id);
   return result.changes > 0;
-}
-
-export function getSuggestion(id: string): WorkspaceSuggestion | null {
-  const db = getDb();
-  const st = stmts(db);
-  const row = st.get.get(id) as SuggestionRow | null;
-  return row ? rowToDomain(row) : null;
 }
 

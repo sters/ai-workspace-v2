@@ -119,7 +119,7 @@ describe("getIncrementalChanges", () => {
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     git("checkout", "feature");
     // Resolve in favour of the branch so the merge produces a real change.
-    Bun.spawnSync(["git", "-C", repo, "merge", "main", "-m", "Merge main"], { stdout: "pipe", stderr: "pipe" });
+    Bun.spawnSync(["git", "-C", repo, "merge", "main", "-m", "Merge main"], { stdout: "pipe", stderr: "pipe", env: process.env });
     fs.writeFileSync(path.join(repo, "shared.txt"), "resolved\n");
     git("add", "shared.txt");
     git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-m", "resolve conflict");

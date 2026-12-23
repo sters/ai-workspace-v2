@@ -4,7 +4,6 @@ import {
   insertSuggestion,
   listActiveSuggestions,
   dismissSuggestion,
-  getSuggestion,
   _resetSuggestionStatements,
 } from "@/lib/db/suggestions";
 
@@ -26,16 +25,15 @@ describe("db/suggestions", () => {
       description: "Auth needs rework",
     });
 
-    const s = getSuggestion("s1");
-    expect(s).not.toBeNull();
-    expect(s!.id).toBe("s1");
-    expect(s!.sourceWorkspace).toBe("ws-1");
-    expect(s!.sourceOperationId).toBe("op-1");
-    expect(s!.targetRepository).toBe("repo-a");
-    expect(s!.title).toBe("Fix auth flow");
-    expect(s!.description).toBe("Auth needs rework");
-    expect(s!.dismissed).toBe(false);
-    expect(s!.createdAt).toBeTruthy();
+    const [s] = listActiveSuggestions();
+    expect(s.id).toBe("s1");
+    expect(s.sourceWorkspace).toBe("ws-1");
+    expect(s.sourceOperationId).toBe("op-1");
+    expect(s.targetRepository).toBe("repo-a");
+    expect(s.title).toBe("Fix auth flow");
+    expect(s.description).toBe("Auth needs rework");
+    expect(s.dismissed).toBe(false);
+    expect(s.createdAt).toBeTruthy();
   });
 
   it("lists active (non-dismissed) suggestions", () => {
@@ -75,20 +73,11 @@ describe("db/suggestions", () => {
 
     const active = listActiveSuggestions();
     expect(active).toHaveLength(0);
-
-    const dismissed = getSuggestion("s1");
-    expect(dismissed).not.toBeNull();
-    expect(dismissed!.dismissed).toBe(true);
   });
 
   it("returns false when dismissing non-existent suggestion", () => {
     const ok = dismissSuggestion("nonexistent");
     expect(ok).toBe(false);
-  });
-
-  it("returns null for non-existent suggestion", () => {
-    const s = getSuggestion("nonexistent");
-    expect(s).toBeNull();
   });
 
 });

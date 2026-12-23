@@ -121,9 +121,3 @@ export function deleteSession(threadKey: string): void {
   const db = getDb();
   stmts(db).delete.run(threadKey);
 }
-
-/** Number of tracked threads (mainly for tests). */
-export function countSessions(): number {
-  const db = getDb();
-  return (stmts(db).count.get() as { n: number }).n;
-}

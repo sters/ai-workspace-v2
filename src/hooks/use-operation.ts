@@ -11,7 +11,7 @@ const STORAGE_PREFIX = "aiw-op:";
  *                    When provided, the operation ID is saved so that navigating
  *                    away and returning automatically reconnects to the SSE stream.
  */
-export function useOperation(storageKey?: string, initialOperationId?: string) {
+export function useOperation(storageKey?: string) {
   const [baseOperation, setBaseOperation] = useState<OperationListItem | null>(null);
   // Whether the post-mount localStorage restore has run. Until it has, the
   // persist effect below must NOT touch localStorage, otherwise the null
@@ -23,7 +23,7 @@ export function useOperation(storageKey?: string, initialOperationId?: string) {
   // causing a hydration mismatch — so the first render is deliberately null
   // on both sides and we reconnect here.
   useEffect(() => {
-    if (initialOperationId || !storageKey) {
+    if (!storageKey) {
       setHydrated(true);
       return;
     }
@@ -44,19 +44,7 @@ export function useOperation(storageKey?: string, initialOperationId?: string) {
       console.warn("[use-operation] localStorage restore failed:", err);
     }
     setHydrated(true);
-  }, [storageKey, initialOperationId]);
-
-  // Fetch initial operation by ID (async — setState in callback is OK)
-  useEffect(() => {
-    if (!initialOperationId) return;
-    fetch(`/api/operations`)
-      .then((r) => r.json())
-      .then((ops: OperationListItem[]) => {
-        const op = ops.find((o) => o.id === initialOperationId);
-        if (op) setBaseOperation(op);
-      })
-      .catch(() => {});
-  }, [initialOperationId]);
+  }, [storageKey]);
 
   const { events, connected, error: sseError, notFound: sseNotFound, clear } = useSSE(
     baseOperation?.id ?? null

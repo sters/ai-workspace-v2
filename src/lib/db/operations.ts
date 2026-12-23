@@ -13,9 +13,7 @@ let _list: Statement | null = null;
 let _listByWorkspace: Statement | null = null;
 let _listByStatus: Statement | null = null;
 let _deleteById: Statement | null = null;
-let _deleteByWorkspace: Statement | null = null;
 let _listWithAge: Statement | null = null;
-let _listRecentCompleted: Statement | null = null;
 let _listRecentFinished: Statement | null = null;
 let _listLatestPerWorkspace: Statement | null = null;
 
@@ -75,17 +73,9 @@ function stmts(db: Database) {
   if (!_deleteById) {
     _deleteById = db.prepare("DELETE FROM operations WHERE id = ?");
   }
-  if (!_deleteByWorkspace) {
-    _deleteByWorkspace = db.prepare("DELETE FROM operations WHERE workspace = ?");
-  }
   if (!_listWithAge) {
     _listWithAge = db.prepare(
       "SELECT id, type, workspace, started_at FROM operations ORDER BY started_at ASC",
-    );
-  }
-  if (!_listRecentCompleted) {
-    _listRecentCompleted = db.prepare(
-      "SELECT * FROM operations WHERE status = 'completed' ORDER BY completed_at DESC LIMIT ?",
     );
   }
   if (!_listRecentFinished) {
@@ -122,9 +112,7 @@ function stmts(db: Database) {
     listByWorkspace: _listByWorkspace,
     listByStatus: _listByStatus,
     deleteById: _deleteById,
-    deleteByWorkspace: _deleteByWorkspace,
     listWithAge: _listWithAge,
-    listRecentCompleted: _listRecentCompleted,
     listRecentFinished: _listRecentFinished,
     listLatestPerWorkspace: _listLatestPerWorkspace,
   };
@@ -142,9 +130,7 @@ export function _resetStatements(): void {
   _listByWorkspace = null;
   _listByStatus = null;
   _deleteById = null;
-  _deleteByWorkspace = null;
   _listWithAge = null;
-  _listRecentCompleted = null;
   _listRecentFinished = null;
   _listLatestPerWorkspace = null;
 }
@@ -331,20 +317,6 @@ export function deleteOperation(id: string): boolean {
   const s = stmts(db);
   const result = s.deleteById.run(id);
   return result.changes > 0;
-}
-
-export function deleteOperationsForWorkspace(workspace: string): boolean {
-  const db = getDb();
-  const s = stmts(db);
-  const result = s.deleteByWorkspace.run(workspace);
-  return result.changes > 0;
-}
-
-export function listRecentCompletedOperations(limit: number = 20): OperationListItem[] {
-  const db = getDb();
-  const s = stmts(db);
-  const rows = s.listRecentCompleted.all(limit) as OperationRow[];
-  return rows.map(rowToListItem);
 }
 
 /** Filtered before the limit, so `limit` matching rows come back however many others are newer. */

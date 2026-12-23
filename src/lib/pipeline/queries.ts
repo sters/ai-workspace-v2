@@ -4,11 +4,6 @@ import { operations } from "./store";
 import { gcCompletedOperations } from "./gc";
 import { usageLimitWaitUntil } from "./usage-limit-wait";
 
-export function getOperations(): Operation[] {
-  gcCompletedOperations();
-  return Array.from(operations.values()).map((m) => m.operation);
-}
-
 function toSummary(managed: ManagedOperation): OperationListItem {
   const op = managed.operation;
   const currentPhase = op.phases?.find((p) => p.status === "running");

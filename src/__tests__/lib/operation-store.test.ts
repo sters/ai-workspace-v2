@@ -4,7 +4,6 @@ import {
   readOperationLog,
   listStoredOperations,
   deleteStoredOperation,
-  deleteStoredOperationsForWorkspace,
 } from "@/lib/operation-store";
 import type { Operation, OperationEvent } from "@/types/operation";
 import { getDb, _resetDb, _setDbPath, insertOperation, appendEvents, getOperation } from "@/lib/db";
@@ -185,28 +184,6 @@ describe("operation-store", () => {
 
     it("returns false for nonexistent operation", () => {
       expect(deleteStoredOperation("00000000-0000-4000-8000-000000999999")).toBe(false);
-    });
-  });
-
-  describe("deleteStoredOperationsForWorkspace", () => {
-    it("deletes all operations for a workspace", () => {
-      writeViaDb(makeOperation(ID1, { workspace: "ws-del" }), []);
-      writeViaDb(makeOperation(ID2, { workspace: "ws-del" }), []);
-      writeViaDb(makeOperation(ID3, { workspace: "ws-keep" }), []);
-
-      const deleted = deleteStoredOperationsForWorkspace("ws-del");
-      expect(deleted).toBe(true);
-
-      expect(listStoredOperations("ws-del")).toHaveLength(0);
-      expect(listStoredOperations("ws-keep")).toHaveLength(1);
-    });
-
-    it("returns false when workspace has no operations", () => {
-      expect(deleteStoredOperationsForWorkspace("nonexistent")).toBe(false);
-    });
-
-    it("returns false for invalid workspace name", () => {
-      expect(deleteStoredOperationsForWorkspace("../../../etc")).toBe(false);
     });
   });
 

@@ -96,7 +96,6 @@ describe("repo guidance cache", { timeout: 30_000 }, () => {
     exec(`git init -q -b main "${clone}"`);
     git(clone, "config user.email t@t.t");
     git(clone, "config user.name t");
-    git(clone, "config commit.gpgsign false");
     commit({
       "CLAUDE.md": "# web\n",
       ".claude/skills/pr-review/SKILL.md": "---\nname: pr-review\n---\n",

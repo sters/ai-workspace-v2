@@ -4,7 +4,7 @@
  * through `@/lib/process/run` instead.
  */
 export function sh(cmd: string, opts?: { cwd?: string }): string {
-  const result = Bun.spawnSync(["sh", "-c", cmd], { cwd: opts?.cwd, stdout: "pipe", stderr: "pipe" });
+  const result = Bun.spawnSync(["sh", "-c", cmd], { cwd: opts?.cwd, env: process.env, stdout: "pipe", stderr: "pipe" });
   if (!result.success) {
     throw new Error(result.stderr.toString().trim() || `Command failed: ${cmd}`);
   }

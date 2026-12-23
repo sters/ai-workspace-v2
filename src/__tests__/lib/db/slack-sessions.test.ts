@@ -4,7 +4,6 @@ import {
   getSession,
   setSession,
   deleteSession,
-  countSessions,
 } from "@/lib/db/slack-sessions";
 
 describe("db/slack-sessions", () => {
@@ -24,7 +23,6 @@ describe("db/slack-sessions", () => {
     setSession("t", "sess-1", 1000);
     setSession("t", "sess-2", 2000);
     expect(getSession("t", 2000)).toBe("sess-2");
-    expect(countSessions()).toBe(1);
   });
 
   it("expires sessions older than the TTL", () => {
@@ -32,7 +30,6 @@ describe("db/slack-sessions", () => {
     setSession("t", "sess", 0, ttl, 100);
     expect(getSession("t", ttl, ttl)).toBe("sess"); // exactly at TTL is still live
     expect(getSession("t", ttl + 1, ttl)).toBeUndefined(); // past TTL is gone
-    expect(countSessions()).toBe(0);
   });
 
   it("refreshing a session resets its expiry", () => {
@@ -47,7 +44,6 @@ describe("db/slack-sessions", () => {
     setSession("a", "sa", 100, ttl, 2);
     setSession("b", "sb", 200, ttl, 2);
     setSession("c", "sc", 300, ttl, 2); // over cap → oldest ("a") evicted
-    expect(countSessions()).toBe(2);
     expect(getSession("a", 300, ttl)).toBeUndefined();
     expect(getSession("b", 300, ttl)).toBe("sb");
     expect(getSession("c", 300, ttl)).toBe("sc");

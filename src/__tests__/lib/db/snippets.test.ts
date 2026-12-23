@@ -4,7 +4,6 @@ import {
   insertSnippet,
   updateSnippet,
   deleteSnippet,
-  getSnippet,
   listSnippets,
 } from "@/lib/db/snippets";
 
@@ -24,9 +23,7 @@ describe("db/snippets", () => {
     expect(snippet.createdAt).toBeTruthy();
     expect(snippet.updatedAt).toBeTruthy();
 
-    const retrieved = getSnippet(snippet.id);
-    expect(retrieved).not.toBeNull();
-    expect(retrieved!.title).toBe("Auth context");
+    expect(listSnippets()).toEqual([snippet]);
   });
 
   it("keeps each kind's snippets apart, init being the default", () => {
@@ -68,8 +65,7 @@ describe("db/snippets", () => {
     const ok = deleteSnippet(snippet.id);
     expect(ok).toBe(true);
 
-    const retrieved = getSnippet(snippet.id);
-    expect(retrieved).toBeNull();
+    expect(listSnippets()).toEqual([]);
   });
 
   it("returns false when deleting non-existent snippet", () => {

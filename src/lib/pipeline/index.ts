@@ -6,7 +6,6 @@ export {
   getTimeoutDefaults,
 } from "./constants";
 export {
-  getOperations,
   getOperationSummaries,
   getOperation,
   getOperationEvents,

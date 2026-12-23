@@ -9,4 +9,4 @@ export { isUsageLimitMessage, listUsageLimitStops } from "./usage-limit";
 export { writeOperationLog } from "./writer";
 export { backfillResultSummary } from "./backfill";
 
-export { deleteStoredOperationsForWorkspace, deleteStoredOperation } from "./deletion";
+export { deleteStoredOperation } from "./deletion";

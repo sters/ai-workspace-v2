@@ -13,8 +13,6 @@ export {
   listRunningOperations,
   listOperationsWithAge,
   deleteOperation,
-  deleteOperationsForWorkspace,
-  listRecentCompletedOperations,
   listRecentFinishedOperations,
   listOperationTypes,
   listLatestOperationPerWorkspace,
@@ -33,13 +31,13 @@ export { migrateJsonlToSqlite } from "./migrate-jsonl";
 
 export { addPushSubscription, removePushSubscription, getAllPushSubscriptions, _resetPushStatements } from "./push";
 
-export { upsertChatSession, markChatSessionExited, getChatSession, deleteChatSession, markAllSessionsExited, _resetChatStatements } from "./chat-sessions";
+export { upsertChatSession, markChatSessionExited, deleteChatSession, markAllSessionsExited, _resetChatStatements } from "./chat-sessions";
 
-export { insertSuggestion, listActiveSuggestions, dismissSuggestion, getSuggestion, _resetSuggestionStatements } from "./suggestions";
+export { insertSuggestion, listActiveSuggestions, dismissSuggestion, _resetSuggestionStatements } from "./suggestions";
 
 export { archiveWorkspace, unarchiveWorkspace, isWorkspaceArchived, listArchivedWorkspaces, getArchivedNameSet, _resetArchiveStatements } from "./archives";
 export type { ArchivedWorkspace } from "./archives";
 
-export { insertSnippet, updateSnippet, deleteSnippet, getSnippet, listSnippets, _resetSnippetStatements } from "./snippets";
+export { insertSnippet, updateSnippet, deleteSnippet, listSnippets, _resetSnippetStatements } from "./snippets";
 
 export { insertChatStartPrompt, updateChatStartPrompt, deleteChatStartPrompt, listChatStartPrompts, _resetChatStartPromptStatements } from "./chat-start-prompts";

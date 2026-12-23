@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from "bun:test";
 import {
   startOperationPipeline,
-  getOperations,
+  getOperationSummaries,
   killOperation,
   subscribeToOperation,
   ConcurrencyLimitError,
@@ -82,7 +82,7 @@ describe("pipeline-manager GC", () => {
     expect(ops.has("old-1")).toBe(false);
   });
 
-  it("getOperations triggers GC", async () => {
+  it("getOperationSummaries triggers GC", async () => {
     const ops = getGlobalOps();
     ops.set("old-2", {
       operation: { id: "old-2", type: "init", workspace: "test", status: "completed", startedAt: "" },
@@ -96,7 +96,7 @@ describe("pipeline-manager GC", () => {
       completedAt: Date.now() - 31 * 60 * 1000,
     });
 
-    const result = getOperations();
+    const result = getOperationSummaries();
     expect(result.find((op) => op.id === "old-2")).toBeUndefined();
   });
 });

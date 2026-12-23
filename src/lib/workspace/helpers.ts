@@ -3,7 +3,7 @@ import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { getResolvedWorkspaceRoot, getWorkspaceDir } from "../config";
 import { runProcess } from "../process/run";
-import type { StaleWorkspace, WorkspaceAgeInfo } from "@/types/workspace";
+import type { WorkspaceAgeInfo } from "@/types/workspace";
 
 export async function exec(cmd: string, opts?: { cwd?: string }): Promise<string> {
   const result = await runProcess(["sh", "-c", cmd], {
@@ -40,25 +40,6 @@ export function repoDir(): string {
  * this module imports `node:fs`.
  */
 export { sanitizeSlug } from "@/lib/naming";
-
-export async function listStaleWorkspaces(days: number): Promise<StaleWorkspace[]> {
-  if (!(await pathExists(getWorkspaceDir()))) return [];
-
-  const threshold = Date.now() - days * 24 * 60 * 60 * 1000;
-  const entries = await readdir(getWorkspaceDir(), { withFileTypes: true });
-  const stale: StaleWorkspace[] = [];
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const wsPath = path.join(getWorkspaceDir(), entry.name);
-    const st = await stat(wsPath);
-    if (st.mtime.getTime() < threshold) {
-      stale.push({ name: entry.name, lastModified: st.mtime });
-    }
-  }
-
-  return stale.sort((a, b) => a.lastModified.getTime() - b.lastModified.getTime());
-}
 
 /**
  * Whether `origin/<branch>` exists as a remote-tracking ref in the repo.

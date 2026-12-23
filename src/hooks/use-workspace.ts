@@ -2,7 +2,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import type {
   WorkspaceSummary,
-  TodoFile,
   ReviewSession,
   ReviewFileRef,
   HistoryEntry,
@@ -51,16 +50,6 @@ export function useReadme(name: string) {
   );
 
   return { readme: data ?? "", isLoading, error };
-}
-
-export function useTodos(name: string) {
-  const { data, error, isLoading } = useSWR<TodoFile[]>(
-    name ? `/api/workspaces/${encodeURIComponent(name)}/todos` : null,
-    fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL }
-  );
-
-  return { todos: data ?? [], isLoading, error };
 }
 
 export function useReviews(name: string) {
@@ -311,12 +300,27 @@ export function useArtifactFile(name: string, filePath: string | null) {
   return { file: data, isLoading, error };
 }
 
-/** Each worktree's changed files against its base branch. */
+/** How many times its own duration the changes listing rests before the next read. */
+const CHANGES_REST_FACTOR = 20;
+
+/**
+ * Each worktree's changed files against its base branch. Listing them scans
+ * the whole worktree, which takes seconds in a very large repository, so the
+ * interval grows with how long the last read took.
+ */
 export function useWorkspaceChanges(name: string) {
+  const lastReadMs = useRef(0);
   const { data, error, isLoading, mutate } = useSWR<WorkspaceChanges>(
     name ? `/api/workspaces/${encodeURIComponent(name)}/changes` : null,
-    fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL },
+    async (url: string) => {
+      const startedAt = performance.now();
+      try {
+        return await fetcher(url);
+      } finally {
+        lastReadMs.current = performance.now() - startedAt;
+      }
+    },
+    { refreshInterval: () => Math.max(SWR_REFRESH_INTERVAL, lastReadMs.current * CHANGES_REST_FACTOR) },
   );
 
   return { repos: data?.repos ?? [], isLoading, error, refresh: mutate };

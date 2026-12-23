@@ -1,17 +1,5 @@
-import {
-  deleteOperation as dbDeleteOperation,
-  deleteOperationsForWorkspace as dbDeleteOperationsForWorkspace,
-} from "../db";
-import { validateId, validateWorkspace } from "./constants";
-
-/**
- * Delete all stored operation logs for a workspace.
- * Returns true if any operations were deleted.
- */
-export function deleteStoredOperationsForWorkspace(workspace: string): boolean {
-  if (!validateWorkspace(workspace)) return false;
-  return dbDeleteOperationsForWorkspace(workspace);
-}
+import { deleteOperation as dbDeleteOperation } from "../db";
+import { validateId } from "./constants";
 
 /**
  * Delete a stored operation log.

@@ -91,16 +91,15 @@ describe("resolveConstraintScope", () => {
     const origin = path.join(root, "origin");
     repo = path.join(root, "repo");
     exec(`git init -q -b main "${origin}"`);
-    exec(`git -C "${origin}" -c user.email=t@t.t -c user.name=t -c commit.gpgsign=false commit -q --allow-empty -m init`);
+    exec(`git -C "${origin}" -c user.email=t@t.t -c user.name=t commit -q --allow-empty -m init`);
     fs.writeFileSync(path.join(origin, "kept.ts"), "1\n");
     fs.writeFileSync(path.join(origin, "moved.ts"), "1\n");
     fs.writeFileSync(path.join(origin, "gone.ts"), "1\n");
     exec(`git -C "${origin}" add -A`);
-    exec(`git -C "${origin}" -c user.email=t@t.t -c user.name=t -c commit.gpgsign=false commit -q -m files`);
+    exec(`git -C "${origin}" -c user.email=t@t.t -c user.name=t commit -q -m files`);
     exec(`git clone -q "${origin}" "${repo}"`);
     git("config user.email t@t.t");
     git("config user.name t");
-    git("config commit.gpgsign false");
     git("checkout -q -b feature");
   });
 

@@ -22,7 +22,6 @@ export function ClaudeOperation({
   children,
   vertical,
   onRunningChange,
-  initialOperationId,
 }: {
   /** Persists the active operation, so returning to the page reconnects to it. Omit to remember nothing. */
   storageKey?: string;
@@ -30,11 +29,9 @@ export function ClaudeOperation({
   vertical?: boolean;
   /** Called when the running state changes. Useful for coordinating multiple independent operations. */
   onRunningChange?: (running: boolean) => void;
-  /** When provided, reconnect to an existing operation by ID (e.g. from Running Operations page). */
-  initialOperationId?: string;
 }) {
   const { operation, events, isRunning, start, cancel, reset } =
-    useOperation(storageKey, initialOperationId);
+    useOperation(storageKey);
   const [loading, setLoading] = useState(false);
   const now = useNow(1000);
 

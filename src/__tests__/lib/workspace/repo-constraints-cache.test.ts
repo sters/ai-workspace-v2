@@ -31,8 +31,6 @@ function initRepo(dir: string) {
   exec(`git init -q -b main "${dir}"`);
   git(dir, "config user.email t@t.t");
   git(dir, "config user.name t");
-  // A host-level signing setup costs a second or more per commit.
-  git(dir, "config commit.gpgsign false");
 }
 
 function commit(cwd: string, files: Record<string, string | null>) {

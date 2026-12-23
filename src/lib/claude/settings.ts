@@ -5,10 +5,6 @@ import { getResolvedWorkspaceRoot } from "../config";
 import { SETTINGS_SCOPES, type SettingsScope, type SettingsFileInfo } from "@/types/claude";
 export type { SettingsScope, SettingsFileInfo };
 
-export function isValidScope(scope: string): scope is SettingsScope {
-  return (SETTINGS_SCOPES as readonly string[]).includes(scope);
-}
-
 export function getSettingsFilePath(scope: SettingsScope): string {
   switch (scope) {
     case "project":
