@@ -104,8 +104,8 @@ export async function runGroupPhase(
       const effort = resolveEffort(managed.operation.type, child.stepType, child.effort);
       const cwd = await childCwd(managed, child.cwd);
       const claudeOpts: RunClaudeOptions | undefined =
-        (cwd || child.addDirs || child.allowedTools || child.jsonSchema || child.skipAskUserQuestion || child.appendSystemPromptFile || model || effort)
-          ? { cwd, addDirs: child.addDirs, allowedTools: child.allowedTools, jsonSchema: child.jsonSchema, skipAskUserQuestion: child.skipAskUserQuestion, appendSystemPromptFile: child.appendSystemPromptFile, model, effort }
+        (cwd || child.addDirs || child.allowedTools || child.noTools || child.disallowedTools || child.jsonSchema || child.skipAskUserQuestion || child.appendSystemPromptFile || model || effort)
+          ? { cwd, addDirs: child.addDirs, allowedTools: child.allowedTools, noTools: child.noTools, disallowedTools: child.disallowedTools, jsonSchema: child.jsonSchema, skipAskUserQuestion: child.skipAskUserQuestion, appendSystemPromptFile: child.appendSystemPromptFile, model, effort }
           : undefined;
       const result = await runChildWaitingOutUsageLimit(managed, childId, child.label, () => runClaude(childId, child.prompt, claudeOpts), phaseExtra, { stepType: child.stepType, effort });
       if (result.resultText && child.onResultText) {

@@ -34,7 +34,7 @@ import type { GroupChild, PipelinePhase, PhaseFunctionContext } from "@/types/pi
 import type { AutonomousGateInput, InteractionLevel } from "@/types/prompts";
 import type { WorkspaceRepo } from "@/types/workspace";
 
-const DEFAULT_MAX_LOOPS = 10;
+const DEFAULT_MAX_LOOPS = 3;
 
 const DEFAULT_UPDATE_TODO_INSTRUCTION =
   "Update TODO item statuses to reflect current implementation progress.";
@@ -198,9 +198,11 @@ export async function buildReadmeClarityChild(ws: string): Promise<GroupChild> {
     stepType: STEP_TYPES.README_CLARITY_GATE,
     appendSystemPromptFile: await ensureSystemPrompt(wsPath, "readme-clarity-gate"),
     skipAskUserQuestion: true,
+    noTools: true,
   };
 }
 
+/** The gate's verdict, or null when its child failed or answered with none. */
 async function runAutonomousGate(
   ctx: PhaseFunctionContext,
   workspace: string,
@@ -208,7 +210,7 @@ async function runAutonomousGate(
   maxLoops: number,
   previousGateResults?: { cycle: number; reason: string; fixableIssues: string[] }[],
   repositories?: AutonomousGateInput["repositories"],
-): Promise<AutonomousGateResult> {
+): Promise<AutonomousGateResult | null> {
   // The final cycle is evaluated like any other. Skipping the model on it would
   // throw away the cycle's whole review — the most expensive phase of a cycle —
   // and hand the human a PR containing the run's own leftovers, since nothing
@@ -223,15 +225,11 @@ async function runAutonomousGate(
     onResultText: (text) => { resultText = text; },
   });
 
-  if (!ok || !resultText) {
-    return settled("Gate execution failed");
-  }
+  if (!ok || !resultText) return null;
 
   try {
     const parsed = JSON.parse(resultText) as Record<string, unknown>;
-    if (typeof parsed.shouldLoop !== "boolean") {
-      return settled("Invalid gate response");
-    }
+    if (typeof parsed.shouldLoop !== "boolean") return null;
     return {
       shouldLoop: parsed.shouldLoop,
       giveUp: parsed.giveUp === true,
@@ -244,7 +242,7 @@ async function runAutonomousGate(
       reviewTimestamp,
     };
   } catch {
-    return settled("Failed to parse gate response");
+    return null;
   }
 }
 
@@ -557,6 +555,12 @@ export function buildAutonomousPipeline(input: {
           gateHistory,
           await describeRepositories(ws, repos, finished),
         );
+        // No verdict is not "done": failing the phase retries the gate, then
+        // stops the run with the branch as it is and no PR.
+        if (!gateResult) {
+          ctx.emitStatus("The gate returned no verdict");
+          return false;
+        }
         gateHistory.push({ cycle: loopNumber, reason: gateResult.reason, fixableIssues: gateResult.fixableIssues });
 
         // Record what the gate declined to act on. Without this the next cycle's

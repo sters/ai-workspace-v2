@@ -39,7 +39,6 @@ import { getSearchSystemPrompt } from "@/lib/templates/prompts/search";
 import {
   getResearchFindingsRepoSystemPrompt,
   getResearchFindingsCrossRepoSystemPrompt,
-  getResearchRecommendationsSystemPrompt,
   getResearchIntegrationSystemPrompt,
 } from "@/lib/templates/prompts/researcher";
 import {
@@ -57,7 +56,6 @@ import { getVerifierSystemPrompt } from "@/lib/templates/prompts/verifier";
 const researchPrompts: Record<string, string> = {
   researchFindingsRepo: getResearchFindingsRepoSystemPrompt(),
   researchFindingsCrossRepo: getResearchFindingsCrossRepoSystemPrompt(),
-  researchRecommendations: getResearchRecommendationsSystemPrompt(),
   researchIntegration: getResearchIntegrationSystemPrompt(),
 };
 

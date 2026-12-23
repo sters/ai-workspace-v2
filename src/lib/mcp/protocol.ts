@@ -21,8 +21,8 @@ const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
   "Drives ai-workspace, a manager of multi-repository workspaces whose operations run Claude Code in the background.",
   "To start a new task, call autonomous with its description: it creates the workspace and carries the task through to pull requests.",
-  "Tools that start an operation (autonomous, init_only, update_todo, execute, review, create_pr) return at once with the operation's id.",
-  "Follow it with get_operation until its status is no longer `running`; when it reports a pendingQuestion, the operation is blocked until answer_question is called.",
+  "Tools that start an operation (autonomous, init_only, update_todo, execute, review, verify, add_repository, create_pr, harvest_lessons) return at once with the operation's id; nothing notifies you when it finishes.",
+  "When you need the result, call get_operation with waitSeconds until its status is no longer `running`; when it reports a pendingQuestion, the operation is blocked until answer_question is called.",
 ].join(" ");
 
 const requestSchema = z.object({
@@ -48,7 +48,7 @@ function failure(id: Id, code: number, message: string) {
 }
 
 function toolResult(data: unknown, isError: boolean) {
-  const text = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+  const text = typeof data === "string" ? data : JSON.stringify(data);
   return { content: [{ type: "text", text }], ...(isError && { isError: true }) };
 }
 

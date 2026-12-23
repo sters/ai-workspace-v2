@@ -109,6 +109,8 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           }
         }
 
+        managed.refused = false;
+
         // Determine timeout for this phase (per-type overrides > global defaults)
         const timeouts = getTimeoutDefaults(operationType);
         const defaultTimeout = phase.kind === "function"
@@ -189,7 +191,7 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
         if (phaseSuccess) break;
 
         attempt++;
-      } while (attempt <= maxRetries && !managed.abortController.signal.aborted);
+      } while (attempt <= maxRetries && !managed.refused && !managed.abortController.signal.aborted);
 
       const finalRetryInfo = (maxRetries > 0 && attempt > 0)
         ? { retryAttempt: Math.min(attempt, maxRetries), maxRetries }

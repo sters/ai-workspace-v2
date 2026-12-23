@@ -132,7 +132,7 @@ describe("batch pipeline runSubPhases", () => {
       const ctx = createMockCtx();
       await executePhase.fn(ctx);
 
-      expect(ctx.runChildGroup).toHaveBeenCalledWith(children);
+      expect(ctx.runChildGroup).toHaveBeenCalledWith(children, { retryFailed: true });
     });
   });
 });

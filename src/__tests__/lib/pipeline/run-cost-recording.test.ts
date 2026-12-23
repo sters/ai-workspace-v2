@@ -126,6 +126,62 @@ describe("run cost recording", () => {
     for (const [run] of mocked(insertClaudeRun).mock.calls) expect(run).toEqual(expect.objectContaining(expected));
   });
 
+  it("records what a child had spent when it was killed before its result", async () => {
+    const usage = { input_tokens: 1_000_000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 };
+    const block = JSON.stringify({ type: "assistant", message: { id: "m1", model: "claude-opus-5-6", usage, content: [] } });
+    mocked(runClaude).mockImplementation(() => ({
+      ...makeProcessStub(),
+      onEvent: (handler) => {
+        const timestamp = new Date().toISOString();
+        setTimeout(() => {
+          for (const data of [block, block]) handler({ type: "output", operationId: "op-1", data, timestamp } as OperationEvent);
+          handler({ type: "complete", operationId: "op-1", data: JSON.stringify({ exitCode: 143 }), timestamp } as OperationEvent);
+        }, 0);
+      },
+    }) as ReturnType<typeof runClaude>);
+
+    await runSinglePhase(makeManaged(), { kind: "single", label: "reviewer", prompt: "p", stepType: "code-review" }, "op-1", 0, 1, phaseExtra);
+
+    expect(insertClaudeRun).toHaveBeenCalledTimes(1);
+    expect(insertClaudeRun).toHaveBeenCalledWith(expect.objectContaining({ model: "claude-opus-5-6", costUsd: 4, inputTokens: 1_000_000, numTurns: 1 }));
+  });
+
+  describe("runChildGroup with retryFailed", () => {
+    const finishing = (lines: string[], exitCode: number) => ({
+      ...makeProcessStub(),
+      onEvent: (handler: (event: OperationEvent) => void) => {
+        const timestamp = new Date().toISOString();
+        setTimeout(() => {
+          for (const data of lines) handler({ type: "output", operationId: "op-1", data, timestamp } as OperationEvent);
+          handler({ type: "complete", operationId: "op-1", data: JSON.stringify({ exitCode }), timestamp } as OperationEvent);
+        }, 0);
+      },
+    }) as ReturnType<typeof runClaude>;
+    const children = [{ label: "a", prompt: "a" }, { label: "b", prompt: "b" }];
+
+    it("reruns only the child that failed", async () => {
+      let failed = false;
+      mocked(runClaude).mockImplementation((_id, prompt) => {
+        if (prompt !== "b" || failed) return finishing([], 0);
+        failed = true;
+        return finishing([], 1);
+      });
+      const ctx = buildPhaseFunctionContext(makeManaged(), "op-1", 0, phaseExtra);
+      expect(await ctx.runChildGroup(children, { retryFailed: true })).toEqual([true, true]);
+      expect(mocked(runClaude).mock.calls.map((c) => c[1]).sort()).toEqual(["a", "b", "b"]);
+    });
+
+    it("fails a refused child even on exit 0, and does not send it again", async () => {
+      const refusal = JSON.stringify({ type: "result", subtype: "success", stop_reason: "refusal" });
+      mocked(runClaude).mockImplementation((_id, prompt) => finishing(prompt === "b" ? [refusal] : [], 0));
+      const managed = makeManaged();
+      const ctx = buildPhaseFunctionContext(managed, "op-1", 0, phaseExtra);
+      expect(await ctx.runChildGroup(children, { retryFailed: true })).toEqual([true, false]);
+      expect(runClaude).toHaveBeenCalledTimes(2);
+      expect(managed.refused).toBe(true);
+    });
+  });
+
   it("keeps the operation running when recording fails", async () => {
     mocked(insertClaudeRun).mockImplementation(() => { throw new Error("disk full"); });
     const ok = await runSinglePhase(makeManaged(), { kind: "single", label: "reviewer", prompt: "p", stepType: "code-review" }, "op-1", 0, 1, phaseExtra);

@@ -4,8 +4,9 @@
  * Each Slack thread maps to one Claude CLI session, continued with `--resume`. The
  * mapping is in SQLite (`slack_conversation_sessions`), so it survives a restart.
  *
- * The session has the host's ambient Claude permissions. The write policy is
- * enforced only by the system prompt (`slack-chat.ts`): read-only unless the user
+ * The session has the host's ambient Claude permissions. The write policy is in
+ * the system prompt (`slack-chat.ts`), with deny rules behind it for the usual
+ * forms of what no request may do (`DENIED_COMMANDS`): read-only unless the user
  * explicitly asks for a write, and no git, codebase or destructive changes at all.
  * Those go through the WebUI, `init`, or operations started over this server's MCP.
  * Requested files go to the thread's scratch directory (`chat-scratch.ts`).
@@ -35,23 +36,14 @@ import { getSlackScratchDir } from "./chat-scratch";
 import { ensureSlackMemoryDb } from "./memory-db";
 import { summarizeProgress } from "./progress-summary";
 
-/**
- * Whether a live (non-expired) CLI session already exists for a thread. Used
- * by the handler to decide whether this is the first turn (and therefore
- * whether to fetch and fold in the thread transcript).
- */
 /** Where an unbound thread's turns are filed, in place of a workspace. */
 export const SLACK_CHAT_LABEL = "slack-chat";
-
-export function hasThreadSession(threadKey: string): boolean {
-  return getSession(threadKey, Date.now()) !== undefined;
-}
 
 export interface ConverseOptions {
   /** Slack user id of the mention author, used to scope memory. */
   userId?: string;
-  /** Transcript of the surrounding Slack thread, folded into the first turn. */
-  threadContext?: string;
+  /** Reads the transcript of the surrounding Slack thread; called when a session starts, to fold it into the first turn. */
+  fetchThreadContext?: () => Promise<string>;
   /**
    * Called periodically (every `slack.chatHeartbeatMs`) while the turn is still
    * running, with a one-line summary of the assistant's progress so far
@@ -78,16 +70,35 @@ export interface BoundWorkspace {
   runningOperation?: string;
 }
 
+/**
+ * Threads whose last turn was killed at the hard cap. The resumed session's
+ * history just stops there, so the next turn is told why.
+ */
+const g = globalThis as unknown as { __slackCutOffThreads?: Set<string> };
+const cutOffThreads = (g.__slackCutOffThreads ??= new Set());
+
+const CUT_OFF_NOTE =
+  "--- Note from this app ---\nYour previous turn was stopped at its time limit before you replied, and anything it was running was stopped with it. The user was told so. Check what that turn had finished before repeating a step that changes something.";
+
+/**
+ * What both system prompts forbid even on request. Rules match a command as
+ * written, so they catch the usual form of each and not every spelling.
+ */
+const DENIED_COMMANDS = [
+  ...["commit", "push", "rebase", "reset", "checkout", "switch", "stash", "merge"].map((c) => `Bash(git ${c}:*)`),
+  ...["create", "edit", "merge"].map((c) => `Bash(gh pr ${c}:*)`),
+  "Bash(rm -rf:*)",
+];
+
 interface TurnResult {
   text: string;
   /** Whether the turn produced a usable answer. */
   ok: boolean;
   /**
-   * Why the turn failed. `"error"` (fatal error or non-zero exit with no
-   * output) is worth a fresh retry when we were resuming a session that may no
-   * longer exist; `"timeout"` is not (it would just double the wait).
+   * Why the turn failed. `"stale-session"` (the CLI no longer has the session
+   * being resumed) is the one a fresh session fixes.
    */
-  reason?: "error" | "timeout";
+  reason?: "error" | "stale-session" | "timeout";
 }
 
 /**
@@ -122,38 +133,42 @@ export async function converse(
     return { memoryDbPath, userId: opts.userId };
   };
 
-  const runAttempt = (resume: string | undefined): Promise<TurnResult> => {
+  const wasCutOff = cutOffThreads.delete(threadKey);
+  const runAttempt = async (resume: string | undefined): Promise<TurnResult> => {
     const isFirstTurn = resume === undefined;
+    const threadContext = isFirstTurn ? await opts.fetchThreadContext?.() : undefined;
+    const withNote = (prompt: string) => (wasCutOff && !isFirstTurn ? `${CUT_OFF_NOTE}\n\n${prompt}` : prompt);
     const bound = opts.workspace;
     if (bound) {
       const prompt = buildSlackWorkspaceChatPrompt(bound.path, message, isFirstTurn, {
         newWorkspace: bound.newWorkspace,
         runningOperation: bound.runningOperation,
-        threadContext: opts.threadContext,
+        threadContext,
         ...memoryOpts(),
       });
-      return runTurn(threadKey, prompt, resume, config, opts.onProgress, events, {
+      return runTurn(threadKey, withNote(prompt), resume, config, opts.onProgress, events, {
         cwd: bound.path,
         agent: "slack-workspace-chat",
       });
     }
     const prompt = buildSlackChatPrompt(workspaceRoot, message, isFirstTurn, {
       scratchDir: getSlackScratchDir(workspaceRoot, threadKey),
-      threadContext: opts.threadContext,
+      threadContext,
       ...memoryOpts(),
     });
-    return runTurn(threadKey, prompt, resume, config, opts.onProgress, events, {
+    return runTurn(threadKey, withNote(prompt), resume, config, opts.onProgress, events, {
       cwd: workspaceRoot,
       agent: "slack-chat",
     });
   };
 
   let result = await runAttempt(resumeSessionId);
+  if (result.reason === "timeout") cutOffThreads.add(threadKey);
 
   // The persisted session id may point at a CLI session that no longer exists
   // (e.g. after a restart, or once Claude pruned it). Drop it and retry once as
   // a fresh conversation so the thread doesn't get wedged.
-  if (!result.ok && result.reason === "error" && resumeSessionId !== undefined) {
+  if (!result.ok && result.reason === "stale-session" && resumeSessionId !== undefined) {
     deleteSession(threadKey);
     result = await runAttempt(undefined);
   }
@@ -206,10 +221,10 @@ async function runTurn(
   const proc = runClaude(where.agent, prompt, {
     cwd: where.cwd,
     // Granted on top of the host's ambient Claude permissions, not instead of
-    // them. The write policy is enforced by the agent's system prompt, not at
-    // the tool layer.
+    // them; the write policy is the agent's system prompt's.
     aiwMcp: true,
     allowedTools: [AIW_MCP_SERVER],
+    disallowedTools: DENIED_COMMANDS,
     appendSystemPromptFile: await ensureGlobalSystemPrompt(where.agent),
     resumeSessionId,
     skipAskUserQuestion: true,
@@ -295,12 +310,14 @@ async function runTurn(
         finish({ ok: true, text });
         return;
       }
-      // No output. A non-zero exit usually means the turn genuinely failed
-      // (e.g. a stale --resume target); flag it so the caller can retry fresh.
       const failed = exitCodeOf(event.data) !== 0;
       finish(
         failed
-          ? { ok: false, reason: "error", text: "Sorry, something went wrong while I was thinking." }
+          ? {
+              ok: false,
+              reason: events.some((e) => e.type === "output" && e.data.includes("No conversation found with session ID")) ? "stale-session" : "error",
+              text: "Sorry, something went wrong while I was thinking.",
+            }
           : { ok: true, text: "(no response)" },
       );
     });

@@ -4,6 +4,7 @@ import { getReadme } from "@/lib/workspace/reader";
 import { buildDiscoveryPrompt, DISCOVERY_SCHEMA } from "@/lib/templates";
 import { ensureGlobalSystemPrompt } from "@/lib/workspace/prompts";
 import { insertSuggestion } from "@/lib/db";
+import { STEP_TYPES } from "@/types/pipeline";
 import type { PipelinePhase, GroupChild } from "@/types/pipeline";
 import type { DiscoveryInput } from "@/types/prompts";
 
@@ -72,6 +73,7 @@ export function buildDiscoveryPipeline(): PipelinePhase[] {
             prompt,
             jsonSchema: DISCOVERY_SCHEMA as Record<string, unknown>,
             skipAskUserQuestion: true,
+            stepType: STEP_TYPES.SUGGEST_WORKSPACE,
             appendSystemPromptFile: await ensureGlobalSystemPrompt("discovery"),
             onResultText: (text) => {
               resultTexts.set(ws.name, text);

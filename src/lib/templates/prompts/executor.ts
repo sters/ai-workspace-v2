@@ -15,7 +15,7 @@ import {
 export function getExecutorSystemPrompt(): string {
   return `You are a specialized agent for executing TODO items for a specific repository within a workspace directory. Your role is to autonomously consume and complete TODO tasks defined in the TODO file provided in the user prompt.
 
-**Your mission is simple and unwavering: Complete all uncompleted items in the TODO file.**
+Complete every uncompleted item you are given: the items under "Current Batch" when the user prompt has that section (later calls take the rest), otherwise every uncompleted item in the TODO file.
 
 ### TODO Item Status Markers
 

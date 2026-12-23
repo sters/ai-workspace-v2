@@ -62,6 +62,8 @@ const complete = (exitCode = 0): FakeEvent => ({
 });
 const output = (data: string): FakeEvent => ({ type: "output", data, timestamp: "2026-12-04T00:00:00.000Z" });
 
+const staleSession = output(JSON.stringify({ type: "result", is_error: true, errors: ["No conversation found with session ID: old-sess"] }));
+
 function lastPrompt(): string {
   return runClaudeMock.mock.calls.at(-1)![1] as string;
 }
@@ -171,18 +173,29 @@ describe("converse", () => {
   it("retries fresh when a resumed session fails (stale session id)", async () => {
     setSession("thread-1", "old-sess", Date.now());
     runClaudeMock
-      .mockReturnValueOnce(fakeProc({ resultText: undefined, events: [complete(1)] }))
+      .mockReturnValueOnce(fakeProc({ resultText: undefined, events: [staleSession, complete(1)] }))
       .mockReturnValueOnce(
         fakeProc({ sessionId: "new-sess", resultText: "recovered", events: [complete(0)] }),
       );
 
-    const reply = await converse("thread-1", "hi", { userId: "U1" });
+    const reply = await converse("thread-1", "hi", { userId: "U1", fetchThreadContext: async () => "@U2: earlier talk" });
 
+    expect(lastPrompt()).toContain("@U2: earlier talk");
     expect(reply).toBe("recovered");
     expect(runClaudeMock).toHaveBeenCalledTimes(2);
     expect(callResume(0)).toBe("old-sess");
     expect(callResume(1)).toBeUndefined();
     expect(getSession("thread-1", Date.now())).toBe("new-sess");
+  });
+
+  it("keeps the session when a resumed turn fails for another reason", async () => {
+    setSession("thread-1", "old-sess", Date.now());
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "old-sess", events: [output("overloaded"), complete(1)] }));
+
+    await converse("thread-1", "hi", { userId: "U1" });
+
+    expect(runClaudeMock).toHaveBeenCalledTimes(1);
+    expect(getSession("thread-1", Date.now())).toBe("old-sess");
   });
 
   it("does not retry a fresh (non-resume) first turn that fails", async () => {
@@ -207,6 +220,12 @@ describe("converse", () => {
 
       expect(reply).toContain("took too long");
       expect(getSession("thread-timeout", Date.now())).toBe("sess-timeout");
+
+      runClaudeMock.mockReturnValue(fakeProc({ sessionId: "sess-timeout", resultText: "done", events: [complete(0)] }));
+      await converse("thread-timeout", "go on", { userId: "U1" });
+      expect(lastPrompt()).toContain("stopped at its time limit");
+      await converse("thread-timeout", "thanks", { userId: "U1" });
+      expect(lastPrompt()).toBe("thanks");
     } finally {
       vi.useRealTimers();
     }
@@ -383,14 +402,14 @@ describe("converse", () => {
     it("keeps a stale-session retry in the same operation, and a failed turn as failed", async () => {
       setSession("t", "gone", Date.now());
       runClaudeMock
-        .mockReturnValueOnce(fakeProc({ events: [output("first"), complete(1)] }))
+        .mockReturnValueOnce(fakeProc({ events: [staleSession, complete(1)] }))
         .mockReturnValueOnce(fakeProc({ events: [output("second"), complete(1)] }));
 
       await converse("t", "hi");
 
       const ops = listOperations("slack-chat");
       expect(ops.map((op) => op.status)).toEqual(["failed"]);
-      expect(getEvents(ops[0].id).filter((e) => e.type === "output").map((e) => e.data)).toEqual(["first", "second"]);
+      expect(getEvents(ops[0].id).filter((e) => e.type === "output").map((e) => e.data)).toEqual([staleSession.data, "second"]);
     });
   });
 });

@@ -64,7 +64,7 @@ function routeTool(
   return { name, description, input, call: (args) => viaRoute(handler, args) };
 }
 
-const STARTS_OPERATION = "Returns the started operation at once; follow it with get_operation.";
+const STARTS_OPERATION = "Returns the started operation at once; when you need its result, wait for it with get_operation and waitSeconds.";
 const INTERACTION_LEVEL =
   "interactionLevel (low / mid / high) sets how readily the agents stop to ask; omitted, the configured default applies.";
 
@@ -415,7 +415,7 @@ export const MCP_TOOLS: McpTool[] = [
       const full = await resolveArtifactPath(path.join(getWorkspaceDir(), target.name), relPath);
       const reserved = RESERVED_ARTIFACT_DIRS.includes(path.normalize(relPath).split(/[\\/]/)[0]);
       if (!full || reserved || path.extname(relPath).toLowerCase() !== ".md") {
-        return { data: `Not a writable artifact path: ${relPath} (a .md file inside artifacts/, outside reviews/)`, isError: true };
+        return { data: `Not a writable artifact path: ${relPath} (needs a .md file inside artifacts/, outside reviews/ and research/; write a research report with write_research)`, isError: true };
       }
       await writeWorkspaceMarkdown(target.name, full, `artifact ${relPath}`, content, append);
       return { data: { workspace: target.name, file: `artifacts/${relPath}`, appended: append } };

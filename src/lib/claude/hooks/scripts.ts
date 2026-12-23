@@ -32,15 +32,15 @@ if (typeof command !== "string") {
 const PATTERNS = [
   {
     re: /\\brm\\s+(?:-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)\\s+\\/[^\\s]*/,
-    reason: "rm -rf with an absolute path is blocked. Use a relative path or disable hooks.blockDangerousBash in config.yml.",
+    reason: "rm -rf with an absolute path is blocked. Use a relative path.",
   },
   {
     re: /\\bgit\\s+push\\s+.*?--force(?!-with-lease)\\b/,
-    reason: "git push --force is blocked. Use --force-with-lease, or disable hooks.blockDangerousBash in config.yml.",
+    reason: "git push --force is blocked because it can overwrite commits on the remote. Use --force-with-lease.",
   },
   {
     re: /\\bgit\\s+reset\\s+--hard\\b/,
-    reason: "git reset --hard is blocked. Verify the change is intentional, then disable hooks.blockDangerousBash in config.yml.",
+    reason: "git reset --hard is blocked because it discards uncommitted work. If the task cannot go on without it, say so in your result.",
   },
 ];
 

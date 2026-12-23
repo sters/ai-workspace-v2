@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       draft,
       interactionLevel,
       repo,
-      maxLoops: maxLoops ?? 3,
+      maxLoops,
     });
     const operation = startOperationPipeline(
       "autonomous",

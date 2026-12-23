@@ -160,6 +160,7 @@ function buildFollowUpPhase(
           appendSystemPromptFile: await ensureSystemPrompt(workspacePath, "readme-follow-up"),
           onResultText: (text) => { resultText = text; },
           skipAskUserQuestion: true,
+          noTools: true,
         },
       );
 

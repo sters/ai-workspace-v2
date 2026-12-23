@@ -97,6 +97,7 @@ export function buildCheckPrTriagePipeline(input: { workspace: string }): Pipeli
           jsonSchema: PR_TRIAGE_JUDGE_SCHEMA as unknown as Record<string, unknown>,
           stepType: STEP_TYPES.JUDGE_PR_TRIAGE,
           skipAskUserQuestion: true,
+          noTools: true,
           onResultText: (text) => { answers.set(pr.url, text); },
         }));
         ctx.emitStatus(`Judging ${candidates.length} comment(s) on ${children.length} PR(s)...`);

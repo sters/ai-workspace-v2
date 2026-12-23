@@ -32,6 +32,11 @@ describe("execConstraintCommand", () => {
     expect(result.stderr).toBe("err");
   });
 
+  it("keeps the end of long output, where the failure is printed", async () => {
+    const result = await execConstraintCommand("yes setup | head -n 200; echo FAILED: the last line", { cwd: "/tmp", maxChars: 100 });
+    expect(result.stdout).toContain("FAILED: the last line");
+  });
+
   it("truncates long output", async () => {
     const result = await execConstraintCommand(
       "python3 -c \"print('x' * 200)\"",

@@ -279,29 +279,6 @@ export interface ResearchFindingsRepoInput {
   reportDir: string;
 }
 
-/** Per-repo recommendations & next-steps agent input. */
-export interface ResearchRecommendationsRepoInput {
-  workspaceName: string;
-  readmeContent: string;
-  repo: WorkspaceRepo;
-  workspacePath: string;
-  reportDir: string;
-  /** Content of findings-{repoName}.md */
-  findingsContent: string;
-  /** Content of findings-cross-repository.md */
-  crossRepoFindingsContent: string;
-}
-
-/** Cross-repo recommendations & next-steps agent input. */
-export interface ResearchRecommendationsCrossInput {
-  workspaceName: string;
-  readmeContent: string;
-  repos: WorkspaceRepo[];
-  workspacePath: string;
-  reportDir: string;
-  allFindings: { name: string; content: string }[];
-}
-
 /** Integration / summary agent input. */
 export interface ResearchIntegrationInput {
   workspaceName: string;

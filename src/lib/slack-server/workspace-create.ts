@@ -49,6 +49,7 @@ export function planSlackWorkspace(
     cwd: getResolvedWorkspaceRoot(),
     jsonSchema: SLACK_WORKSPACE_PLAN_SCHEMA,
     skipAskUserQuestion: true,
+    noTools: true,
     model: config.slack.chatModel ?? undefined,
     effort: "low",
   });

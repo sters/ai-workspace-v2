@@ -483,6 +483,16 @@ describe("buildAutonomousPipeline", () => {
       ]);
     });
 
+    it("fails the gate phase, and queues no PR, when the gate gives no verdict", async () => {
+      mockGetReviewSessions.mockResolvedValue([{ timestamp: "2024-01-01", critical: 1, major: 0, minor: 0, total: 1 }]);
+      mockGetReviewDetail.mockResolvedValue({ summary: "1 critical", files: [] });
+      const phases = buildAutonomousPipeline({ startWith: "execute", workspace: "test-ws" });
+      const ctx = createMockCtx({ runChild: vi.fn(async () => false) });
+
+      expect(await phaseByLabel(phases, "Cycle 1: Gate").fn(ctx)).toBe(false);
+      expect(ctx.appendPhases).not.toHaveBeenCalled();
+    });
+
     it("asks for no fix verification on the first cycle, which has no prior asks", async () => {
       const phases = buildAutonomousPipeline({
         startWith: "execute",

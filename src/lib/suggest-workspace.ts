@@ -115,6 +115,7 @@ async function runSuggester(
     effort,
   });
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const resultText = await Promise.race([
     new Promise<string | undefined>((resolve) => {
       proc.onEvent((event) => {
@@ -123,8 +124,15 @@ async function runSuggester(
         }
       });
     }),
-    new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), SUGGESTION_TIMEOUT_MS)),
+    new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => {
+        proc.kill();
+        resolve(undefined);
+      }, SUGGESTION_TIMEOUT_MS);
+    }),
   ]);
+
+  clearTimeout(timer);
 
   if (!resultText) return;
 

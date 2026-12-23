@@ -1,7 +1,8 @@
 import type { ClaudeEffort, ClaudeProcess } from "@/types/claude";
 import type { StepType } from "@/types/pipeline";
 import { insertClaudeRun } from "@/lib/db";
-import { parseRunUsage } from "@/lib/parsers/run-usage";
+import { parseRunUsage, type RunUsage } from "@/lib/parsers/run-usage";
+import { priceRun } from "@/lib/pricing";
 import type { OperationEvent } from "@/types/operation";
 import type { ManagedOperation, WireChildResult } from "./types";
 import { emitEvent, emitStatus, setPendingAsk } from "./events";
@@ -140,6 +141,51 @@ function parseRejectedResetsAt(data: string): number | undefined {
   return undefined;
 }
 
+/** Whether a stream line is a result the model's safety classifier cut short; the CLI can report it as a success. */
+function isRefusedResult(data: string): boolean {
+  if (!data.includes('"refusal"')) return false;
+  try {
+    const json = JSON.parse(data);
+    return json.type === "result" && json.stop_reason === "refusal";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Usage of a child killed before its `result` line, which is what carries the
+ * CLI's own totals: each response's usage, by message id since the CLI repeats
+ * it per content block. Output is a floor, counted when a response starts.
+ */
+class PartialUsage {
+  private readonly byMessage = new Map<string, { model: string; usage: Record<string, unknown> }>();
+  private readonly startedAt = Date.now();
+
+  add(data: string): void {
+    if (!data.startsWith('{"type":"assistant"')) return;
+    try {
+      const { message } = JSON.parse(data);
+      if (message?.id && message.usage && message.model !== "<synthetic>") this.byMessage.set(message.id, message);
+    } catch {
+      // not a stream-json line
+    }
+  }
+
+  total(): RunUsage | undefined {
+    const messages = [...this.byMessage.values()];
+    if (messages.length === 0) return undefined;
+    const sum = (key: string) => messages.reduce((n, m) => n + (Number(m.usage[key]) || 0), 0);
+    const tokens = {
+      model: messages[0].model,
+      inputTokens: sum("input_tokens"),
+      cacheCreationTokens: sum("cache_creation_input_tokens"),
+      cacheReadTokens: sum("cache_read_input_tokens"),
+      outputTokens: sum("output_tokens"),
+    };
+    return { ...tokens, costUsd: priceRun({ ...tokens, costUsd: 0 }, "1h"), durationMs: Date.now() - this.startedAt, numTurns: messages.length };
+  }
+}
+
 /** What the caller resolved for a child, recorded alongside its cost. */
 export interface ChildRunInfo {
   stepType?: StepType;
@@ -149,12 +195,10 @@ export interface ChildRunInfo {
 function recordRunCost(
   managed: ManagedOperation,
   childLabel: string,
-  data: string,
+  usage: RunUsage,
   phaseExtra: { phaseLabel?: string } | undefined,
   run: ChildRunInfo | undefined,
 ): void {
-  const usage = parseRunUsage(data);
-  if (!usage) return;
   try {
     insertClaudeRun({
       operationId: managed.operation.id,
@@ -218,6 +262,13 @@ export function wireChild(
   return new Promise<WireChildResult>((resolve) => {
     let resolved = false;
     let rejectedResetsAt: number | undefined;
+    let refused = false;
+    let costRecorded = false;
+    const partial = new PartialUsage();
+    const recordPartialCost = () => {
+      const usage = costRecorded ? undefined : partial.total();
+      if (usage) recordRunCost(managed, childLabel, usage, phaseExtra, run);
+    };
     const signal = managed.abortController.signal;
 
     // Abort listener — cleaned up when the complete event fires
@@ -225,6 +276,7 @@ export function wireChild(
       if (resolved) return;
       resolved = true;
       process.kill();
+      recordPartialCost();
       dismissPendingAsksForChild(managed, childLabel, phaseExtra);
       const child = managed.operation.children?.find((c) => c.id === childId);
       if (child) child.status = "failed";
@@ -241,7 +293,21 @@ export function wireChild(
       };
       emitEvent(managed, tagged);
 
-      if (event.type === "output") recordRunCost(managed, childLabel, event.data, phaseExtra, run);
+      // After an abort the partial cost is already on record.
+      if (event.type === "output" && !resolved) {
+        partial.add(event.data);
+        const usage = parseRunUsage(event.data);
+        if (usage) {
+          costRecorded = true;
+          recordRunCost(managed, childLabel, usage, phaseExtra, run);
+        }
+      }
+
+      if (event.type === "output" && isRefusedResult(event.data)) {
+        refused = true;
+        managed.refused = true;
+        emitStatus(managed, "The model declined this request (safety classifier); not retrying it", { childLabel, ...phaseExtra });
+      }
 
       if (event.type === "output" && event.data.includes('"rate_limit_event"')) {
         rejectedResetsAt = parseRejectedResetsAt(event.data) ?? rejectedResetsAt;
@@ -252,12 +318,13 @@ export function wireChild(
         resolved = true;
         // Remove abort listener to avoid holding references after completion
         signal.removeEventListener("abort", onAbort);
+        recordPartialCost();
         // Wrap JSON.parse in try/catch so a single malformed event
         // doesn't crash the entire operation.
         let success: boolean;
         try {
           const data = JSON.parse(event.data);
-          success = data.exitCode === 0;
+          success = data.exitCode === 0 && !refused;
         } catch (err) {
           console.warn(`[wire-child] Failed to parse complete event data for ${childId}:`, err);
           success = false;
@@ -268,7 +335,7 @@ export function wireChild(
         managed.childProcesses.delete(childId);
         resolve({
           success,
-          resultText: process.getResultText(),
+          resultText: refused ? undefined : process.getResultText(),
           ...(!success && rejectedResetsAt !== undefined && { usageLimitResetsAt: rejectedResetsAt }),
         });
       }

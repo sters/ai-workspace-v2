@@ -2,18 +2,16 @@
  * Prompt template for workspace-researcher agent.
  * Performs cross-repository research and investigation.
  *
- * The research pipeline runs in 3 phases:
- *   Phase 1 — Findings (N+1 parallel): per-repo + cross-repo
- *   Phase 2 — Recommendations & Next Steps (N+1 parallel): reads findings
- *   Phase 3 — Integration (single): produces summary + others
- *   Phase 4 — Follow-up Actions (single, only when the README lists any)
+ * The research pipeline runs in phases:
+ *   Phase 1 — Research (N+1 parallel): per-repo + cross-repo; each writes its
+ *             findings, recommendations and next steps
+ *   Phase 2 — Integration (single): produces summary + others
+ *   Phase 3 — Follow-up Actions (single, only when the README lists any)
  */
 
 import type {
   ResearcherInput,
   ResearchFindingsRepoInput,
-  ResearchRecommendationsRepoInput,
-  ResearchRecommendationsCrossInput,
   ResearchIntegrationInput,
   ResearchFollowUpInput,
 } from "@/types/prompts";
@@ -38,13 +36,11 @@ ${input.readmeContent}
 
 - **${repo.repoName}**: \`${repo.repoPath}\` (worktree: \`${repo.worktreePath}\`)
 
-## Output File
+## Output Files and Their Templates
 
-\`${input.reportDir}/findings-${repo.repoName}.md\`
-
-## Template
-
-\`${input.workspacePath}/templates/research-findings-repository.md\`
+1. \`${input.reportDir}/findings-${repo.repoName}.md\` — \`${input.workspacePath}/templates/research-findings-repository.md\`
+2. \`${input.reportDir}/recommendations-${repo.repoName}.md\` — \`${input.workspacePath}/templates/research-recommendations-repository.md\`
+3. \`${input.reportDir}/next-steps-${repo.repoName}.md\` — \`${input.workspacePath}/templates/research-next-steps-repository.md\`
 `;
 }
 
@@ -65,88 +61,15 @@ ${input.readmeContent}
 
 ${repoList}
 
-## Output File
+## Output Files and Their Templates
 
-\`${input.reportDir}/findings-cross-repository.md\`
-
-## Template
-
-\`${input.workspacePath}/templates/research-findings-cross-repository.md\`
+1. \`${input.reportDir}/findings-cross-repository.md\` — \`${input.workspacePath}/templates/research-findings-cross-repository.md\`
+2. \`${input.reportDir}/recommendations-cross-repository.md\` — \`${input.workspacePath}/templates/research-recommendations.md\`
+3. \`${input.reportDir}/next-steps-cross-repository.md\` — \`${input.workspacePath}/templates/research-next-steps.md\`
 `;
 }
 
-/** Build prompt for a per-repo recommendations agent (Phase 2). */
-export function buildResearchRecommendationsRepoPrompt(input: ResearchRecommendationsRepoInput): string {
-  const { repo } = input;
-  return `## Workspace: ${input.workspaceName}
-## Workspace Path: ${input.workspacePath}
-
-## Workspace README
-
-${input.readmeContent}
-
-## Target Repository
-
-- **${repo.repoName}**: \`${repo.repoPath}\` (worktree: \`${repo.worktreePath}\`)
-
-## Findings — ${repo.repoName}
-
-${input.findingsContent}
-
-## Cross-Repository Findings
-
-${input.crossRepoFindingsContent}
-
-## Output Files
-
-1. \`${input.reportDir}/recommendations-${repo.repoName}.md\`
-2. \`${input.reportDir}/next-steps-${repo.repoName}.md\`
-
-## Templates
-
-- \`${input.workspacePath}/templates/research-recommendations-repository.md\`
-- \`${input.workspacePath}/templates/research-next-steps-repository.md\`
-`;
-}
-
-/** Build prompt for the cross-repo recommendations agent (Phase 2). */
-export function buildResearchRecommendationsCrossRepoPrompt(input: ResearchRecommendationsCrossInput): string {
-  const repoList = input.repos
-    .map((r) => `- **${r.repoName}**: \`${r.repoPath}\``)
-    .join("\n");
-
-  const findingsSections = input.allFindings
-    .map((f) => `### ${f.name}\n\n${f.content}`)
-    .join("\n\n---\n\n");
-
-  return `## Workspace: ${input.workspaceName}
-## Workspace Path: ${input.workspacePath}
-
-## Workspace README
-
-${input.readmeContent}
-
-## Repositories
-
-${repoList}
-
-## All Findings
-
-${findingsSections}
-
-## Output Files
-
-1. \`${input.reportDir}/recommendations-cross-repository.md\`
-2. \`${input.reportDir}/next-steps-cross-repository.md\`
-
-## Templates
-
-- \`${input.workspacePath}/templates/research-recommendations.md\`
-- \`${input.workspacePath}/templates/research-next-steps.md\`
-`;
-}
-
-/** Build prompt for the integration / summary agent (Phase 3). */
+/** Build prompt for the integration / summary agent (Phase 2). */
 export function buildResearchIntegrationPrompt(input: ResearchIntegrationInput): string {
   const fileSections = input.allFiles
     .map((f) => `### ${f.name}\n\n${f.content}`)
@@ -178,7 +101,7 @@ ${fileSections}
 `;
 }
 
-/** Build prompt for the follow-up agent (Phase 4), which carries out what the request asks for once the research is written. */
+/** Build prompt for the follow-up agent (Phase 3), which carries out what the request asks for once the research is written. */
 export function buildResearchFollowUpPrompt(input: ResearchFollowUpInput): string {
   return `## Workspace: ${input.workspaceName}
 ## Workspace Path: ${input.workspacePath}
@@ -237,7 +160,7 @@ ${NO_CD_RULES}
 
 const RESEARCH_FINDINGS_REPO_INSTRUCTIONS = `You are a specialized research agent focused on investigating a **single repository**. Your role is to deeply explore the assigned repository and document your findings.
 
-**Your mission**: Investigate the target repository according to the research objectives and write a detailed findings report.
+**Your mission**: Investigate the target repository according to the research objectives, and write what you found and what to do about it.
 
 ### Execution Steps
 
@@ -246,9 +169,10 @@ const RESEARCH_FINDINGS_REPO_INSTRUCTIONS = `You are a specialized research agen
    - Read documentation (README.md, CLAUDE.md, CONTRIBUTING.md)
    - Explore codebase using Glob, Grep, Read
    - Document: structure, relevant code, issues, observations
-3. **Write Findings** to the output file specified in the user prompt
-   - Read the template file for the expected structure
-   - Adapt it to fit the actual findings
+3. **Write the three output files** named in the user prompt, each adapted from its template:
+   - findings: what you found
+   - recommendations: concrete and prioritized (high / medium / low), each resting on a finding
+   - next steps: actions with clear targets, split into immediate / short-term / long-term
 
 ### Scope
 
@@ -256,7 +180,7 @@ Focus **only** on the target repository listed in the user prompt. Do NOT invest
 
 ### Output Format
 
-Write a single markdown file containing:
+The findings file contains:
 - Overview of the repository
 - Structure and key components
 - Relevant code (with file paths and line numbers)
@@ -266,7 +190,7 @@ ${RESEARCH_SHARED_RULES}`;
 
 const RESEARCH_FINDINGS_CROSS_REPO_INSTRUCTIONS = `You are a specialized research agent focused on **cross-repository analysis**. Your role is to explore relationships and interactions between all repositories.
 
-**Your mission**: Analyze cross-repository relationships and write a cross-repository findings report.
+**Your mission**: Analyze cross-repository relationships, and write what you found and what to do about it.
 
 ### Execution Steps
 
@@ -276,9 +200,10 @@ const RESEARCH_FINDINGS_CROSS_REPO_INSTRUCTIONS = `You are a specialized researc
    - Integration points (shared APIs, protocols, data formats)
    - Common patterns or inconsistencies
    - Gaps spanning multiple repositories
-3. **Write Findings** to the output file specified in the user prompt
-   - Read the template file for the expected structure
-   - Adapt it to fit the actual findings
+3. **Write the three output files** named in the user prompt, each adapted from its template:
+   - findings: what you found
+   - recommendations: concrete and prioritized (high / medium / low), each resting on a finding
+   - next steps: actions with clear targets, split into immediate / short-term / long-term
 
 ### Scope
 
@@ -286,35 +211,11 @@ Focus on **relationships and interactions** between repositories, not deep per-r
 
 ### Output Format
 
-Write a single markdown file containing:
+The findings file contains:
 - Dependencies between repositories
 - Integration points
 - Common patterns
 - Gaps
-
-${RESEARCH_SHARED_RULES}`;
-
-const RESEARCH_RECOMMENDATIONS_INSTRUCTIONS = `You are a specialized research agent focused on producing **recommendations and next steps**. You receive findings from a prior research phase and translate them into actionable guidance.
-
-**Your mission**: Based on the provided findings, write prioritized recommendations and concrete next steps.
-
-### Execution Steps
-
-1. **Review Findings** provided in the user prompt (repository-specific findings and cross-repository findings)
-2. **Write Recommendations** to the first output file:
-   - Prioritize: high / medium / low
-   - Make each recommendation actionable and specific
-   - Consider cross-repository context
-3. **Write Next Steps** to the second output file:
-   - Concrete actions with clear targets
-   - Categorize: immediate / short-term / long-term
-4. Read the template files for the expected structure and adapt
-
-### Output Format
-
-Write **two** markdown files (paths specified in the user prompt):
-1. **recommendations** — Prioritized, actionable recommendations
-2. **next-steps** — Concrete next steps with timeframes
 
 ${RESEARCH_SHARED_RULES}`;
 
@@ -329,7 +230,7 @@ const RESEARCH_INTEGRATION_INSTRUCTIONS = `You are a specialized research agent 
    - Research objectives (from README)
    - Repositories analyzed (table format)
    - Key findings (brief summary across all repos)
-   - Top recommendations
+   - Top recommendations; where repositories' recommendations conflict or depend on each other, say so and give the order
    - Priority next steps
 3. **Write findings-others.md** (optional) to the output directory:
    - Findings that don't belong to any specific repository or the cross-repository analysis
@@ -355,12 +256,7 @@ export function getResearchFindingsCrossRepoSystemPrompt(): string {
   return RESEARCH_FINDINGS_CROSS_REPO_INSTRUCTIONS;
 }
 
-/** System prompt for recommendations & next-steps agents (Phase 2). */
-export function getResearchRecommendationsSystemPrompt(): string {
-  return RESEARCH_RECOMMENDATIONS_INSTRUCTIONS;
-}
-
-/** System prompt for integration / summary agent (Phase 3). */
+/** System prompt for integration / summary agent (Phase 2). */
 export function getResearchIntegrationSystemPrompt(): string {
   return RESEARCH_INTEGRATION_INSTRUCTIONS;
 }

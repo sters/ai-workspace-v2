@@ -60,6 +60,7 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
           const success = await ctx.runChild(`aggregate-${iteration}`, prompt, {
             jsonSchema: SUGGESTION_AGGREGATION_SCHEMA as Record<string, unknown>,
             skipAskUserQuestion: true,
+            noTools: true,
             stepType: STEP_TYPES.AGGREGATE_SUGGESTIONS,
             onResultText: (text) => {
               resultText = text;

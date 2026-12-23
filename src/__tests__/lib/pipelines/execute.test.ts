@@ -30,8 +30,6 @@ vi.mock("@/lib/templates", () => ({
   buildBatchedExecutorPrompt: vi.fn(() => "batched-executor-prompt"),
   buildResearchFindingsRepoPrompt: vi.fn(() => "findings-repo-prompt"),
   buildResearchFindingsCrossRepoPrompt: vi.fn(() => "findings-cross-prompt"),
-  buildResearchRecommendationsRepoPrompt: vi.fn(() => "recommendations-repo-prompt"),
-  buildResearchRecommendationsCrossRepoPrompt: vi.fn(() => "recommendations-cross-prompt"),
   buildResearchIntegrationPrompt: vi.fn(() => "integration-prompt"),
   buildResearchFollowUpPrompt: vi.fn(() => "follow-up-prompt"),
 }));

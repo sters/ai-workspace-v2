@@ -8,7 +8,7 @@ import { bindThreadWorkspace, endThreadTurn, startThreadTurn } from "@/lib/db/sl
 import { chatPagePath } from "@/lib/chat-handoff";
 import { resolveBoundWorkspace } from "./bound-workspace";
 import { parseCommand, USAGE, type Command } from "./commands";
-import { converse, hasThreadSession, type BoundWorkspace } from "./conversation";
+import { converse, type BoundWorkspace } from "./conversation";
 import { dispatch } from "./dispatcher";
 import { startNotifier, type Notifier } from "./notifier";
 import { attachInboxReceiver, type InboxReceiverOptions } from "./inbox";
@@ -233,18 +233,7 @@ async function runConversationTurn(
   // First mention inside an existing thread: fold the whole thread in as
   // context so the user can ask things like "summarize this thread". On
   // resume turns the CLI session already holds the context, so we skip the
-  // fetch. Fetch before posting the placeholder so it isn't included; a
-  // status message posted earlier is left out by its ts.
-  let threadContext = "";
-  if (mention.thread_ts && !hasThreadSession(threadTs)) {
-    threadContext = await fetchThreadTranscript(
-      client,
-      mention.channel,
-      mention.thread_ts,
-      status?.ts ? [mention.ts, status.ts] : [mention.ts],
-    );
-  }
-
+  // fetch. The bot's own status message is left out by its ts.
   const placeholderTs = status
     ? status.ts
     : await postStatus(client, mention.channel, threadTs, "🤔 Thinking…");
@@ -274,7 +263,9 @@ async function runConversationTurn(
   try {
     reply = await converse(threadTs, message, {
       userId,
-      threadContext: threadContext || undefined,
+      fetchThreadContext: mention.thread_ts
+        ? () => fetchThreadTranscript(client, mention.channel, threadTs, placeholderTs ? [mention.ts, placeholderTs] : [mention.ts])
+        : undefined,
       onProgress,
       workspace,
     });

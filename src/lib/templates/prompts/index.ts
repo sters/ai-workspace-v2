@@ -18,12 +18,9 @@ export { getPRCreatorSystemPrompt, buildPRCreatorPrompt } from "./pr-creator";
 export {
   getResearchFindingsRepoSystemPrompt,
   getResearchFindingsCrossRepoSystemPrompt,
-  getResearchRecommendationsSystemPrompt,
   getResearchIntegrationSystemPrompt,
   buildResearchFindingsRepoPrompt,
   buildResearchFindingsCrossRepoPrompt,
-  buildResearchRecommendationsRepoPrompt,
-  buildResearchRecommendationsCrossRepoPrompt,
   buildResearchIntegrationPrompt,
   buildResearchFollowUpPrompt,
 } from "./researcher";

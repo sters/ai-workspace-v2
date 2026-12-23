@@ -131,6 +131,12 @@ export function detectFatalApiError(parsed: StreamEvent): string | null {
 }
 
 /**
+ * On macOS and Linux the CLI offers Grep and Glob only when `--allowedTools`
+ * names one of them; the prompts tell agents to search with both.
+ */
+const SEARCH_TOOLS = ["Grep", "Glob"];
+
+/**
  * How long the CLI may run on after its result. A background task the agent
  * left running (a browser, a port-forward) keeps `-p` alive with no more
  * output, so past this it is stopped and the result stands.
@@ -190,11 +196,17 @@ export function runClaude(
   function spawnAndStream(prompt: string, resumeSessionId: string | undefined, rootArgs: string[]) {
     // Always pass prompts via stdin to avoid exposing them in the process list.
 
-    const addDirAllowedTools = options?.allowedTools?.length
-      ? ["--allowedTools", options.allowedTools.join(",")]
+    const grants = options?.allowedTools?.length
+      ? options.allowedTools
       : options?.addDirs?.length
-        ? ["--allowedTools", writeGrants(options.addDirs).join(",")]
+        ? writeGrants(options.addDirs)
         : [];
+    const toolArgs = options?.noTools
+      ? ["--tools", "", "--disallowedTools", "mcp__*"]
+      : [
+          "--allowedTools", [...new Set([...grants, ...SEARCH_TOOLS])].join(","),
+          ...(options?.disallowedTools?.length ? ["--disallowedTools", options.disallowedTools.join(",")] : []),
+        ];
 
     const cliArgs = [
       "-p",
@@ -209,12 +221,12 @@ export function runClaude(
       ...(options?.appendSystemPromptFile ? ["--append-system-prompt-file", options.appendSystemPromptFile] : []),
       ...(options?.jsonSchema ? ["--json-schema", JSON.stringify(options.jsonSchema)] : []),
       ...(options?.addDirs?.flatMap((dir) => ["--add-dir", dir]) ?? []),
-      ...addDirAllowedTools,
+      ...toolArgs,
       ...(resumeSessionId ? ["--resume", resumeSessionId] : []),
     ];
 
-    if (addDirAllowedTools.length) {
-      const allowedToolsValue = addDirAllowedTools.join(" ");
+    if (grants.length) {
+      const allowedToolsValue = toolArgs.join(" ");
       emit({
         type: "output",
         operationId,
@@ -309,9 +321,9 @@ export function runClaude(
             // Detect AskUserQuestion / StructuredOutput tool_use in assistant messages
             if (parsed.type === "assistant" && parsed.message?.content) {
               for (const block of parsed.message.content) {
-                if (block.type === "text" && typeof block.text === "string" && block.text.trim()) {
-                  assistantTextParts.push(block.text);
-                }
+                // Longer notes between tool calls arrive as thinking blocks; reasoning itself comes back empty.
+                const said = block.type === "text" ? block.text : block.type === "thinking" ? block.thinking : undefined;
+                if (typeof said === "string" && said.trim()) assistantTextParts.push(said);
                 // Capture structured output from --json-schema responses
                 if (block.type === "tool_use" && block.name === "StructuredOutput" && block.input) {
                   resultText = JSON.stringify(block.input);

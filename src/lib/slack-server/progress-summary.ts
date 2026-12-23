@@ -42,6 +42,7 @@ export function summarizeProgress(
     cwd: getResolvedWorkspaceRoot(),
     model,
     skipAskUserQuestion: true,
+    noTools: true,
   });
 
   return new Promise<string | undefined>((resolve) => {

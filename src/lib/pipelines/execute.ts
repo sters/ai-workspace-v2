@@ -15,8 +15,6 @@ import {
   buildBatchedExecutorPrompt,
   buildResearchFindingsRepoPrompt,
   buildResearchFindingsCrossRepoPrompt,
-  buildResearchRecommendationsRepoPrompt,
-  buildResearchRecommendationsCrossRepoPrompt,
   buildResearchIntegrationPrompt,
   buildResearchFollowUpPrompt,
 } from "@/lib/templates";
@@ -75,7 +73,6 @@ export async function buildExecutePipeline(input: {
       sysPromptFiles: {
         findingsRepo: await ensureSystemPrompt(wsPath, "research-findings-repo"),
         findingsCrossRepo: await ensureSystemPrompt(wsPath, "research-findings-cross-repo"),
-        recommendations: await ensureSystemPrompt(wsPath, "research-recommendations"),
         integration: await ensureSystemPrompt(wsPath, "research-integration"),
       },
     });
@@ -115,7 +112,6 @@ interface ResearchPipelineInput {
   sysPromptFiles: {
     findingsRepo: string;
     findingsCrossRepo: string;
-    recommendations: string;
     integration: string;
   };
 }
@@ -152,63 +148,6 @@ function buildResearchPipeline(input: ResearchPipelineInput): PipelinePhase[] {
   const findingsPhase: PipelinePhase = {
     kind: "group",
     children: findingsChildren,
-  };
-
-  const recommendationsPhase: PipelinePhase = {
-    kind: "function",
-    label: "Recommendations & Next Steps",
-    fn: async (ctx: PhaseFunctionContext) => {
-      const crossRepoFindings = await Bun.file(
-        path.join(reportDir, "findings-cross-repository.md"),
-      ).text().catch(() => "");
-
-      const perRepoFindings = await Promise.all(
-        repos.map(async (repo) => ({
-          repoName: repo.repoName,
-          content: await Bun.file(
-            path.join(reportDir, `findings-${repo.repoName}.md`),
-          ).text().catch(() => ""),
-        })),
-      );
-
-      const allFindings = [
-        ...perRepoFindings.map((f) => ({ name: `findings-${f.repoName}.md`, content: f.content })),
-        ...(crossRepoFindings ? [{ name: "findings-cross-repository.md", content: crossRepoFindings }] : []),
-      ];
-
-      const children = repos.map((repo, i) => ({
-        label: `Recommendations: ${repo.repoName}`,
-        prompt: buildResearchRecommendationsRepoPrompt({
-          workspaceName: workspace,
-          readmeContent,
-          repo,
-          workspacePath: wsPath,
-          reportDir,
-          findingsContent: perRepoFindings[i].content,
-          crossRepoFindingsContent: crossRepoFindings,
-        }),
-        stepType: STEP_TYPES.RESEARCH,
-        appendSystemPromptFile: sysPromptFiles.recommendations,
-      }));
-      if (repos.length > 1) {
-        children.push({
-          label: "Recommendations: Cross-Repository",
-          prompt: buildResearchRecommendationsCrossRepoPrompt({
-            workspaceName: workspace,
-            readmeContent,
-            repos,
-            workspacePath: wsPath,
-            reportDir,
-            allFindings,
-          }),
-          stepType: STEP_TYPES.RESEARCH,
-          appendSystemPromptFile: sysPromptFiles.recommendations,
-        });
-      }
-
-      const results = await ctx.runChildGroup(children);
-      return results.every(Boolean);
-    },
   };
 
   const integrationPhase: PipelinePhase = {
@@ -266,7 +205,7 @@ function buildResearchPipeline(input: ResearchPipelineInput): PipelinePhase[] {
     },
   };
 
-  return [findingsPhase, recommendationsPhase, integrationPhase, followUpPhase];
+  return [findingsPhase, integrationPhase, followUpPhase];
 }
 
 async function estimateMaxBatches(
@@ -407,7 +346,6 @@ async function executeRepoLane(
   }
 
   const totalBatches = batches.length;
-  const completedItems: string[] = [];
 
   for (let i = 0; i < totalBatches; i++) {
     // Re-read TODO file before each batch (it may have been updated)
@@ -429,9 +367,10 @@ async function executeRepoLane(
 
     const currentBatch = remainingBatches[0];
     const batchContent = renderTodoGroupsAsMarkdown(currentBatch);
+    const completedItems = currentGroups.filter((g) => g.parent.status === "completed");
     const completedSummary =
       completedItems.length > 0
-        ? completedItems.map((t) => `- [x] ${t}`).join("\n")
+        ? completedItems.map((g) => `- [x] ${g.parent.text}`).join("\n")
         : undefined;
 
     ctx.emitStatus(
@@ -465,10 +404,6 @@ async function executeRepoLane(
         `[${repo.repoName}] Batch ${i + 1}/${totalBatches} failed`,
       );
       return false;
-    }
-
-    for (const group of currentBatch) {
-      completedItems.push(group.parent.text);
     }
 
     await commitWorkspaceSnapshot(

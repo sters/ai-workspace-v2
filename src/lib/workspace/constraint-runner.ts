@@ -18,9 +18,11 @@ const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 const DEFAULT_MAX_CHARS = 5000;
 const RAN_MAX_CHARS = 500;
 
+/** Keeps mostly the end: test runners and compilers print the failure and the summary last. */
 function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
-  return text.slice(0, max) + `\n... (truncated, ${text.length} chars total)`;
+  const head = Math.floor(max / 4);
+  return `${text.slice(0, head)}\n... (truncated, ${text.length} chars total) ...\n${text.slice(text.length - (max - head))}`;
 }
 
 export async function execConstraintCommand(

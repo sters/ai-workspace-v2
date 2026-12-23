@@ -103,6 +103,7 @@ async function runVerifier(ctx: PhaseFunctionContext, workspace: string, instruc
       stepType: STEP_TYPES.VERIFY,
       addDirs,
       allowedTools: [...READ_ONLY_TOOLS, "Bash", ...writeGrants([reportDir])],
+      disallowedTools: ["Bash(git commit:*)", "Bash(git push:*)"],
       appendSystemPromptFile: await ensureSystemPrompt(wsPath, "verifier"),
     },
   );
