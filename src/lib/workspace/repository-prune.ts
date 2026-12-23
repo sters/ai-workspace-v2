@@ -19,6 +19,7 @@ import path from "node:path";
 import { getWorkspaceDir } from "../config";
 import { execArgs, repoDir } from "./helpers";
 import { listAllRepositories } from "./git";
+import { invalidateSelectableRepositories } from "./selectable-repositories";
 import type {
   RepositoryPruneCandidate,
   RepositoryPruneOutcome,
@@ -196,6 +197,7 @@ async function pruneRepository(
   } catch (err) {
     return refuse(repoPath, err instanceof Error ? err.message : String(err));
   }
+  invalidateSelectableRepositories();
   await removeEmptiedParents(path.dirname(repoAbsPath), base);
   return { repoPath, deleted: true };
 }

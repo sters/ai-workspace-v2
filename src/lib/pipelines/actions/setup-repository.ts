@@ -5,6 +5,7 @@ import { getConfig, getWorkspaceDir } from "@/lib/config";
 import { dateStamp, deriveBranchName } from "@/lib/naming";
 import { exec, repoDir, detectBaseBranch, remoteBranchExists } from "@/lib/workspace/helpers";
 import { Semaphore } from "@/lib/semaphore";
+import { invalidateSelectableRepositories } from "@/lib/workspace/selectable-repositories";
 import { trustDirectory } from "@/lib/claude/trust";
 import type { SetupRepositoryResult } from "@/types/pipeline";
 
@@ -224,6 +225,7 @@ async function syncClone(
     await mkdir(parentDir, { recursive: true });
     const repoUrl = `https://${actualRepoPath}.git`;
     await exec(`git clone "${repoUrl}" "${repoAbsPath}"`);
+    invalidateSelectableRepositories();
     emitStatus("Clone complete.");
   } else {
     const fetchedAgoMs = await msSinceLastFetch(repoAbsPath);

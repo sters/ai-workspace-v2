@@ -7,9 +7,8 @@ interface RepositoriesResponse {
 }
 
 /**
- * The cloned repositories under `repositories/`. No refresh interval: the list
- * changes when a clone lands, and each read runs a couple of git commands per
- * repository.
+ * The cloned repositories under `repositories/`, served from the server's
+ * in-memory list (`selectable-repositories.ts`), which it keeps current itself.
  */
 export function useRepositories() {
   const { data, error, isLoading, mutate } = useSWR<RepositoriesResponse>(

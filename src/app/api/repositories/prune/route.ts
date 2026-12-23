@@ -6,9 +6,9 @@ import {
 } from "@/lib/workspace/repository-prune";
 
 /**
- * Separate from `/api/repositories`, which the repository picker reads on every
- * page load: this one runs `git worktree list` per clone to answer whether
- * anything still uses it, and nobody needs that to tick a box on a form.
+ * Separate from `/api/repositories`, the repository picker's cached list: this
+ * one runs `git worktree list` per clone to answer whether anything still uses
+ * it, and nobody needs that to tick a box on a form.
  */
 export async function GET() {
   try {

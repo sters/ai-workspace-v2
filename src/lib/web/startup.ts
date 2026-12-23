@@ -1,6 +1,7 @@
 import { getDb, markAllSessionsExited } from "@/lib/db";
 import { syncManagedHooks } from "@/lib/claude/hooks/sync";
 import { failStaleOperations } from "@/lib/pipeline-manager";
+import { startSelectableRepositoriesRefresh } from "@/lib/workspace/selectable-repositories";
 
 const g = globalThis as unknown as { __aiwWebStartup?: Promise<void> };
 
@@ -17,6 +18,7 @@ export function runWebServerStartup(): Promise<void> {
     // Interrupted operations are settled, never resumed: their phases cannot
     // continue, and running them again repeats side effects.
     failStaleOperations();
+    startSelectableRepositoriesRefresh();
   })();
   return g.__aiwWebStartup;
 }
