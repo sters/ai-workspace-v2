@@ -183,6 +183,8 @@ export async function buildAutonomousGateChild(
       stepType: STEP_TYPES.AUTONOMOUS_GATE,
       appendSystemPromptFile: await ensureSystemPrompt(wsPath, "autonomous-gate"),
       skipAskUserQuestion: true,
+      // Everything it judges is in the prompt; with tools it reruns lint and reads PRs again.
+      noTools: true,
     },
   };
 }

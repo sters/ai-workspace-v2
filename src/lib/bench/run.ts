@@ -92,6 +92,7 @@ export async function runBench(input: BenchInput): Promise<BenchResult | { error
         jsonSchema: built.jsonSchema,
         addDirs: built.addDirs,
         allowedTools: READ_ONLY_TOOLS,
+        noTools: built.noTools,
         appendSystemPromptFile: built.appendSystemPromptFile,
         skipAskUserQuestion: true,
         model,
