@@ -95,7 +95,7 @@ Each file loads when you work on the paths it names; read it first when a change
 
 - Path alias `@/*` → `./src/*`; types in `src/types/`; tests in `src/__tests__/` mirroring `src/`.
 - Mutable server state (DB, operations, config, chat sessions, locks) is module-level; each process has its own.
-- Components and hooks are compiled by the React Compiler, in the page and in tests, so a value read during render must come from props, state or a hook: the compiled code skips work when those are unchanged. `bun lint` enforces the rules; a `react-hooks` suppression makes the compiler skip that component.
+- Components and hooks are compiled by the React Compiler, in the page and in tests, so a value read during render must come from props, state or a hook: the compiled code skips work when those are unchanged. The compiler only reads `.tsx`, so a file with a hook has that extension even without JSX. It skips a component it cannot handle, which `bun lint` reports (`react-hooks/todo`): use `whilePending` (`src/lib/while-pending.ts`) for `finally`, a function outside the component for `throw` in `try` or `import()`, and `useEffectEvent` rather than suppressing `exhaustive-deps`. Write `useMemo` / `useCallback` only for a value an effect depends on, or that a hook returns for one.
 - Page titles are set by `useDocumentTitle` in each page.
 - Lint: unused vars prefixed `_`. Rules are disabled in code with `eslint-disable` comments, which `bun lint` reads.
 - `bun.lock` must not carry a registry URL: a mirror configured in `~/.npmrc` is recorded as each package's tarball URL, which others cannot reach. After `bun install`, clear them: `sed -i '' -E 's#"https://[^"]*/-/[^"]*\.tgz"#""#' bun.lock`.

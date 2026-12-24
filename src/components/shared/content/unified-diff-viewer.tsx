@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { BeforeMount, OnMount } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
@@ -116,21 +116,19 @@ export function UnifiedDiffViewer({
   selectionActionLabel?: string;
   zones?: DiffZone[];
 }) {
-  const body = useMemo(() => hunkBody(content), [content]);
-  const lines = useMemo(() => mapHunkLines(body), [body]);
+  const body = hunkBody(content);
+  const lines = mapHunkLines(body);
   // The editor would number its own lines from 1; the reader wants the file's.
-  const options = useMemo(() => {
-    const { labels, chars } = diffGutterLabels(lines);
-    return {
-      readOnly: true,
-      lineNumbers: (n: number) => labels[n - 1] ?? "",
-      lineNumbersMinChars: chars,
-      renderLineHighlight: "none" as const,
-      folding: false,
-      // A diff fitted to its content has nothing to scroll, and the page under it does.
-      scrollbar: { alwaysConsumeMouseWheel: false },
-    };
-  }, [lines]);
+  const { labels, chars } = diffGutterLabels(lines);
+  const options = {
+    readOnly: true,
+    lineNumbers: (n: number) => labels[n - 1] ?? "",
+    lineNumbersMinChars: chars,
+    renderLineHighlight: "none" as const,
+    folding: false,
+    // A diff fitted to its content has nothing to scroll, and the page under it does.
+    scrollbar: { alwaysConsumeMouseWheel: false },
+  };
   // The editor's own measure once it exists, which counts the zones between the lines.
   const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
   const contentHeight = Math.max(80, measuredHeight ?? lines.length * LINE_HEIGHT_PX);
@@ -144,7 +142,7 @@ export function UnifiedDiffViewer({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [action, setAction] = useState<{ top: number; left: number } | null>(null);
 
-  const placeAction = useCallback(() => {
+  const placeAction = () => {
     const ed = editorRef.current;
     const selection = ed?.getSelection();
     if (!ed || !selection || selection.isEmpty()) {
@@ -161,22 +159,19 @@ export function UnifiedDiffViewer({
       top: Math.min(pos.top + pos.height + 2, box.height - 28),
       left: Math.max(0, Math.min(pos.left, box.width - ACTION_WIDTH_PX)),
     });
-  }, []);
+  };
 
-  const handleMount: OnMount = useCallback(
-    (ed) => {
-      editorRef.current = ed;
-      setMountedEditor(ed);
-      const measure = () =>
-        setMeasuredHeight(ed.getContentHeight() + (ed.getLayoutInfo().horizontalScrollbarHeight ?? 0));
-      measure();
-      ed.onDidContentSizeChange(measure);
-      if (!onSelectLines) return;
-      ed.onDidChangeCursorSelection(placeAction);
-      ed.onDidScrollChange(placeAction);
-    },
-    [onSelectLines, placeAction],
-  );
+  const handleMount: OnMount = (ed) => {
+    editorRef.current = ed;
+    setMountedEditor(ed);
+    const measure = () =>
+      setMeasuredHeight(ed.getContentHeight() + (ed.getLayoutInfo().horizontalScrollbarHeight ?? 0));
+    measure();
+    ed.onDidContentSizeChange(measure);
+    if (!onSelectLines) return;
+    ed.onDidChangeCursorSelection(placeAction);
+    ed.onDidScrollChange(placeAction);
+  };
 
   const contentArea = useEditorContentArea(mountedEditor);
   const [zoneNodes] = useState(() => new Map<string, HTMLDivElement>());
@@ -185,9 +180,7 @@ export function UnifiedDiffViewer({
   // Layout, not passive: a zone's content (a comment box focusing itself, say)
   // runs its own effects after this, and expects to be in the document by then.
   const zoneLayout = (zones ?? []).map((z) => `${z.key}:${z.fromLine}:${z.toLine}`).join(",");
-  useLayoutEffect(() => {
-    const ed = mountedEditor;
-    if (!ed) return;
+  const placeZones = useEffectEvent((ed: editor.IStandaloneCodeEditor) => {
     const wanted = new Map((zones ?? []).map((z) => [z.key, z]));
 
     ed.changeViewZones((accessor) => {
@@ -235,18 +228,18 @@ export function UnifiedDiffViewer({
       })),
     );
     return () => marks.clear();
-    // `zoneLayout` stands for `zones`' placement; their content re-renders through the portals.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mountedEditor, zoneLayout]);
+  });
+  // `zoneLayout` stands for `zones`' placement; their content re-renders through the portals.
+  useLayoutEffect(() => (mountedEditor ? placeZones(mountedEditor) : undefined), [mountedEditor, zoneLayout]);
 
-  const resizeZone = useCallback((key: string, height: number) => {
+  const resizeZone = (key: string, height: number) => {
     const ed = editorRef.current;
     const mounted = mountedZones.current.get(key);
     if (!ed || !mounted?.zone || !mounted.zoneId || mounted.zone.heightInPx === height) return;
     mounted.zone.heightInPx = height;
     const zoneId = mounted.zoneId;
     ed.changeViewZones((accessor) => accessor.layoutZone(zoneId));
-  }, []);
+  };
 
   const addSelection = () => {
     const ed = editorRef.current;

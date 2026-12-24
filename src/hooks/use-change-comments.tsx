@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { loadChangeComments, saveChangeComments, type ChangeComment } from "@/lib/change-comments";
 
 /**
@@ -41,27 +41,18 @@ export function useChangeComments(workspaceName: string) {
     () => EMPTY,
   );
 
-  const add = useCallback(
-    (item: ChangeComment) => write(workspaceName, [...read(workspaceName), item]),
-    [workspaceName],
-  );
-  const setComment = useCallback(
-    (id: string, comment: string) =>
-      write(
-        workspaceName,
-        read(workspaceName).map((i) => (i.id === id ? { ...i, comment } : i)),
-      ),
-    [workspaceName],
-  );
-  const remove = useCallback(
-    (id: string) =>
-      write(
-        workspaceName,
-        read(workspaceName).filter((i) => i.id !== id),
-      ),
-    [workspaceName],
-  );
-  const clear = useCallback(() => write(workspaceName, []), [workspaceName]);
+  const add = (item: ChangeComment) => write(workspaceName, [...read(workspaceName), item]);
+  const setComment = (id: string, comment: string) =>
+    write(
+      workspaceName,
+      read(workspaceName).map((i) => (i.id === id ? { ...i, comment } : i)),
+    );
+  const remove = (id: string) =>
+    write(
+      workspaceName,
+      read(workspaceName).filter((i) => i.id !== id),
+    );
+  const clear = () => write(workspaceName, []);
 
   return { items, add, setComment, remove, clear };
 }

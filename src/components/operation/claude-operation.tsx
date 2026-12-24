@@ -6,6 +6,7 @@ import { OperationSummary, useNow } from "./operation-summary";
 import { Button } from "../shared/buttons/button";
 import { Spinner } from "../shared/feedback/spinner";
 import type { OperationType, OperationContext } from "@/types/operation";
+import { whilePending } from "@/lib/while-pending";
 
 /**
  * Runs one Claude operation and shows its status, log and Cancel / Clear buttons.
@@ -29,14 +30,13 @@ export function ClaudeOperation({
   const now = useNow(1000);
 
   const handleStart = async (type: OperationType, body: Record<string, string>) => {
-    setLoading(true);
-    try {
-      await start(type, body);
-    } catch (err) {
-      console.error("Failed to start operation:", err);
-    } finally {
-      setLoading(false);
-    }
+    await whilePending(setLoading, async () => {
+      try {
+        await start(type, body);
+      } catch (err) {
+        console.error("Failed to start operation:", err);
+      }
+    });
   };
 
   const effectiveRunning = isRunning || loading;

@@ -1,4 +1,4 @@
-import { type ReactNode, useState, useRef, useEffect, useCallback } from "react";
+import { type ReactNode, useState, useRef, useEffect } from "react";
 import { useAsyncCallback } from "@/hooks/use-async-callback";
 import type { SplitButtonItem, SplitButtonVariant } from "@/types/components";
 
@@ -57,7 +57,7 @@ export function SplitButton({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const handleMenuKeyDown = useCallback((e: React.KeyboardEvent) => {
+  const handleMenuKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       setOpen(false);
       return;
@@ -73,7 +73,7 @@ export function SplitButton({
       const prev = currentIndex > 0 ? currentIndex - 1 : menuItems.length - 1;
       menuItems[prev]?.focus();
     }
-  }, []);
+  };
 
   const mainClass = className ?? splitVariants[variant].main;
   const dropClass = dropdownClassName ?? splitVariants[variant].dropdown;

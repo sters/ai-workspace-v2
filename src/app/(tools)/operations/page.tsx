@@ -1,5 +1,4 @@
 import Link from "@/lib/router/link";
-import { useCallback } from "react";
 import useSWR from "swr";
 import type { OperationListItem } from "@/types/operation";
 import type { ChatSessionInfo } from "@/types/chat";
@@ -114,27 +113,21 @@ export default function OperationsPage() {
   const completed = completedData ?? [];
   const activeChats = chatSessions ?? [];
   const now = useNow(running.length > 0 || activeChats.length > 0 ? 1000 : 0);
-  const kill = useCallback(
-    async (operationId: string) => {
-      await killOperation(operationId);
-      mutate();
-      mutateCompleted();
-    },
-    [mutate, mutateCompleted],
-  );
-
-  const killChat = useCallback(
-    async (sessionId: string) => {
-      await killChatSession(sessionId);
-      mutateChatSessions();
-    },
-    [mutateChatSessions],
-  );
-
-  const refresh = useCallback(() => {
+  const kill = async (operationId: string) => {
+    await killOperation(operationId);
     mutate();
     mutateCompleted();
-  }, [mutate, mutateCompleted]);
+  };
+
+  const killChat = async (sessionId: string) => {
+    await killChatSession(sessionId);
+    mutateChatSessions();
+  };
+
+  const refresh = () => {
+    mutate();
+    mutateCompleted();
+  };
 
   const nothing = !isLoading && !error && running.length === 0 && completed.length === 0 && activeChats.length === 0;
 

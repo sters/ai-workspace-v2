@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useMemo } from "react";
+import { useRef, useEffect, useState } from "react";
 import type { McpAuthTerminalProps } from "@/types/components";
 import { useTerminal } from "@/hooks/use-terminal";
 import { Button } from "../shared/buttons/button";
@@ -31,10 +31,7 @@ export function McpAuthTerminal({ events, isRunning, operationStatus }: McpAuthT
     writtenCountRef.current = terminalEvents.length;
   }, [events, termRef]);
 
-  const statusLogs = useMemo(
-    () => events.filter((e) => e.type === "status" && !e.data.startsWith("__")).map((e) => e.data),
-    [events],
-  );
+  const statusLogs = events.filter((e) => e.type === "status" && !e.data.startsWith("__")).map((e) => e.data);
 
   useEffect(() => {
     if (logsOpen && logEndRef.current) {

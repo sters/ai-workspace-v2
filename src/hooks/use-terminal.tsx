@@ -25,6 +25,15 @@ export const TERMINAL_THEME = {
   brightWhite: "#c0caf5",
 } as const;
 
+/** Outside the hook because the React Compiler skips one with `import()` in it. */
+function loadXterm(webLinks: boolean) {
+  return Promise.all([
+    import("@xterm/xterm"),
+    import("@xterm/addon-fit"),
+    webLinks ? import("@xterm/addon-web-links") : null,
+  ]);
+}
+
 export function useTerminal(options?: UseTerminalOptions): UseTerminalReturn {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,17 +84,7 @@ export function useTerminal(options?: UseTerminalOptions): UseTerminalReturn {
 
     if (!containerRef.current) return;
 
-    const imports: [
-      typeof import("@xterm/xterm"),
-      typeof import("@xterm/addon-fit"),
-      typeof import("@xterm/addon-web-links") | null,
-    ] = await Promise.all([
-      import("@xterm/xterm"),
-      import("@xterm/addon-fit"),
-      options?.webLinks ? import("@xterm/addon-web-links") : Promise.resolve(null),
-    ]);
-
-    const [{ Terminal }, { FitAddon }, webLinksModule] = imports;
+    const [{ Terminal }, { FitAddon }, webLinksModule] = await loadXterm(options?.webLinks ?? false);
 
     if (!containerRef.current) return;
 

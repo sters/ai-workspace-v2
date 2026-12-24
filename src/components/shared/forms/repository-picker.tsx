@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Input } from "./input";
 import { Spinner } from "@/components/shared/feedback";
 import { useRepositories } from "@/hooks/use-repositories";
@@ -27,10 +27,8 @@ export function RepositoryPicker({
   const { repositories, isLoading, error } = useRepositories();
   const [filter, setFilter] = useState("");
 
-  const visible = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
-    return needle ? repositories.filter((repo) => repo.repoPath.toLowerCase().includes(needle)) : repositories;
-  }, [repositories, filter]);
+  const needle = filter.trim().toLowerCase();
+  const visible = needle ? repositories.filter((repo) => repo.repoPath.toLowerCase().includes(needle)) : repositories;
 
   return (
     <div>

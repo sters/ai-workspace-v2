@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /**
  * One item in a DropdownMenu. Either a leaf (terminal action) or a group
@@ -69,80 +69,71 @@ export function DropdownMenu({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const closeAll = useCallback(() => {
+  const closeAll = () => {
     setOpen(false);
     setOpenGroup(null);
     triggerRef.current?.focus();
-  }, []);
+  };
 
-  const runLeaf = useCallback(
-    (leaf: DropdownLeaf) => {
-      if (leaf.disabled) return;
+  const runLeaf = (leaf: DropdownLeaf) => {
+    if (leaf.disabled) return;
+    closeAll();
+    void leaf.onSelect();
+  };
+
+  const handleTopKeyDown = (e: React.KeyboardEvent, index: number) => {
+    const item = items[index];
+    if (e.key === "Escape") {
+      e.preventDefault();
       closeAll();
-      void leaf.onSelect();
-    },
-    [closeAll],
-  );
-
-  const handleTopKeyDown = useCallback(
-    (e: React.KeyboardEvent, index: number) => {
-      const item = items[index];
-      if (e.key === "Escape") {
+      return;
+    }
+    const buttons = topItemsRef.current.filter(Boolean) as HTMLButtonElement[];
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      buttons[(index + 1) % buttons.length]?.focus();
+      setOpenGroup(null);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      buttons[(index - 1 + buttons.length) % buttons.length]?.focus();
+      setOpenGroup(null);
+    } else if (e.key === "ArrowRight" && item.kind === "group") {
+      e.preventDefault();
+      setOpenGroup(index);
+      // Defer to next tick so the submenu has rendered
+      setTimeout(() => subItemsRef.current[0]?.focus(), 0);
+    } else if (e.key === "Enter" || e.key === " ") {
+      if (item.kind === "leaf") {
         e.preventDefault();
-        closeAll();
-        return;
-      }
-      const buttons = topItemsRef.current.filter(Boolean) as HTMLButtonElement[];
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        buttons[(index + 1) % buttons.length]?.focus();
-        setOpenGroup(null);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        buttons[(index - 1 + buttons.length) % buttons.length]?.focus();
-        setOpenGroup(null);
-      } else if (e.key === "ArrowRight" && item.kind === "group") {
+        runLeaf(item);
+      } else if (item.kind === "group") {
         e.preventDefault();
         setOpenGroup(index);
-        // Defer to next tick so the submenu has rendered
         setTimeout(() => subItemsRef.current[0]?.focus(), 0);
-      } else if (e.key === "Enter" || e.key === " ") {
-        if (item.kind === "leaf") {
-          e.preventDefault();
-          runLeaf(item);
-        } else if (item.kind === "group") {
-          e.preventDefault();
-          setOpenGroup(index);
-          setTimeout(() => subItemsRef.current[0]?.focus(), 0);
-        }
       }
-    },
-    [items, closeAll, runLeaf],
-  );
+    }
+  };
 
-  const handleSubKeyDown = useCallback(
-    (e: React.KeyboardEvent, leafIndex: number, groupIndex: number) => {
-      const group = items[groupIndex];
-      if (group.kind !== "group") return;
-      const leaves = group.items;
-      const buttons = subItemsRef.current.filter(Boolean) as HTMLButtonElement[];
-      if (e.key === "Escape" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        setOpenGroup(null);
-        topItemsRef.current[groupIndex]?.focus();
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        buttons[(leafIndex + 1) % buttons.length]?.focus();
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        buttons[(leafIndex - 1 + buttons.length) % buttons.length]?.focus();
-      } else if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        runLeaf(leaves[leafIndex]);
-      }
-    },
-    [items, runLeaf],
-  );
+  const handleSubKeyDown = (e: React.KeyboardEvent, leafIndex: number, groupIndex: number) => {
+    const group = items[groupIndex];
+    if (group.kind !== "group") return;
+    const leaves = group.items;
+    const buttons = subItemsRef.current.filter(Boolean) as HTMLButtonElement[];
+    if (e.key === "Escape" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      setOpenGroup(null);
+      topItemsRef.current[groupIndex]?.focus();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      buttons[(leafIndex + 1) % buttons.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      buttons[(leafIndex - 1 + buttons.length) % buttons.length]?.focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      runLeaf(leaves[leafIndex]);
+    }
+  };
 
   return (
     <div ref={wrapperRef} className="relative inline-flex">

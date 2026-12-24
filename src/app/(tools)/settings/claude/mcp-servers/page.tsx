@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import useSWR from "swr";
 import { AddMcpServerForm } from "@/components/utilities/mcp-servers/add-mcp-server-form";
 import { ServerCard } from "@/components/utilities/mcp-servers/server-card";
@@ -31,10 +30,10 @@ export default function McpServersPage() {
 
   const toolsMap = new Map((toolsData?.tools ?? []).map((t) => [t.name, t.tools]));
 
-  const handleSaved = useCallback(() => {
+  const handleSaved = () => {
     mutate();
     mutateStatus();
-  }, [mutate, mutateStatus]);
+  };
 
   return (
     <div>

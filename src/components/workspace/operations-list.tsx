@@ -92,26 +92,20 @@ export function OperationsList({ workspaceName }: { workspaceName: string }) {
       .catch((err) => console.error("Failed to start auto-action:", err));
   }, [searchParams, workspaceName, router, pathname, mutate]);
 
-  const handleStartOperation = useCallback(
-    async (type: OperationType, body: Record<string, string>) => {
-      const res = await fetch(`/api/operations/${type}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      mutate();
-    },
-    [mutate],
-  );
+  const handleStartOperation = async (type: OperationType, body: Record<string, string>) => {
+    const res = await fetch(`/api/operations/${type}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    mutate();
+  };
 
-  const handleCancel = useCallback(
-    async (operationId: string) => {
-      await killOperation(operationId);
-      mutate();
-    },
-    [mutate],
-  );
+  const handleCancel = async (operationId: string) => {
+    await killOperation(operationId);
+    mutate();
+  };
 
   if (sortedOps.length === 0) {
     return <StatusText>No operations for this workspace. Use the buttons above to start one.</StatusText>;

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { OperationCard } from "@/components/workspace/operation-card";
 import { Button } from "@/components/shared/buttons/button";
@@ -17,26 +17,20 @@ export function NewOperationsHistory() {
     { refreshInterval: 60000, revalidateOnFocus: false },
   );
 
-  const handleStartOperation = useCallback(
-    async (type: OperationType, body: Record<string, string>) => {
-      const res = await fetch(`/api/operations/${type}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      mutate();
-    },
-    [mutate],
-  );
+  const handleStartOperation = async (type: OperationType, body: Record<string, string>) => {
+    const res = await fetch(`/api/operations/${type}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    mutate();
+  };
 
-  const handleCancel = useCallback(
-    async (operationId: string) => {
-      await killOperation(operationId);
-      mutate();
-    },
-    [mutate],
-  );
+  const handleCancel = async (operationId: string) => {
+    await killOperation(operationId);
+    mutate();
+  };
 
   const items = data ?? [];
   const hasMore = items.length >= limit;

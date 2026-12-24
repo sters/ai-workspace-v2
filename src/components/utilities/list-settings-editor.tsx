@@ -3,6 +3,7 @@ import { ArrowUp, X } from "lucide-react";
 import { Button } from "@/components/shared/buttons/button";
 import { StatusText } from "@/components/shared/feedback/status-text";
 import { Input } from "@/components/shared/forms/input";
+import { whilePending } from "@/lib/while-pending";
 
 export interface ListColumn {
   key: string;
@@ -38,15 +39,12 @@ export function ListSettingsEditor({
   const blank = () => Object.fromEntries(columns.map((c) => [c.key, ""]));
 
   async function save() {
-    setSaving(true);
     setError(null);
-    try {
+    await whilePending(setSaving, async () => {
       const err = await onSave(rows);
       setError(err);
       setSaved(err === null);
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   return (

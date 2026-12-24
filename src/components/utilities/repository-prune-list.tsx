@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/shared/buttons/button";
 import { StatusText } from "@/components/shared/feedback/status-text";
 import { useRepositoryPruneCandidates } from "@/hooks/use-repository-prune-candidates";
@@ -28,11 +28,9 @@ export function RepositoryPruneList() {
 
   // A tick survives a refresh, so it is re-checked against the listing rather
   // than trusted: the clone may have gained a worktree since it was ticked.
-  const ticked = useMemo(
-    () =>
-      repositories.filter((repo) => selected.includes(repo.repoPath) && isDeletable(repo)).map((repo) => repo.repoPath),
-    [repositories, selected],
-  );
+  const ticked = repositories
+    .filter((repo) => selected.includes(repo.repoPath) && isDeletable(repo))
+    .map((repo) => repo.repoPath);
 
   function toggle(repoPath: string) {
     setSelected((current) =>

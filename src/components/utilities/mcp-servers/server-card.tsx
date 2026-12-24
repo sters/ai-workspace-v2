@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useOperation } from "@/hooks/use-operation";
 import { McpAuthTerminal } from "@/components/operation/mcp-auth-terminal";
 import { Button } from "@/components/shared/buttons/button";
@@ -23,16 +23,16 @@ export function ServerCard({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
 
-  const handleRemove = useCallback(async () => {
+  const handleRemove = async () => {
     const result = await removeMcpServer({ name: server.name, scope: server.scope });
     setConfirmingDelete(false);
     if (result.ok) onSaved();
-  }, [server.name, server.scope, onSaved]);
+  };
 
   const mcpAuth = useOperation(`mcp-auth:${server.name}`);
   const authStartedRef = useRef(false);
 
-  const handleLogin = useCallback(async () => {
+  const handleLogin = async () => {
     if (authStartedRef.current || mcpAuth.isRunning) return;
     authStartedRef.current = true;
     try {
@@ -44,7 +44,7 @@ export function ServerCard({
     } catch (err) {
       console.error("MCP auth failed to start:", err);
     }
-  }, [mcpAuth, server.name, needsAuth]);
+  };
 
   useEffect(() => {
     if (!mcpAuth.isRunning && !mcpAuth.operation) {
@@ -52,11 +52,11 @@ export function ServerCard({
     }
   }, [mcpAuth.isRunning, mcpAuth.operation]);
 
+  const refreshAfterAuth = useEffectEvent((isRunning: boolean) => {
+    if (mcpAuth.operation && !isRunning) onSaved();
+  });
   useEffect(() => {
-    if (mcpAuth.operation && !mcpAuth.isRunning) {
-      onSaved();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    refreshAfterAuth(mcpAuth.isRunning);
   }, [mcpAuth.isRunning]);
 
   return (

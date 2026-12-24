@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import type { HistoryEntry } from "@/types/workspace";
 import { useHistory } from "@/hooks/use-workspace";
 import { Button } from "@/components/shared/buttons/button";
@@ -55,22 +55,22 @@ function CommitDiff({ workspaceName, hash }: { workspaceName: string; hash: stri
 function FileDiffList({ files }: { files: FileDiffEntry[] }) {
   const [expandedFiles, setExpandedFiles] = useState<Set<string>>(new Set());
 
-  const toggleFile = useCallback((filename: string) => {
+  const toggleFile = (filename: string) => {
     setExpandedFiles((prev) => {
       const next = new Set(prev);
       if (next.has(filename)) next.delete(filename);
       else next.add(filename);
       return next;
     });
-  }, []);
+  };
 
-  const expandAll = useCallback(() => {
+  const expandAll = () => {
     setExpandedFiles(new Set(files.map((f) => f.filename)));
-  }, [files]);
+  };
 
-  const collapseAll = useCallback(() => {
+  const collapseAll = () => {
     setExpandedFiles(new Set());
-  }, []);
+  };
 
   return (
     <div className="mt-2 space-y-1">
@@ -117,15 +117,15 @@ export function HistoryTimeline({ workspaceName }: { workspaceName: string }) {
   const [expandedHash, setExpandedHash] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const toggleDiff = useCallback((hash: string) => {
+  const toggleDiff = (hash: string) => {
     setExpandedHash((prev) => (prev === hash ? null : hash));
-  }, []);
+  };
 
-  const handleLoadMore = useCallback(async () => {
+  const handleLoadMore = async () => {
     setLoadingMore(true);
     await loadMore();
     setLoadingMore(false);
-  }, [loadMore]);
+  };
 
   if (isLoading) {
     return <StatusText>Loading...</StatusText>;

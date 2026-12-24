@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { InitSplitButton } from "./init-split-button";
 import { useStartChat } from "./start-chat";
@@ -28,8 +28,8 @@ export function NewWorkspaceForm({
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
-  const repositories = useMemo(() => [...new Set([...selected, ...parseExtraRepositories(extra)])], [selected, extra]);
-  const composed = useMemo(() => withSelectedRepositories(description, repositories), [description, repositories]);
+  const repositories = [...new Set([...selected, ...parseExtraRepositories(extra)])];
+  const composed = withSelectedRepositories(description, repositories);
   const chat = useStartChat({ note: description, repositories });
 
   const toggle = (repoPath: string) => {

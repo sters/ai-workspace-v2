@@ -1,9 +1,10 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { MonacoEditorLazy } from "@/components/shared/content/monaco-editor-lazy";
 import { Button } from "@/components/shared/buttons/button";
 import { Card } from "@/components/shared/containers/card";
 import { StatusBadge } from "@/components/shared/feedback/status-badge";
 import { postJson } from "@/lib/api";
+import { whilePending } from "@/lib/while-pending";
 
 export function ConfigEditor({
   filePath,
@@ -38,46 +39,42 @@ export function ConfigEditor({
     setValue(content ?? "");
   }
 
-  const isValidContent = useCallback(
-    (text: string) => {
-      if (!text.trim()) return false;
-      if (language === "json") {
-        try {
-          JSON.parse(text);
-          return true;
-        } catch {
-          return false;
-        }
+  const isValidContent = (text: string) => {
+    if (!text.trim()) return false;
+    if (language === "json") {
+      try {
+        JSON.parse(text);
+        return true;
+      } catch {
+        return false;
       }
-      // YAML: any non-empty string is considered valid (server validates)
-      return true;
-    },
-    [language],
-  );
+    }
+    // YAML: any non-empty string is considered valid (server validates)
+    return true;
+  };
 
   const valid = isValidContent(value);
 
   const handleSave = async () => {
     setSaveError(null);
     setSaveSuccess(false);
-    setSaving(true);
-    try {
-      const result = await postJson(saveEndpoint, {
-        ...saveBody,
-        content: value,
-      });
-      if (!result.ok) {
-        setSaveError(result.error);
-        return;
+    await whilePending(setSaving, async () => {
+      try {
+        const result = await postJson(saveEndpoint, {
+          ...saveBody,
+          content: value,
+        });
+        if (!result.ok) {
+          setSaveError(result.error);
+          return;
+        }
+        setSaveSuccess(true);
+        setTimeout(() => setSaveSuccess(false), 3000);
+        onSaved();
+      } catch (err) {
+        setSaveError(String(err));
       }
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
-      onSaved();
-    } catch (err) {
-      setSaveError(String(err));
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   const showInvalidWarning = language === "json" && value.trim() && !valid;

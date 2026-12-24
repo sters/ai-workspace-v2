@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import { useRouter } from "@/lib/router/navigation";
 import { OperationCard } from "@/components/workspace/operation-card";
 import { PageHeader } from "@/components/shared/feedback/page-header";
@@ -11,27 +10,21 @@ export function OperationDetail({ operation, onRefresh }: { operation: Operation
   const router = useRouter();
   useDocumentTitle(`Operation: ${operation.type}`);
 
-  const handleStartOperation = useCallback(
-    async (type: OperationType, body: Record<string, string>) => {
-      const res = await fetch(`/api/operations/${type}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const started = (await res.json()) as { id: string };
-      router.push(`/operations/${encodeURIComponent(started.id)}`);
-    },
-    [router],
-  );
+  const handleStartOperation = async (type: OperationType, body: Record<string, string>) => {
+    const res = await fetch(`/api/operations/${type}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const started = (await res.json()) as { id: string };
+    router.push(`/operations/${encodeURIComponent(started.id)}`);
+  };
 
-  const handleCancel = useCallback(
-    async (operationId: string) => {
-      await killOperation(operationId);
-      onRefresh();
-    },
-    [onRefresh],
-  );
+  const handleCancel = async (operationId: string) => {
+    await killOperation(operationId);
+    onRefresh();
+  };
 
   return (
     <div>

@@ -3,6 +3,7 @@ import { Button } from "@/components/shared/buttons/button";
 import { Input } from "@/components/shared/forms/input";
 import { Card } from "@/components/shared/containers/card";
 import { addMcpServer } from "@/lib/api";
+import { whilePending } from "@/lib/while-pending";
 
 export function AddMcpServerForm({ onAdded }: { onAdded: () => void }) {
   const [name, setName] = useState("");
@@ -17,34 +18,33 @@ export function AddMcpServerForm({ onAdded }: { onAdded: () => void }) {
 
   const handleSubmit = async () => {
     if (!name.trim() || !url.trim()) return;
-    setSubmitting(true);
     setResult(null);
-    try {
-      const res = await addMcpServer({
-        name: name.trim(),
-        transport,
-        scope,
-        url: url.trim(),
-      });
-      if (!res.ok) {
-        setResult({ type: "error", message: res.error });
-      } else {
-        setResult({
-          type: "success",
-          message: res.data.output || `Added ${name.trim()}`,
+    await whilePending(setSubmitting, async () => {
+      try {
+        const res = await addMcpServer({
+          name: name.trim(),
+          transport,
+          scope,
+          url: url.trim(),
         });
-        setName("");
-        setUrl("");
-        onAdded();
+        if (!res.ok) {
+          setResult({ type: "error", message: res.error });
+        } else {
+          setResult({
+            type: "success",
+            message: res.data.output || `Added ${name.trim()}`,
+          });
+          setName("");
+          setUrl("");
+          onAdded();
+        }
+      } catch (err) {
+        setResult({
+          type: "error",
+          message: err instanceof Error ? err.message : "Unknown error",
+        });
       }
-    } catch (err) {
-      setResult({
-        type: "error",
-        message: err instanceof Error ? err.message : "Unknown error",
-      });
-    } finally {
-      setSubmitting(false);
-    }
+    });
   };
 
   // TODO: Support env and headers options for MCP server configuration

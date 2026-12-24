@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { OperationLogProps } from "@/types/components";
 import { eventsToLogEntries } from "@/lib/parsers/stream";
 import { parsePhaseUpdatesFromEntries } from "@/lib/parse-phase-updates";
@@ -12,58 +12,46 @@ export function OperationLog({ operationId, events, isRunning }: OperationLogPro
   // null = auto mode (follow latest running phase), number/"all" = user-selected
   const [userSelectedTab, setUserSelectedTab] = useState<number | "all" | null>(null);
 
-  const entries = useMemo(() => eventsToLogEntries(events), [events]);
+  const entries = eventsToLogEntries(events);
 
   // Derive live phase statuses from __phaseUpdate events in the stream
-  const livePhases = useMemo(() => parsePhaseUpdatesFromEntries(entries), [entries]);
+  const livePhases = parsePhaseUpdatesFromEntries(entries);
 
   // Derive active tab: user selection takes priority, otherwise follow latest running phase
-  const activePhaseTab = useMemo(() => {
-    if (userSelectedTab !== null) return userSelectedTab;
-    if (!livePhases) return "all" as const;
-    const running = livePhases.filter((p) => p.status === "running");
-    return running.length > 0 ? running[running.length - 1].index : ("all" as const);
-  }, [userSelectedTab, livePhases]);
+  const runningPhase = livePhases?.findLast((p) => p.status === "running");
+  const activePhaseTab = userSelectedTab ?? runningPhase?.index ?? "all";
 
-  const filteredEntries = useMemo(() => {
-    if (activePhaseTab === "all" || !livePhases) return entries;
-    return entries.filter((e) => {
-      // __phaseUpdate system entries are meta — hide them in filtered views
-      if (e.kind === "system" && e.content.startsWith("__phaseUpdate:")) return false;
-      // Pipeline-level complete events (no phaseIndex) should not leak into individual phase tabs
-      if (e.phaseIndex == null) return e.kind !== "complete";
-      return e.phaseIndex === activePhaseTab;
-    });
-  }, [entries, activePhaseTab, livePhases]);
+  const filteredEntries =
+    activePhaseTab === "all" || !livePhases
+      ? entries
+      : entries.filter((e) => {
+          // __phaseUpdate system entries are meta — hide them in filtered views
+          if (e.kind === "system" && e.content.startsWith("__phaseUpdate:")) return false;
+          // Pipeline-level complete events (no phaseIndex) should not leak into individual phase tabs
+          if (e.phaseIndex == null) return e.kind !== "complete";
+          return e.phaseIndex === activePhaseTab;
+        });
 
   // Map of phaseLabel -> status, used as a fallback for function-phase
   // child-groups that lack a synthetic complete event.
-  const phaseStatusByLabel = useMemo(() => {
-    if (!livePhases) return undefined;
-    const map = new Map<string, "running" | "completed" | "failed">();
-    for (const p of livePhases) {
-      if (p.status === "completed" || p.status === "failed" || p.status === "running") {
-        map.set(p.label, p.status);
-      }
-    }
-    return map;
-  }, [livePhases]);
+  const phaseStatusByLabel =
+    livePhases &&
+    new Map(
+      livePhases.flatMap(({ label, status }) =>
+        status === "completed" || status === "failed" || status === "running" ? [[label, status] as const] : [],
+      ),
+    );
 
   // Build display nodes: group sub-agent entries under their parent Task tool_use_id,
   // then group by childLabel for operation groups/pipelines.
-  const nodes = useMemo(() => {
-    // In "all" view, filter out __phaseUpdate meta entries for cleaner display
-    const cleanEntries =
-      activePhaseTab === "all" && livePhases
-        ? entries.filter((e) => !(e.kind === "system" && e.content.startsWith("__phaseUpdate:")))
-        : filteredEntries;
-    const grouped = groupByChildLabel(buildDisplayNodes(cleanEntries), { phaseStatusByLabel });
-    // In "all" view with multiple phases, group nodes into phase sections
-    if (activePhaseTab === "all" && livePhases && livePhases.length > 1) {
-      return groupByPhase(grouped);
-    }
-    return grouped;
-  }, [entries, filteredEntries, activePhaseTab, livePhases, phaseStatusByLabel]);
+  // In "all" view, filter out __phaseUpdate meta entries for cleaner display
+  const cleanEntries =
+    activePhaseTab === "all" && livePhases
+      ? entries.filter((e) => !(e.kind === "system" && e.content.startsWith("__phaseUpdate:")))
+      : filteredEntries;
+  const grouped = groupByChildLabel(buildDisplayNodes(cleanEntries), { phaseStatusByLabel });
+  // In "all" view with multiple phases, group nodes into phase sections
+  const nodes = activePhaseTab === "all" && livePhases && livePhases.length > 1 ? groupByPhase(grouped) : grouped;
 
   if (events.length === 0) {
     return null;

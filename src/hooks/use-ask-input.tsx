@@ -1,5 +1,6 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState } from "react";
 import type { AskQuestion } from "@/types/claude";
+import { whilePending } from "@/lib/while-pending";
 
 export function useAskInput({
   operationId,
@@ -18,9 +19,8 @@ export function useAskInput({
   // Multi-select: question → set of selected labels
   const [multiSelected, setMultiSelected] = useState<Record<string, Set<string>>>({});
 
-  const submit = useCallback(
-    async (answers: Record<string, string>) => {
-      setSubmitting(true);
+  const submit = async (answers: Record<string, string>) => {
+    await whilePending(setSubmitting, async () => {
       try {
         const res = await fetch("/api/operations/answer", {
           method: "POST",
@@ -33,14 +33,11 @@ export function useAskInput({
         }
       } catch {
         // ignore network errors
-      } finally {
-        setSubmitting(false);
       }
-    },
-    [operationId, toolUseId],
-  );
+    });
+  };
 
-  const setFreeText = useCallback((questionText: string, value: string, isMultiSelect: boolean) => {
+  const setFreeText = (questionText: string, value: string, isMultiSelect: boolean) => {
     setFreeTexts((prev) => ({ ...prev, [questionText]: value }));
     if (value && !isMultiSelect) {
       setSingleSelected((prev) => {
@@ -49,14 +46,14 @@ export function useAskInput({
         return next;
       });
     }
-  }, []);
+  };
 
-  const handleSingleSelect = useCallback((questionText: string, label: string) => {
+  const handleSingleSelect = (questionText: string, label: string) => {
     setSingleSelected((prev) => ({ ...prev, [questionText]: label }));
     setFreeTexts((prev) => ({ ...prev, [questionText]: "" }));
-  }, []);
+  };
 
-  const toggleMultiSelect = useCallback((questionText: string, label: string) => {
+  const toggleMultiSelect = (questionText: string, label: string) => {
     setMultiSelected((prev) => {
       const current = new Set(prev[questionText] ?? []);
       if (current.has(label)) {
@@ -66,9 +63,9 @@ export function useAskInput({
       }
       return { ...prev, [questionText]: current };
     });
-  }, []);
+  };
 
-  const buildAnswers = useCallback((): Record<string, string> | null => {
+  const buildAnswers = (): Record<string, string> | null => {
     const answers: Record<string, string> = {};
     for (const q of questions) {
       const ft = freeTexts[q.question]?.trim();
@@ -90,20 +87,17 @@ export function useAskInput({
       }
     }
     return Object.keys(answers).length > 0 ? answers : null;
-  }, [questions, singleSelected, multiSelected, freeTexts]);
+  };
 
-  const handleSubmit = useCallback(
-    (e?: React.FormEvent) => {
-      e?.preventDefault();
-      const answers = buildAnswers();
-      if (!answers) return;
-      submit(answers);
-      setFreeTexts({});
-    },
-    [buildAnswers, submit],
-  );
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const answers = buildAnswers();
+    if (!answers) return;
+    submit(answers);
+    setFreeTexts({});
+  };
 
-  const canSubmit = useMemo(() => !submitting && buildAnswers() !== null, [submitting, buildAnswers]);
+  const canSubmit = !submitting && buildAnswers() !== null;
 
   return {
     submitting,

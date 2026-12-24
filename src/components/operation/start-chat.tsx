@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/lib/router/navigation";
 import Link from "@/lib/router/link";
 import { Button } from "@/components/shared/buttons";
@@ -40,6 +40,23 @@ function handOverToChat(workspace: string, task: string): string {
 
 function operationHref(workspace: string, operationId: string): string {
   return `/workspace/${encodeURIComponent(workspace)}/operations?${new URLSearchParams({ operationId })}`;
+}
+
+function previewWorkspace(
+  title: string,
+  taskType: Parameters<typeof workspaceDirName>[0]["taskType"],
+  derived: boolean,
+) {
+  const stamp = dateStamp(new Date());
+  const workspace = workspaceDirName({ taskType, name: title, dateStamp: stamp });
+  return {
+    workspace,
+    branch: deriveBranchName(workspace, "", stamp),
+    derived,
+    title,
+    // Asking for `workspace` is not the fallback firing.
+    collapsed: sanitizeSlug(title) === "workspace" && !/workspace/i.test(title),
+  };
 }
 
 /**
@@ -115,8 +132,8 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
       : undefined;
 
   /** What the workspace ends up called: the typed name, or the note's first line. */
-  const effectiveName = useMemo(() => quickWorkspaceName(name, note), [name, note]);
-  const hasPr = useMemo(() => chosen.some((repo) => parsePrUrl(repo) !== null), [chosen]);
+  const effectiveName = quickWorkspaceName(name, note);
+  const hasPr = chosen.some((repo) => parsePrUrl(repo) !== null);
   /** The PR's title is read server-side, so it names the workspace when nothing here does. */
   const namedFromPr = !effectiveName && hasPr;
   /**
@@ -130,19 +147,7 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
    * renders only once there is a name to show, which also keeps it out of the
    * server render — `new Date()` on both sides would mismatch across midnight.
    */
-  const preview = useMemo(() => {
-    if (!effectiveName) return null;
-    const stamp = dateStamp(new Date());
-    const workspace = workspaceDirName({ taskType, name: effectiveName, dateStamp: stamp });
-    return {
-      workspace,
-      branch: deriveBranchName(workspace, "", stamp),
-      derived: !name.trim(),
-      title: effectiveName,
-      // Asking for `workspace` is not the fallback firing.
-      collapsed: sanitizeSlug(effectiveName) === "workspace" && !/workspace/i.test(effectiveName),
-    };
-  }, [effectiveName, name, taskType]);
+  const preview = effectiveName ? previewWorkspace(effectiveName, taskType, !name.trim()) : null;
 
   const create = async () => {
     setFailure(null);

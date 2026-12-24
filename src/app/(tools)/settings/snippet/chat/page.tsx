@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/feedback/page-header";
 import { StatusText } from "@/components/shared/feedback/status-text";
 import { fetcher, postJson } from "@/lib/api";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { whilePending } from "@/lib/while-pending";
 
 interface ChatStartPromptsResponse {
   prompts: ChatStartPrompt[];
@@ -35,12 +36,9 @@ function PromptForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (invalid) return;
-    setSaving(true);
-    try {
+    await whilePending(setSaving, async () => {
       await onSubmit({ title: title.trim(), content: content.trim() });
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   return (

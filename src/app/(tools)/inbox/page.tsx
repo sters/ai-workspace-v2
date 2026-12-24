@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { InboxItemCard, SOURCE_LABELS, STATUS_LABELS } from "@/components/inbox/inbox-item-card";
 import { Callout } from "@/components/shared/containers/callout";
 import { PageHeader } from "@/components/shared/feedback/page-header";
@@ -42,10 +42,7 @@ export default function InboxPage() {
   const [sources, setSources] = useState<ReadonlySet<InboxSource>>(new Set(SOURCES));
   const [query, setQuery] = useState("");
   const { data, error, isLoading, mutate } = useInbox({ includeDone: statuses.has("done") });
-  const items = useMemo(
-    () => filterInboxItems(data?.items ?? [], { statuses, sources, query }),
-    [data, statuses, sources, query],
-  );
+  const items = filterInboxItems(data?.items ?? [], { statuses, sources, query });
 
   return (
     <div className="space-y-4">

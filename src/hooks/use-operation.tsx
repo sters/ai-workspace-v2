@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import type { OperationListItem, OperationType } from "@/types/operation";
 import { useSSE } from "./use-sse";
 import { operationListItemSchema } from "@/lib/runtime-schemas";
@@ -101,45 +101,42 @@ export function useOperation(storageKey?: string) {
     }
   }, [storageKey, operation, hydrated]);
 
-  const start = useCallback(
-    async (type: OperationType, body: Record<string, string>) => {
-      clear();
-      const res = await fetch(`/api/operations/${type}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        throw new Error(await res.text());
-      }
-      const json: unknown = await res.json();
-      const result = operationListItemSchema.safeParse(json);
-      if (!result.success) {
-        throw new Error("Invalid operation response from server");
-      }
-      const op = result.data as OperationListItem;
-      setBaseOperation(op);
-      return op;
-    },
-    [clear],
-  );
+  const start = async (type: OperationType, body: Record<string, string>) => {
+    clear();
+    const res = await fetch(`/api/operations/${type}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      throw new Error(await res.text());
+    }
+    const json: unknown = await res.json();
+    const result = operationListItemSchema.safeParse(json);
+    if (!result.success) {
+      throw new Error("Invalid operation response from server");
+    }
+    const op = result.data as OperationListItem;
+    setBaseOperation(op);
+    return op;
+  };
 
-  const cancel = useCallback(async () => {
+  const cancel = async () => {
     if (!baseOperation) return;
     try {
       await killOperation(baseOperation.id);
     } catch (err) {
       console.warn("[use-operation] kill failed:", err);
     }
-  }, [baseOperation]);
+  };
 
-  const reset = useCallback(() => {
+  const reset = () => {
     setBaseOperation(null);
     clear();
     if (storageKey) {
       localStorage.removeItem(`${STORAGE_PREFIX}${storageKey}`);
     }
-  }, [clear, storageKey]);
+  };
 
   const isRunning = operation?.status === "running" && (connected || !sseError);
 

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { useRouter } from "@/lib/router/navigation";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useOperation } from "@/hooks/use-operation";
@@ -36,9 +36,9 @@ export default function SuggestionsPage() {
   const [starting, setStarting] = useState(false);
   const [startNote, setStartNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [query, setQuery] = useState("");
-  const handleAggregate = useCallback(() => {
+  const handleAggregate = () => {
     startAggregate("aggregate-suggestions", {}).then(() => router.push("/suggestions/aggregate"));
-  }, [startAggregate, router]);
+  };
 
   async function handleDismiss(id: string) {
     await postJson("/api/suggestions/dismiss", { id });
@@ -139,48 +139,46 @@ export default function SuggestionsPage() {
         )}
 
         <div className="space-y-4">
-          {Object.entries(
-            filtered.reduce<Record<string, typeof filtered>>((acc, s) => {
-              const key = s.targetRepository || "(unknown)";
-              (acc[key] ??= []).push(s);
-              return acc;
-            }, {}),
-          ).map(([repo, items]) => (
-            <CollapsibleSection key={repo} title={repo} badge={`(${items.length})`}>
-              <div className="space-y-2">
-                {items.map((s) => (
-                  <div key={s.id} className="rounded-lg border bg-card p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-medium">{s.title}</h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          from {s.sourceWorkspace}
-                          <span className="mx-1.5">·</span>
-                          <span title={new Date(s.createdAt).toLocaleString()}>{formatRelativeTime(s.createdAt)}</span>
-                        </p>
-                        <p className="mt-2 text-sm text-muted-foreground">{s.description}</p>
+          {Object.entries(Object.groupBy(filtered, (s) => s.targetRepository || "(unknown)")).map(
+            ([repo, items = []]) => (
+              <CollapsibleSection key={repo} title={repo} badge={`(${items.length})`}>
+                <div className="space-y-2">
+                  {items.map((s) => (
+                    <div key={s.id} className="rounded-lg border bg-card p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-medium">{s.title}</h3>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            from {s.sourceWorkspace}
+                            <span className="mx-1.5">·</span>
+                            <span title={new Date(s.createdAt).toLocaleString()}>
+                              {formatRelativeTime(s.createdAt)}
+                            </span>
+                          </p>
+                          <p className="mt-2 text-sm text-muted-foreground">{s.description}</p>
+                        </div>
+                        <button
+                          onClick={() => handleDismiss(s.id)}
+                          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
+                          title="Dismiss"
+                          aria-label="Dismiss suggestion"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
-                      <button
-                        onClick={() => handleDismiss(s.id)}
-                        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
-                        title="Dismiss"
-                        aria-label="Dismiss suggestion"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
+                      <div className="mt-3">
+                        <InitSplitButton
+                          description={s.description}
+                          start={(type, body) => handleStart(s.id, type, body)}
+                          disabled={starting}
+                        />
+                      </div>
                     </div>
-                    <div className="mt-3">
-                      <InitSplitButton
-                        description={s.description}
-                        start={(type, body) => handleStart(s.id, type, body)}
-                        disabled={starting}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CollapsibleSection>
-          ))}
+                  ))}
+                </div>
+              </CollapsibleSection>
+            ),
+          )}
         </div>
       </div>
     </div>

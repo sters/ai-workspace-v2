@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/shared/buttons/button";
 
 /**
@@ -18,7 +18,7 @@ export function CollapsibleSection({
   children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(defaultOpen);
-  const toggle = useCallback(() => setExpanded((v) => !v), []);
+  const toggle = () => setExpanded((v) => !v);
 
   return (
     <div>

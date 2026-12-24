@@ -1,9 +1,15 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { OperationLog } from "./log";
 import { ResultBox } from "../shared/feedback/result-box";
 import { parseStreamEvent } from "@/lib/parsers/stream";
 import type { LogEntry } from "@/types/claude";
 import type { OperationListItem, OperationEvent } from "@/types/operation";
+
+function readResultEntries(events: OperationEvent[]): LogEntry[] {
+  return events
+    .filter((event) => event.type === "output")
+    .flatMap((event) => parseStreamEvent(event.data).filter((entry) => entry.kind === "result"));
+}
 
 /**
  * Wraps OperationLog with collapse/expand behavior.
@@ -24,32 +30,11 @@ export function CollapsibleOperationLog({
   const isDone = !isRunning && (operation.status === "completed" || operation.status === "failed");
 
   // Extract result entries from events so they can be shown outside the fold
-  const resultEntries = useMemo(() => {
-    if (!isDone) return [];
-    const results: LogEntry[] = [];
-    for (const event of events) {
-      if (event.type === "output") {
-        const parsed = parseStreamEvent(event.data);
-        for (const entry of parsed) {
-          if (entry.kind === "result") {
-            results.push(entry);
-          }
-        }
-      }
-    }
-    return results;
-  }, [isDone, events]);
+  const resultEntries = isDone ? readResultEntries(events) : [];
 
-  const logEntryCount = useMemo(() => {
-    if (!isDone) return 0;
-    let count = 0;
-    for (const event of events) {
-      if (event.type === "output" || event.type === "error" || event.type === "status") {
-        count++;
-      }
-    }
-    return count;
-  }, [isDone, events]);
+  const logEntryCount = isDone
+    ? events.filter((e) => e.type === "output" || e.type === "error" || e.type === "status").length
+    : 0;
 
   if (!isDone) {
     return <OperationLog operationId={operation.id} events={events} isRunning={isRunning} />;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type PushState = "unsupported" | "default" | "denied" | "granted" | "subscribed";
 
@@ -21,7 +21,7 @@ export function usePushNotifications() {
     });
   }, [state]);
 
-  const subscribe = useCallback(async () => {
+  const subscribe = async () => {
     if (!("serviceWorker" in navigator)) return;
 
     const permission = await Notification.requestPermission();
@@ -52,9 +52,9 @@ export function usePushNotifications() {
     });
 
     setState("subscribed");
-  }, []);
+  };
 
-  const unsubscribe = useCallback(async () => {
+  const unsubscribe = async () => {
     if (!("serviceWorker" in navigator)) return;
 
     const reg = await navigator.serviceWorker.ready;
@@ -69,7 +69,7 @@ export function usePushNotifications() {
       });
     }
     setState("granted");
-  }, []);
+  };
 
   return { state, subscribe, unsubscribe };
 }

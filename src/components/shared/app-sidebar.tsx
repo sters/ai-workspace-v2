@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import Link from "@/lib/router/link";
 import { usePathname } from "@/lib/router/navigation";
 import {
@@ -101,10 +101,10 @@ export function AppSidebar() {
   const countFor = (section: NavSection) => (section.href === "/inbox" ? inboxOpen : 0);
   const [openSection, setOpenSection] = useState<string | null>(null);
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     setOpenSection(null);
     setSidebarCollapsed(!collapsed);
-  }, [collapsed]);
+  };
 
   return (
     <aside

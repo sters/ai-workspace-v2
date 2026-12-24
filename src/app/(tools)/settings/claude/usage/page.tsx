@@ -3,6 +3,7 @@ import { FetchStatus } from "@/components/shared/feedback/fetch-status";
 import { PageHeader } from "@/components/shared/feedback/page-header";
 import { useTerminal } from "@/hooks/use-terminal";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { whilePending } from "@/lib/while-pending";
 
 export default function ClaudeUsagePage() {
   useDocumentTitle("Claude Usage");
@@ -14,36 +15,35 @@ export default function ClaudeUsagePage() {
   const hasFetched = useRef(false);
 
   const fetchUsage = useCallback(async () => {
-    setIsLoading(true);
     setError(null);
     setApiError(undefined);
     setHasData(false);
 
-    try {
-      await init();
+    await whilePending(setIsLoading, async () => {
+      try {
+        await init();
 
-      // Read cols/rows from the initialized xterm instance
-      const term = termRef.current;
-      const cols = term?.cols ?? 120;
-      const rows = term?.rows ?? 40;
+        // Read cols/rows from the initialized xterm instance
+        const term = termRef.current;
+        const cols = term?.cols ?? 120;
+        const rows = term?.rows ?? 40;
 
-      const res = await fetch(`/api/claude-usage?cols=${cols}&rows=${rows}`);
-      const data = await res.json();
+        const res = await fetch(`/api/claude-usage?cols=${cols}&rows=${rows}`);
+        const data = await res.json();
 
-      if (data.error) {
-        setApiError(data.error);
-        return;
+        if (data.error) {
+          setApiError(data.error);
+          return;
+        }
+
+        if (termRef.current && data.usage) {
+          termRef.current.write(data.usage);
+          setHasData(true);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err : new Error(String(err)));
       }
-
-      if (termRef.current && data.usage) {
-        termRef.current.write(data.usage);
-        setHasData(true);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error(String(err)));
-    } finally {
-      setIsLoading(false);
-    }
+    });
   }, [init, termRef]);
 
   useEffect(() => {
@@ -53,10 +53,10 @@ export default function ClaudeUsagePage() {
     }
   }, [fetchUsage]);
 
-  const handleRefresh = useCallback(() => {
+  const handleRefresh = () => {
     hasFetched.current = false;
     fetchUsage();
-  }, [fetchUsage]);
+  };
 
   return (
     <div>

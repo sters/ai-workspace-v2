@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import useSWR from "swr";
 import type { WorkspaceSummary, ReviewSession, ReviewFileRef, HistoryEntry } from "@/types/workspace";
 import type { ArtifactFileContent, ArtifactListing } from "@/types/artifact";
@@ -91,30 +91,27 @@ export function usePullRequests(name: string) {
   // A newer round of reads supersedes the one still out.
   const generation = useRef(0);
 
-  const loadRepos = useCallback(
-    (repos: WorkspacePullRequestRepos["repos"], force: boolean) => {
-      if (!url) return;
-      const gen = ++generation.current;
-      for (const repo of repos) {
-        requested.current.add(`${url}\0${repo.repoPath}`);
-        const query = new URLSearchParams({ repo: repo.repoPath });
-        if (force) query.set("refresh", "1");
-        (fetcher(`${url}?${query}`) as Promise<RepoPullRequestRead>)
-          .catch((err): RepoPullRequestRead => ({
-            problem: { repoName: repo.repoName, reason: err instanceof Error ? err.message : String(err) },
-          }))
-          .then((read) => {
-            if (gen !== generation.current) return;
-            const entry = { read, readAt: new Date().toISOString() };
-            setLoaded((prev) => ({
-              url,
-              reads: { ...(prev.url === url ? prev.reads : {}), [repo.repoPath]: entry },
-            }));
-          });
-      }
-    },
-    [url],
-  );
+  const loadRepos = (repos: WorkspacePullRequestRepos["repos"], force: boolean) => {
+    if (!url) return;
+    const gen = ++generation.current;
+    for (const repo of repos) {
+      requested.current.add(`${url}\0${repo.repoPath}`);
+      const query = new URLSearchParams({ repo: repo.repoPath });
+      if (force) query.set("refresh", "1");
+      (fetcher(`${url}?${query}`) as Promise<RepoPullRequestRead>)
+        .catch((err): RepoPullRequestRead => ({
+          problem: { repoName: repo.repoName, reason: err instanceof Error ? err.message : String(err) },
+        }))
+        .then((read) => {
+          if (gen !== generation.current) return;
+          const entry = { read, readAt: new Date().toISOString() };
+          setLoaded((prev) => ({
+            url,
+            reads: { ...(prev.url === url ? prev.reads : {}), [repo.repoPath]: entry },
+          }));
+        });
+    }
+  };
 
   const { data, error, isLoading, mutate } = useSWR<WorkspacePullRequestRepos>(url, fetcher, {
     refreshInterval: SWR_REFRESH_INTERVAL,
@@ -128,28 +125,23 @@ export function usePullRequests(name: string) {
     },
   });
 
-  const refresh = useCallback(() => {
+  const refresh = () => {
     forceNext.current = true;
     return mutate();
-  }, [mutate]);
+  };
 
   const reads = loaded.url === url ? loaded.reads : undefined;
-  const { repos, pullRequests, problems } = useMemo(() => {
-    const repos: RepoPullRequestState[] = (data?.repos ?? []).map(({ stored, ...repo }) => {
-      const mine = reads?.[repo.repoPath];
-      // Whichever was read from GitHub later wins: this page's read, or one recorded since.
-      if (mine && (!stored || Date.parse(mine.readAt) >= Date.parse(stored.checkedAt))) {
-        return { ...repo, ...mine.read, readAt: mine.readAt, isLoading: false };
-      }
-      if (stored) return { ...repo, pr: stored.pr, readAt: stored.checkedAt, isLoading: false };
-      return { ...repo, isLoading: true };
-    });
-    return {
-      repos,
-      pullRequests: repos.flatMap((r): WorkspacePullRequest[] => (r.pr ? [r.pr] : [])),
-      problems: repos.flatMap((r): PullRequestProblem[] => (r.problem ? [r.problem] : [])),
-    };
-  }, [data, reads]);
+  const repos: RepoPullRequestState[] = (data?.repos ?? []).map(({ stored, ...repo }) => {
+    const mine = reads?.[repo.repoPath];
+    // Whichever was read from GitHub later wins: this page's read, or one recorded since.
+    if (mine && (!stored || Date.parse(mine.readAt) >= Date.parse(stored.checkedAt))) {
+      return { ...repo, ...mine.read, readAt: mine.readAt, isLoading: false };
+    }
+    if (stored) return { ...repo, pr: stored.pr, readAt: stored.checkedAt, isLoading: false };
+    return { ...repo, isLoading: true };
+  });
+  const pullRequests = repos.flatMap((r): WorkspacePullRequest[] => (r.pr ? [r.pr] : []));
+  const problems = repos.flatMap((r): PullRequestProblem[] => (r.problem ? [r.problem] : []));
 
   return {
     repos,
@@ -180,7 +172,7 @@ export function useReviewFindings(name: string, timestamp: string | null) {
     groundings: data?.groundings ?? {},
     isLoading,
     error,
-    refresh: useCallback(() => mutate(), [mutate]),
+    refresh: () => mutate(),
   };
 }
 
@@ -197,7 +189,7 @@ export function useReviewFreshness(name: string) {
     revalidateOnFocus: false,
   });
 
-  const refresh = useCallback(() => (url ? mutate(fetcher(`${url}?refresh=1`)) : mutate()), [url, mutate]);
+  const refresh = () => (url ? mutate(fetcher(`${url}?refresh=1`)) : mutate());
 
   return {
     repos: data?.repos ?? [],
@@ -214,14 +206,14 @@ export function useHistory(name: string) {
     fetcher,
   );
 
-  const loadMore = useCallback(async () => {
+  const loadMore = async () => {
     if (!data || !data.hasMore) return;
     const skip = data.entries.length;
     const res = await fetch(`/api/workspaces/${encodeURIComponent(name)}/history?skip=${skip}`);
     if (!res.ok) return;
     const page: { entries: HistoryEntry[]; hasMore: boolean } = await res.json();
     await mutate({ entries: [...data.entries, ...page.entries], hasMore: page.hasMore }, { revalidate: false });
-  }, [data, name, mutate]);
+  };
 
   return {
     history: data?.entries ?? [],
@@ -291,13 +283,11 @@ export function useWorkspaceChanges(name: string) {
   const lastReadMs = useRef(0);
   const { data, error, isLoading, mutate } = useSWR<WorkspaceChanges>(
     name ? `/api/workspaces/${encodeURIComponent(name)}/changes` : null,
-    async (url: string) => {
+    (url: string) => {
       const startedAt = performance.now();
-      try {
-        return await fetcher(url);
-      } finally {
+      return fetcher(url).finally(() => {
         lastReadMs.current = performance.now() - startedAt;
-      }
+      });
     },
     { refreshInterval: () => Math.max(SWR_REFRESH_INTERVAL, lastReadMs.current * CHANGES_REST_FACTOR) },
   );
@@ -325,10 +315,7 @@ export function usePrThreads(name: string) {
   const { data, error, isLoading, mutate } = useSWR<Data>(url, fetcher, {
     refreshInterval: SWR_REFRESH_INTERVAL,
   });
-  const refresh = useCallback(
-    () => mutate(fetcher(`${url}?refresh=1`) as Promise<Data>, { revalidate: false }),
-    [mutate, url],
-  );
+  const refresh = () => mutate(fetcher(`${url}?refresh=1`) as Promise<Data>, { revalidate: false });
   return { repos: data?.repos ?? [], isLoading, error, refresh };
 }
 

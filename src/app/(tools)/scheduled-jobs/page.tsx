@@ -19,6 +19,7 @@ import {
 } from "@/types/scheduled-task";
 import { formatScheduledTaskSteps } from "@/lib/scheduled-tasks/steps";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { whilePending } from "@/lib/while-pending";
 
 const inputClass = "w-full rounded-md border bg-background px-2 py-1.5 text-sm";
 
@@ -232,12 +233,9 @@ function TaskForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (invalid) return;
-    setSaving(true);
-    try {
+    await whilePending(setSaving, async () => {
       setError(await onSubmit(value));
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   return (
@@ -414,12 +412,9 @@ function ProposedUpdate({ task, onResolve }: { task: ScheduledTask; onResolve: (
   const changed = PROPOSAL_FIELDS.filter(([, , show]) => show(proposal) !== show(task));
 
   async function resolve(apply: boolean) {
-    setBusy(true);
-    try {
+    await whilePending(setBusy, async () => {
       await onResolve(apply);
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

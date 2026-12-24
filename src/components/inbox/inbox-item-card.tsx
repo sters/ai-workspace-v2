@@ -12,6 +12,7 @@ import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { cn } from "@/lib/utils";
 import { slackTextParts } from "@/lib/inbox/slack-text";
 import type { InboxEntry, InboxReason, InboxSource } from "@/types/inbox";
+import { whilePending } from "@/lib/while-pending";
 
 /** Entries shown before "Show all". */
 const COLLAPSED_ENTRIES = 3;
@@ -135,19 +136,19 @@ export function InboxItemCard({
   }
 
   async function run(label: string, url: string, body: object, after?: (data: unknown) => void): Promise<void> {
-    setBusy(label);
     setError(null);
-    try {
-      const res = await postJson(url, body);
-      if (!res.ok) {
-        setError(apiError(res));
-        return;
-      }
-      after?.(res.data);
-      onChanged();
-    } finally {
-      setBusy(null);
-    }
+    await whilePending(
+      (pending) => setBusy(pending ? label : null),
+      async () => {
+        const res = await postJson(url, body);
+        if (!res.ok) {
+          setError(apiError(res));
+          return;
+        }
+        after?.(res.data);
+        onChanged();
+      },
+    );
   }
 
   const resolve = (as: "done" | "dismissed") => run(as, "/api/inbox/resolve", { itemId: item.id, as });

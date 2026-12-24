@@ -45,6 +45,7 @@ import { buildChangeCommentsTodoInstruction } from "@/lib/templates/prompts/chan
 import { hunkBody, mapHunkLines, type DiffLine, type LineRangeDescription } from "@/lib/unified-diff";
 import { cn, formatBytes } from "@/lib/utils";
 import type { ChangedFile, ChangedFileStatus, FileDiff, RepoChangeSet } from "@/types/changes";
+import { whilePending } from "@/lib/while-pending";
 
 /**
  * Every worktree's change against its base branch: a file tree per repository
@@ -69,14 +70,11 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
   const { timestamp: latestReview, findings } = useLatestReviewFindings(workspaceName);
   const prThreads = usePrThreads(workspaceName);
   const [refreshingPr, setRefreshingPr] = useState(false);
-  const annotationSources = useMemo(() => ({ findings, prThreads: prThreads.repos }), [findings, prThreads.repos]);
+  const annotationSources = { findings, prThreads: prThreads.repos };
   const refreshPrComments = async () => {
-    setRefreshingPr(true);
-    try {
+    await whilePending(setRefreshingPr, async () => {
       await prThreads.refresh();
-    } finally {
-      setRefreshingPr(false);
-    }
+    });
   };
   const startAndNavigate = useStartAndNavigate(workspaceName);
   const { isWorkspaceRunning, isRepoBusy } = useRunningOperations();
@@ -483,8 +481,8 @@ function FileTree({
   onSelect: (filePath: string) => void;
 }) {
   const [collapsedDirs, setCollapsedDirs] = useState<Set<string>>(new Set());
-  const byPath = useMemo(() => new Map(files.map((f) => [f.path, f])), [files]);
-  const rows = useMemo(() => buildFileTree(files.map((f) => f.path)), [files]);
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  const rows = buildFileTree(files.map((f) => f.path));
 
   const visible: FileTreeRow[] = [];
   let hiddenUnder: string | null = null;
@@ -642,7 +640,7 @@ function FileDiffSection({
   );
   const [draft, setDraft] = useState<LineRangeDescription | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const diffLines = useMemo(() => (diff ? mapHunkLines(hunkBody(diff.diff)) : []), [diff]);
+  const diffLines = diff ? mapHunkLines(hunkBody(diff.diff)) : [];
 
   const name = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
   const Chevron = collapsed ? ChevronRight : ChevronDown;

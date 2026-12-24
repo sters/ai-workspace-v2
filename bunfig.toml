@@ -24,6 +24,8 @@ maxWarnings = 0
 "react-hooks/set-state-in-effect" = "error"
 "react-hooks/set-state-in-render" = "error"
 "react-hooks/static-components" = "error"
+"react-hooks/rule-suppression" = "error"
+"react-hooks/todo" = "error"
 "react-hooks/unsupported-syntax" = "warn"
 "react-hooks/use-memo" = "error"
 

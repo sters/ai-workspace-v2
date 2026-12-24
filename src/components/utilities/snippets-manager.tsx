@@ -6,6 +6,7 @@ import { Button } from "@/components/shared/buttons/button";
 import { PageHeader } from "@/components/shared/feedback/page-header";
 import { StatusText } from "@/components/shared/feedback/status-text";
 import { fetcher, postJson } from "@/lib/api";
+import { whilePending } from "@/lib/while-pending";
 
 interface SnippetsResponse {
   snippets: Snippet[];
@@ -27,13 +28,10 @@ function SnippetEditForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
-    setSaving(true);
-    try {
+    await whilePending(setSaving, async () => {
       await postJson("/api/snippets/update", { id: snippet.id, title: title.trim(), content: content.trim() });
       onSaved();
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   return (
@@ -101,14 +99,11 @@ export function SnippetsManager({
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!createTitle.trim() || !createContent.trim()) return;
-    setCreating(true);
-    try {
+    await whilePending(setCreating, async () => {
       await postJson("/api/snippets", { title: createTitle.trim(), content: createContent.trim(), kind });
       await mutate();
       cancelCreate();
-    } finally {
-      setCreating(false);
-    }
+    });
   }
 
   async function handleDelete(id: number) {

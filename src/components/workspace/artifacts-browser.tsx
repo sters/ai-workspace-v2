@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "@/lib/router/navigation";
 import { ChevronDown, ChevronRight, File as FileIcon, FileCode, FileText, Folder, FolderOpen } from "lucide-react";
 import { useArtifacts, useArtifactFile } from "@/hooks/use-workspace";
@@ -35,18 +35,14 @@ export function ArtifactsBrowser({ workspaceName }: { workspaceName: string }) {
     return selected !== null && selected.startsWith(`${dirEntry.path}/`);
   };
 
-  const visible = useMemo(() => {
-    const rows: ArtifactEntry[] = [];
-    let hiddenUnder: string | null = null;
-    for (const item of entries) {
-      if (hiddenUnder && item.path.startsWith(hiddenUnder)) continue;
-      hiddenUnder = null;
-      rows.push(item);
-      if (item.isDir && !isExpanded(item)) hiddenUnder = `${item.path}/`;
-    }
-    return rows;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, overrides, selected]);
+  const visible: ArtifactEntry[] = [];
+  let hiddenUnder: string | null = null;
+  for (const item of entries) {
+    if (hiddenUnder && item.path.startsWith(hiddenUnder)) continue;
+    hiddenUnder = null;
+    visible.push(item);
+    if (item.isDir && !isExpanded(item)) hiddenUnder = `${item.path}/`;
+  }
 
   const select = (filePath: string) => {
     router.replace(`/workspace/${encodeURIComponent(workspaceName)}/artifacts?file=${encodeURIComponent(filePath)}`, {

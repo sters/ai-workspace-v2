@@ -40,9 +40,8 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
       setTimeout(() => setSaveStatus((s) => (s === "saved" ? "idle" : s)), 2000);
     } catch {
       setSaveStatus("idle");
-    } finally {
-      isSaving.current = false;
     }
+    isSaving.current = false;
   }, [workspaceName]);
 
   // Set initial content: prefer module cache (survives tab switch), fall back to API
@@ -95,45 +94,39 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
     return () => window.removeEventListener("beforeunload", handler);
   }, [workspaceName]);
 
-  const handleEditorChange = useCallback(
-    (value: string | undefined) => {
-      contentRef.current = value ?? "";
-      contentCache.set(workspaceName, contentRef.current);
-      isDirty.current = true;
-    },
-    [workspaceName],
-  );
+  const handleEditorChange = (value: string | undefined) => {
+    contentRef.current = value ?? "";
+    contentCache.set(workspaceName, contentRef.current);
+    isDirty.current = true;
+  };
 
-  const handleEditorReady = useCallback((ed: editor.IStandaloneCodeEditor) => {
+  const handleEditorReady = (ed: editor.IStandaloneCodeEditor) => {
     editorRef.current = ed;
     ed.onDidChangeCursorSelection((e) => {
       const sel = e.selection;
       setHasSelection(!sel.isEmpty());
     });
-  }, []);
+  };
 
-  const getSelectedText = useCallback((): string | null => {
+  const getSelectedText = (): string | null => {
     const editor = editorRef.current;
     if (!editor) return null;
     const selection = editor.getSelection();
     if (!selection || selection.isEmpty()) return null;
     return editor.getModel()?.getValueInRange(selection) ?? null;
-  }, []);
+  };
 
-  const buildPrompt = useCallback(
-    (selectedText: string): string => {
-      const extra = askInstruction.trim();
-      return extra ? `${extra}\n\n---\n${selectedText}` : selectedText;
-    },
-    [askInstruction],
-  );
+  const buildPrompt = (selectedText: string): string => {
+    const extra = askInstruction.trim();
+    return extra ? `${extra}\n\n---\n${selectedText}` : selectedText;
+  };
 
-  const clearInputs = useCallback(() => {
+  const clearInputs = () => {
     setAskInstruction("");
     editorRef.current?.setSelection({ startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 });
-  }, []);
+  };
 
-  const handleUpdateTodo = useCallback(async () => {
+  const handleUpdateTodo = async () => {
     const text = getSelectedText();
     if (!text) return;
     const instruction = buildPrompt(text);
@@ -143,7 +136,7 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
       workspace: workspacePath,
       instruction,
     });
-  }, [getSelectedText, buildPrompt, clearInputs, saveMemo, startAndNavigate, workspacePath]);
+  };
 
   if (isLoading) {
     return (

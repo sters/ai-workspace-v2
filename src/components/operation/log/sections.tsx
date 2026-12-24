@@ -1,7 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { parseStreamEvent } from "@/lib/parsers/stream";
 import { statusTextColors, statusIcons } from "@/lib/status-styles";
-import type { LogEntry } from "@/types/claude";
 import { useSubagentOutput } from "@/hooks/use-subagent-output";
 import type { DisplayNode } from "@/types/claude";
 import { buildDisplayNodes } from "./display-nodes";
@@ -97,6 +96,11 @@ export function ChildGroupSection({ group }: { group: Extract<DisplayNode, { typ
   );
 }
 
+function readOutputNodes(content: string) {
+  const lines = content.split("\n").flatMap((line) => line.trim() || []);
+  return buildDisplayNodes(lines.flatMap(parseStreamEvent));
+}
+
 export function SubAgentSection({ group }: { group: Extract<DisplayNode, { type: "subagent" }> }) {
   const [expanded, setExpanded] = useState(false);
   const hasChildren = group.children.length > 0;
@@ -106,16 +110,7 @@ export function SubAgentSection({ group }: { group: Extract<DisplayNode, { type:
   const output = useSubagentOutput(group.outputFile, expanded && !hasChildren && hasOutputFile);
 
   // Parse output file content (JSON lines) into DisplayNode[] just like the main stream
-  const outputNodes = useMemo(() => {
-    if (!output.content) return [];
-    const entries: LogEntry[] = [];
-    for (const line of output.content.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      entries.push(...parseStreamEvent(trimmed));
-    }
-    return buildDisplayNodes(entries);
-  }, [output.content]);
+  const outputNodes = readOutputNodes(output.content);
 
   const statusColor = statusTextColors[group.status];
   const statusIcon = statusIcons[group.status];

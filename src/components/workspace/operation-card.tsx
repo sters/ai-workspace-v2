@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Link from "@/lib/router/link";
 import { OperationSummary, useNow } from "@/components/operation/operation-summary";
 import { OperationInputs } from "@/components/operation/operation-inputs";
@@ -11,7 +11,59 @@ import { useSSE } from "@/hooks/use-sse";
 import { parsePhaseUpdatesFromEvents } from "@/lib/parse-phase-updates";
 import { extractResultSummary } from "@/lib/parsers/stream";
 import type { OperationCardProps } from "@/types/components";
-import type { OperationResult } from "@/types/operation";
+import type { OperationEvent, OperationResult } from "@/types/operation";
+import { whilePending } from "@/lib/while-pending";
+
+/** How the pipeline ended, or null while its own complete event has not come. */
+function readSettledStatus(events: OperationEvent[]): "completed" | "failed" | null {
+  const complete = events.findLast((ev) => ev.type === "complete" && !ev.childLabel);
+  if (!complete) return null;
+  try {
+    return JSON.parse(complete.data).exitCode === 0 ? "completed" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+function hasUnansweredAsk(events: OperationEvent[]): boolean {
+  const askIds = new Set<string>();
+  const answeredIds = new Set<string>();
+  for (const ev of events) {
+    if (ev.type !== "output") continue;
+    if (ev.data.includes('"AskUserQuestion"')) {
+      try {
+        const parsed = JSON.parse(ev.data);
+        if (parsed.type === "assistant" && Array.isArray(parsed.message?.content)) {
+          for (const block of parsed.message.content) {
+            if (block.type === "tool_use" && block.name === "AskUserQuestion") {
+              askIds.add(block.id);
+            }
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    if (ev.data.includes('"tool_result"')) {
+      try {
+        const parsed = JSON.parse(ev.data);
+        if (parsed.type === "user" && Array.isArray(parsed.message?.content)) {
+          for (const block of parsed.message.content) {
+            if (block.type === "tool_result" && block.tool_use_id) {
+              answeredIds.add(block.tool_use_id);
+            }
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  for (const id of askIds) {
+    if (!answeredIds.has(id)) return true;
+  }
+  return false;
+}
 
 export function OperationCard({
   operation,
@@ -30,75 +82,20 @@ export function OperationCard({
   const sseOperationId = expanded ? operation.id : null;
   const { events, connected } = useSSE(sseOperationId);
 
-  const livePhases = useMemo(() => parsePhaseUpdatesFromEvents(events), [events]);
+  const livePhases = parsePhaseUpdatesFromEvents(events);
 
   // Detect live status from SSE (complete event)
-  const liveStatus = useMemo(() => {
-    for (let i = events.length - 1; i >= 0; i--) {
-      const ev = events[i];
-      if (ev.type === "complete" && !ev.childLabel) {
-        try {
-          const d = JSON.parse(ev.data);
-          return d.exitCode === 0 ? "completed" : "failed";
-        } catch {
-          return "failed";
-        }
-      }
-    }
-    return operation.status;
-  }, [events, operation.status]);
+  const liveStatus = readSettledStatus(events) ?? operation.status;
 
   // Detect pending ask from SSE events (lightweight check on raw events)
-  const liveHasPendingAsk = useMemo(() => {
-    if (liveStatus !== "running") return false;
-    const askIds = new Set<string>();
-    const answeredIds = new Set<string>();
-    for (const ev of events) {
-      if (ev.type !== "output") continue;
-      if (ev.data.includes('"AskUserQuestion"')) {
-        try {
-          const parsed = JSON.parse(ev.data);
-          if (parsed.type === "assistant" && Array.isArray(parsed.message?.content)) {
-            for (const block of parsed.message.content) {
-              if (block.type === "tool_use" && block.name === "AskUserQuestion") {
-                askIds.add(block.id);
-              }
-            }
-          }
-        } catch {
-          /* ignore */
-        }
-      }
-      if (ev.data.includes('"tool_result"')) {
-        try {
-          const parsed = JSON.parse(ev.data);
-          if (parsed.type === "user" && Array.isArray(parsed.message?.content)) {
-            for (const block of parsed.message.content) {
-              if (block.type === "tool_result" && block.tool_use_id) {
-                answeredIds.add(block.tool_use_id);
-              }
-            }
-          }
-        } catch {
-          /* ignore */
-        }
-      }
-    }
-    for (const id of askIds) {
-      if (!answeredIds.has(id)) return true;
-    }
-    return false;
-  }, [events, liveStatus]);
+  const liveHasPendingAsk = liveStatus === "running" && hasUnansweredAsk(events);
 
-  const effectiveOperation = useMemo(
-    () => ({
-      ...operation,
-      status: liveStatus,
-      ...(livePhases && { currentPhase: livePhases.find((p) => p.status === "running") }),
-      hasPendingAsk: liveHasPendingAsk || operation.hasPendingAsk,
-    }),
-    [operation, liveStatus, livePhases, liveHasPendingAsk],
-  );
+  const effectiveOperation = {
+    ...operation,
+    status: liveStatus,
+    ...(livePhases && { currentPhase: livePhases.find((p) => p.status === "running") }),
+    hasPendingAsk: liveHasPendingAsk || operation.hasPendingAsk,
+  };
   const effectiveIsRunning = liveStatus === "running" && (connected || isRunning);
 
   // A phase that fanned out over the repositories has one result per repository,
@@ -106,12 +103,10 @@ export function OperationCard({
   // stream is what carries all of them, so it wins whenever it is loaded — the
   // list item is a collapsed card's only source, and a summary without
   // per-child results holds just the last one.
-  const results = useMemo<OperationResult[]>(() => {
-    const summary = (events.length > 0 ? extractResultSummary(events) : undefined) ?? operation.resultSummary;
-    if (!summary) return [];
-    const { content, cost, duration } = summary;
-    return summary.results ?? [{ content, cost, duration }];
-  }, [events, operation.resultSummary]);
+  const summary = (events.length > 0 ? extractResultSummary(events) : undefined) ?? operation.resultSummary;
+  const results: OperationResult[] = summary
+    ? (summary.results ?? [{ content: summary.content, cost: summary.cost, duration: summary.duration }])
+    : [];
 
   return (
     <Card variant="flush">
@@ -143,8 +138,7 @@ export function OperationCard({
                     variant="outline"
                     disabled={retrying}
                     onClick={async () => {
-                      setRetrying(true);
-                      try {
+                      await whilePending(setRetrying, async () => {
                         // An autonomous run started from init has its workspace once
                         // init created it; replaying init would create another.
                         const resumesWorkspace =
@@ -156,9 +150,7 @@ export function OperationCard({
                           ...operation.inputs,
                           ...(resumesWorkspace && { startWith: "execute" }),
                         });
-                      } finally {
-                        setRetrying(false);
-                      }
+                      });
                     }}
                   >
                     {retrying ? "Starting…" : "Retry"}

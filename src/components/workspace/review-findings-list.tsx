@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { useReviewFindings } from "@/hooks/use-workspace";
 import { useRunningOperations } from "@/hooks/use-running-operations";
@@ -259,29 +259,23 @@ export function ReviewFindingsList({ workspaceName, timestamp }: { workspaceName
   });
   const [submitNow, setSubmitNow] = useState(false);
 
-  const withFindings = useMemo(() => repos.filter((r) => r.findings.length > 0), [repos]);
+  const withFindings = repos.filter((r) => r.findings.length > 0);
 
-  const findingsById = useMemo(() => {
-    const map = new Map<string, { repo: RepoReviewFindings; finding: AnchoredReviewFinding }>();
-    for (const repo of withFindings) {
-      for (const finding of repo.findings) map.set(finding.id, { repo, finding });
-    }
-    return map;
-  }, [withFindings]);
+  const findingsById = new Map<string, { repo: RepoReviewFindings; finding: AnchoredReviewFinding }>();
+  for (const repo of withFindings) {
+    for (const finding of repo.findings) findingsById.set(finding.id, { repo, finding });
+  }
 
   // Keyed on the ids, not on the fetch: a refresh that changed nothing must not
   // undo the human's own ticking.
-  const seedKey = useMemo(() => [...findingsById.keys()].sort().join(","), [findingsById]);
+  const seedKey = [...findingsById.keys()].sort().join(",");
 
-  const defaultIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const { repo, finding } of findingsById.values()) {
-      if (isDefaultSelected(finding, repo.pr !== null, groundings[finding.id])) {
-        ids.add(finding.id);
-      }
+  const defaultIds = new Set<string>();
+  for (const { repo, finding } of findingsById.values()) {
+    if (isDefaultSelected(finding, repo.pr !== null, groundings[finding.id])) {
+      defaultIds.add(finding.id);
     }
-    return ids;
-  }, [findingsById, groundings]);
+  }
 
   // Adjusted during render rather than in an effect: the default selection is
   // derived from the data, and an effect would paint one frame of the wrong
@@ -303,13 +297,10 @@ export function ReviewFindingsList({ workspaceName, timestamp }: { workspaceName
    * already be there. Also the ceiling the toggle compares against, so a
    * selection can never look short of "all" because of a row nobody can tick.
    */
-  const postableIds = useMemo(() => {
-    const ids: string[] = [];
-    for (const { repo, finding } of findingsById.values()) {
-      if (repo.pr && !finding.posted) ids.push(finding.id);
-    }
-    return ids;
-  }, [findingsById]);
+  const postableIds: string[] = [];
+  for (const { repo, finding } of findingsById.values()) {
+    if (repo.pr && !finding.posted) postableIds.push(finding.id);
+  }
 
   const allSelected = postableIds.length > 0 && selectedIds.size === postableIds.length;
 

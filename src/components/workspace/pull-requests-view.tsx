@@ -2,7 +2,7 @@ import { PrEventTimeline } from "./pr-event-timeline";
 import { WorkspaceSlackInbox } from "@/components/inbox/workspace-slack-inbox";
 import { SELECT_TRIAGE_PARAM } from "./pr-suggestions";
 import { usePrSuggestions } from "@/hooks/use-pr-suggestions";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "@/lib/router/navigation";
 import { ExternalLink, MessageSquare, RefreshCw } from "lucide-react";
 import { usePullRequests, type RepoPullRequestState } from "@/hooks/use-workspace";
@@ -23,6 +23,7 @@ import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { buildPrChatTopic } from "@/lib/pr-chat-topic";
 import { loadPrNotes, savePrNotes } from "@/lib/pr-notes";
 import type { PrCheck, PrCheckFailureLog, PrReviewThread, WorkspacePullRequest } from "@/types/pull-request";
+import { whilePending } from "@/lib/while-pending";
 
 /**
  * Selection key for a failing check.
@@ -122,31 +123,22 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   const isRunning = isWorkspaceRunning(workspaceName);
 
   // A merged PR takes no more fixes, so nothing on it can be selected.
-  const selectablePrs = useMemo(() => pullRequests.filter((pr) => pr.state !== "MERGED"), [pullRequests]);
+  const selectablePrs = pullRequests.filter((pr) => pr.state !== "MERGED");
   const isLocked = (pr: WorkspacePullRequest) => pr.state === "MERGED" || isRepoBusy(workspaceName, pr.repoName);
 
-  const threadsById = useMemo(() => {
-    const map = new Map<string, { pr: WorkspacePullRequest; thread: PrReviewThread }>();
-    for (const pr of selectablePrs) {
-      for (const thread of pr.threads) map.set(thread.id, { pr, thread });
-    }
-    return map;
-  }, [selectablePrs]);
+  const threadsById = new Map<string, { pr: WorkspacePullRequest; thread: PrReviewThread }>();
+  for (const pr of selectablePrs) {
+    for (const thread of pr.threads) threadsById.set(thread.id, { pr, thread });
+  }
 
-  const failuresByKey = useMemo(() => {
-    const map = new Map<string, { pr: WorkspacePullRequest; check: PrCheck }>();
-    for (const pr of selectablePrs) {
-      for (const check of pr.checks.checks) {
-        if (isTriageableCheck(check)) map.set(checkKey(pr, check), { pr, check });
-      }
+  const failuresByKey = new Map<string, { pr: WorkspacePullRequest; check: PrCheck }>();
+  for (const pr of selectablePrs) {
+    for (const check of pr.checks.checks) {
+      if (isTriageableCheck(check)) failuresByKey.set(checkKey(pr, check), { pr, check });
     }
-    return map;
-  }, [selectablePrs]);
+  }
 
-  const resolvedCount = useMemo(
-    () => pullRequests.reduce((n, pr) => n + pr.threads.filter((t) => t.isResolved).length, 0),
-    [pullRequests],
-  );
+  const resolvedCount = pullRequests.reduce((n, pr) => n + pr.threads.filter((t) => t.isResolved).length, 0);
 
   const visibleThreads = (pr: WorkspacePullRequest) =>
     showResolved ? pr.threads : pr.threads.filter((t) => !t.isResolved);
@@ -179,18 +171,13 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
    * judge). It is a single value in the autonomous API, so a selection spanning
    * repositories cannot be expressed and falls back to the whole workspace.
    */
-  const scopedRepo = useMemo(() => {
-    const names = new Set<string>();
-    for (const id of selectedIds) {
-      const entry = threadsById.get(id);
-      if (entry) names.add(entry.pr.repoName);
-    }
-    for (const key of selectedCheckKeys) {
-      const entry = failuresByKey.get(key);
-      if (entry) names.add(entry.pr.repoName);
-    }
-    return names.size === 1 ? [...names][0] : undefined;
-  }, [selectedIds, selectedCheckKeys, threadsById, failuresByKey]);
+  const selectedRepos = new Set(
+    [
+      ...[...selectedIds].map((id) => threadsById.get(id)),
+      ...[...selectedCheckKeys].map((key) => failuresByKey.get(key)),
+    ].flatMap((entry) => entry?.pr.repoName ?? []),
+  );
+  const scopedRepo = selectedRepos.size === 1 ? [...selectedRepos][0] : undefined;
   const triageBusy = scopedRepo ? isRepoBusy(workspaceName, scopedRepo) : isRunning;
 
   const { suggestions } = usePrSuggestions(workspaceName);
@@ -199,16 +186,14 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
 
   // The proposal names comments by permalink and checks by repository; the
   // selection is by thread id and check key, and only what is still on the tab.
-  const triagePick = useMemo(() => {
-    const { threads, checks } = pickTriageTargets(pullRequests, {
-      commentUrls: suggestions?.triage?.commentUrls ?? [],
-      failingRepos: suggestions?.triage?.failingRepos ?? [],
-    });
-    return {
-      threadIds: threads.map(({ thread }) => thread.id),
-      checkKeys: checks.map(({ pr, check }) => checkKey(pr, check)),
-    };
-  }, [suggestions, pullRequests]);
+  const proposed = pickTriageTargets(pullRequests, {
+    commentUrls: suggestions?.triage?.commentUrls ?? [],
+    failingRepos: suggestions?.triage?.failingRepos ?? [],
+  });
+  const triagePick = {
+    threadIds: proposed.threads.map(({ thread }) => thread.id),
+    checkKeys: proposed.checks.map(({ pr, check }) => checkKey(pr, check)),
+  };
 
   // Arriving from the header's "Select for triage": once the PRs and the
   // proposal are read, fill the selection and drop the query so a reload does
@@ -267,19 +252,14 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
 
     if (threads.length === 0 && checkTargets.length === 0) return;
 
-    let ciFailures: TriageCiFailure[] = [];
-    if (checkTargets.length > 0) {
-      setIsReadingLogs(true);
-      try {
-        const logs = await loadCiFailures(workspaceName, checkTargets);
-        ciFailures = logs.map((failure, i) => ({
-          ...failure,
-          note: noteFor(checkKey(checkTargets[i].pr, checkTargets[i].check)),
-        }));
-      } finally {
-        setIsReadingLogs(false);
-      }
-    }
+    const logs =
+      checkTargets.length > 0
+        ? await whilePending(setIsReadingLogs, () => loadCiFailures(workspaceName, checkTargets))
+        : [];
+    const ciFailures: TriageCiFailure[] = logs.map((failure, i) => ({
+      ...failure,
+      note: noteFor(checkKey(checkTargets[i].pr, checkTargets[i].check)),
+    }));
 
     const sentKeys = [...selectedIds, ...selectedCheckKeys];
     const started = await startAndNavigate("autonomous", {

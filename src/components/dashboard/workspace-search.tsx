@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useSearchParams, useRouter, usePathname } from "@/lib/router/navigation";
 import { SplitButton } from "@/components/shared/buttons/split-button";
 import { Button } from "@/components/shared/buttons/button";
@@ -44,21 +44,18 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   const router = useRouter();
   const pathname = usePathname();
 
-  const updateURL = useCallback(
-    (q: string | null, mode: SearchMode) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (q && mode) {
-        params.set("q", q);
-        params.set("mode", mode);
-      } else {
-        params.delete("q");
-        params.delete("mode");
-      }
-      const qs = params.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    },
-    [searchParams, router, pathname],
-  );
+  const updateURL = (q: string | null, mode: SearchMode) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (q && mode) {
+      params.set("q", q);
+      params.set("mode", mode);
+    } else {
+      params.delete("q");
+      params.delete("mode");
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
   const initialQ = searchParams.get("q") ?? "";
   const initialMode = (searchParams.get("mode") as SearchMode) || null;
 
@@ -71,10 +68,7 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
 
   const { operation, events, isRunning, start, cancel, reset } = useOperation("dashboard-search");
 
-  const deepAnswer = useMemo(
-    () => (activeMode === "deep" && !isRunning ? readDeepSearchAnswer(events) : null),
-    [activeMode, isRunning, events],
-  );
+  const deepAnswer = activeMode === "deep" && !isRunning ? readDeepSearchAnswer(events) : null;
   const deepData: DeepSearchResponse | null = deepAnswer?.results ? { query, results: deepAnswer.results } : null;
   const deepError =
     activeMode !== "deep" || isRunning || events.length === 0 || deepData
@@ -95,7 +89,7 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
     if (arrivedWith) void fetchQuickSearch(arrivedWith).then(showQuickOutcome);
   }, [arrivedWith, showQuickOutcome]);
 
-  const runQuickSearch = useCallback(async () => {
+  const runQuickSearch = async () => {
     const q = query.trim();
     if (!q) return;
     setActiveMode("quick");
@@ -104,35 +98,32 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
     setQuickData(null);
     updateURL(q, "quick");
     showQuickOutcome(await fetchQuickSearch(q));
-  }, [query, updateURL, showQuickOutcome]);
+  };
 
-  const runDeepSearch = useCallback(async () => {
+  const runDeepSearch = async () => {
     const q = query.trim();
     if (!q) return;
 
     setActiveMode("deep");
     updateURL(q, "deep");
     await start("search", { query: q });
-  }, [query, start, updateURL]);
+  };
 
-  const handleClear = useCallback(() => {
+  const handleClear = () => {
     setQuery("");
     setActiveMode(null);
     setQuickData(null);
     setQuickError(null);
     reset();
     updateURL(null, null);
-  }, [reset, updateURL]);
+  };
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-        e.preventDefault();
-        runQuickSearch();
-      }
-    },
-    [runQuickSearch],
-  );
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      runQuickSearch();
+    }
+  };
 
   const hasResults =
     activeMode === "quick"

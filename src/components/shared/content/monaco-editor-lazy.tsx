@@ -1,5 +1,4 @@
 import Editor, { type EditorProps, type OnMount } from "@monaco-editor/react";
-import { useCallback } from "react";
 import type { editor } from "monaco-editor";
 
 export type MonacoEditorLazyProps = EditorProps & {
@@ -7,13 +6,10 @@ export type MonacoEditorLazyProps = EditorProps & {
 };
 
 export function MonacoEditorLazy({ onEditorReady, options, onMount, ...rest }: MonacoEditorLazyProps) {
-  const handleMount: OnMount = useCallback(
-    (editor, monaco) => {
-      onEditorReady?.(editor);
-      onMount?.(editor, monaco);
-    },
-    [onEditorReady, onMount],
-  );
+  const handleMount: OnMount = (editor, monaco) => {
+    onEditorReady?.(editor);
+    onMount?.(editor, monaco);
+  };
 
   return (
     <Editor
