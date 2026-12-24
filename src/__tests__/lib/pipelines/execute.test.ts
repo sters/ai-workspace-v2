@@ -11,10 +11,8 @@ vi.mock("@/lib/workspace/reader", () => ({
   getReadme: vi.fn(async () => ""),
 }));
 
-import * as actualReadmeParser from "@/lib/parsers/readme";
-const realReadmeParser = { ...actualReadmeParser };
-vi.mock("@/lib/parsers/readme", () => ({
-  ...realReadmeParser,
+vi.mock("@/lib/parsers/readme", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/parsers/readme")>()),
   parseReadmeMeta: vi.fn(() => ({ taskType: "feature" })),
 }));
 

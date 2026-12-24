@@ -1,13 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "bun:test";
-import * as actualPipelineManager from "@/lib/pipeline";
-import * as actualOperationStore from "@/lib/operation-store";
-import * as actualReader from "@/lib/workspace/reader";
-import * as actualArchive from "@/lib/workspace/archive";
 
-const realPipelineManager = { ...actualPipelineManager };
-const realOperationStore = { ...actualOperationStore };
-const realReader = { ...actualReader };
-const realArchive = { ...actualArchive };
 import type { OperationEvent, OperationListItem } from "@/types/operation";
 
 const mockSummaries = vi.fn<() => OperationListItem[]>(() => []);
@@ -16,22 +8,22 @@ const mockReadLog = vi.fn();
 const mockWorkspaceSummary = vi.fn();
 const mockArchive = vi.fn();
 
-vi.mock("@/lib/pipeline", () => ({
-  ...realPipelineManager,
+vi.mock("@/lib/pipeline", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pipeline")>()),
   getOperationSummaries: () => mockSummaries(),
   getOperationEvents: (id: string) => mockEvents(id),
   getOperation: () => ({ phases: [{ index: 0, label: "Execute", status: "running" }] }),
 }));
-vi.mock("@/lib/operation-store", () => ({
-  ...realOperationStore,
+vi.mock("@/lib/operation-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/operation-store")>()),
   readOperationLog: (id: string) => mockReadLog(id),
 }));
-vi.mock("@/lib/workspace/reader", () => ({
-  ...realReader,
+vi.mock("@/lib/workspace/reader", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/reader")>()),
   getWorkspaceSummary: (name: string) => mockWorkspaceSummary(name),
 }));
-vi.mock("@/lib/workspace/archive", () => ({
-  ...realArchive,
+vi.mock("@/lib/workspace/archive", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/archive")>()),
   archiveWorkspaceWithPrs: (name: string, opts: unknown) => mockArchive(name, opts),
 }));
 

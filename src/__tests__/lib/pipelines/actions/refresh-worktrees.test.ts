@@ -2,14 +2,12 @@ import { vi, describe, it, expect, beforeEach } from "bun:test";
 import { mocked } from "@/__tests__/helpers/mocks";
 import type { PhaseFunctionContext, PipelinePhaseFunction } from "@/types/pipeline";
 
-import * as actualWorktreeRefresh from "@/lib/workspace/worktree-refresh";
-const realWorktreeRefresh = { ...actualWorktreeRefresh };
 vi.mock("@/lib/workspace/git", () => ({
   listWorkspaceRepos: vi.fn(),
 }));
 
-vi.mock("@/lib/workspace/worktree-refresh", () => {
-  const actual = realWorktreeRefresh;
+vi.mock("@/lib/workspace/worktree-refresh", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/workspace/worktree-refresh")>();
   return { ...actual, refreshWorktrees: vi.fn() };
 });
 

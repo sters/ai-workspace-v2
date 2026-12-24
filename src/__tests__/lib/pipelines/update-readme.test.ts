@@ -2,8 +2,6 @@ import { vi, describe, it, expect, beforeEach, afterAll } from "bun:test";
 import { mocked } from "@/__tests__/helpers/mocks";
 import type { PhaseFunctionContext } from "@/types/pipeline";
 
-import * as actualKnownFindings from "@/lib/workspace/known-findings";
-const realKnownFindings = { ...actualKnownFindings };
 vi.mock("@/lib/config", () => ({
   getWorkspaceDir: () => "/ws",
 }));
@@ -46,8 +44,8 @@ vi.mock("@/lib/pipeline/interject", () => ({
   scheduleAutonomousRekick: (...a: unknown[]) => mockScheduleAutonomousRekick(...a),
   scheduleUpdateTodo: (...a: unknown[]) => mockScheduleUpdateTodo(...a),
 }));
-vi.mock("@/lib/workspace/known-findings", () => {
-  const actual = realKnownFindings;
+vi.mock("@/lib/workspace/known-findings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/workspace/known-findings")>();
   return {
     ...actual,
     appendKnownFindings: vi.fn(async (_p: string, f: unknown[]) => f),

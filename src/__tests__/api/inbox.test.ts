@@ -5,13 +5,11 @@ import path from "node:path";
 import { _resetConfig, _resetWorkspaceRoot, setWorkspaceRoot } from "@/lib/config";
 import { _resetDb, _setDbPath, getDb } from "@/lib/db";
 import { addInboxEntry, getInboxItem, setInboxItemDraft, upsertInboxItem } from "@/lib/db/inbox";
-import * as actualSlackApi from "@/lib/inbox/slack-api";
 import { parseInboxDraft } from "@/lib/pipelines/draft-inbox-reply";
 
-const realSlackApi = { ...actualSlackApi };
-const postSlackReply = vi.fn();
-const addSlackReaction = vi.fn();
-vi.mock("@/lib/inbox/slack-api", () => ({ ...realSlackApi, postSlackReply, addSlackReaction }));
+const postSlackReply = vi.hoisted(() => vi.fn());
+const addSlackReaction = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/inbox/slack-api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/inbox/slack-api")>()), postSlackReply, addSlackReaction }));
 
 const { GET } = await import("@/app/api/inbox/route");
 const { POST: resolve } = await import("@/app/api/inbox/resolve/route");

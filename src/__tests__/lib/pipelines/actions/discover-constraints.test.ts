@@ -4,11 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { PhaseFunctionContext } from "@/types/pipeline";
-import * as actualReadme from "@/lib/parsers/readme";
-import * as actualRepoConstraintsCache from "@/lib/workspace/repo-constraints-cache";
 
-const realParseConstraints = actualReadme.parseConstraints;
-const realAppendRepoConstraints = actualRepoConstraintsCache.appendRepoConstraints;
+const { parseConstraints: realParseConstraints } =
+  await vi.importActual<typeof import("@/lib/parsers/readme")>("@/lib/parsers/readme");
 
 vi.mock("@/lib/templates", () => ({
   buildRepoConstraintsPrompt: vi.fn((input: { repoName: string }) => `prompt-${input.repoName}`),
@@ -20,8 +18,8 @@ vi.mock("@/lib/parsers/readme", () => ({
   readWorkspaceReadme: vi.fn(),
   parseConstraints: vi.fn(),
 }));
-vi.mock("@/lib/workspace/repo-constraints-cache", () => ({
-  appendRepoConstraints: realAppendRepoConstraints,
+vi.mock("@/lib/workspace/repo-constraints-cache", async (importOriginal) => ({
+  appendRepoConstraints: (await importOriginal<typeof import("@/lib/workspace/repo-constraints-cache")>()).appendRepoConstraints,
   locateRepoConstraintsCache: vi.fn(),
   readRepoConstraintsCache: vi.fn(),
   writeRepoConstraintsCache: vi.fn(),

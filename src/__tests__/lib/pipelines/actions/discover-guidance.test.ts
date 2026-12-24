@@ -4,16 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import type { GroupChild, PhaseFunctionContext } from "@/types/pipeline";
 
-import * as actualRepoGuidance from "@/lib/workspace/repo-guidance";
-const realRepoGuidance = { ...actualRepoGuidance };
 vi.mock("@/lib/templates", () => ({
   buildRepoGuidancePrompt: vi.fn((input: { repoName: string }) => `prompt-${input.repoName}`),
 }));
 vi.mock("@/lib/workspace/prompts", () => ({
   ensureSystemPrompt: vi.fn(() => "/mock/prompts/repo-guidance.md"),
 }));
-vi.mock("@/lib/workspace/repo-guidance", () => ({
-  ...realRepoGuidance,
+vi.mock("@/lib/workspace/repo-guidance", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/repo-guidance")>()),
   locateRepoGuidanceCache: vi.fn(),
   readRepoGuidanceCache: vi.fn(),
   writeRepoGuidanceCache: vi.fn(),

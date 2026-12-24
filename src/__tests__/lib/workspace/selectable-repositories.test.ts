@@ -1,12 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "bun:test";
-import * as actualQuickCreate from "@/lib/workspace/quick-create";
 import type { SelectableRepository } from "@/types/workspace";
 
-const realQuickCreate = { ...actualQuickCreate };
 const mockList = vi.fn<() => Promise<SelectableRepository[]>>();
 
-vi.mock("@/lib/workspace/quick-create", () => ({
-  ...realQuickCreate,
+vi.mock("@/lib/workspace/quick-create", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/quick-create")>()),
   listSelectableRepositories: () => mockList(),
 }));
 

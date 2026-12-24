@@ -1,8 +1,6 @@
 import { vi, describe, it, expect, beforeEach, afterAll } from "bun:test";
 import { mocked } from "@/__tests__/helpers/mocks";
 
-import * as actualConstraintScope from "@/lib/workspace/constraint-scope";
-const realConstraintScope = { ...actualConstraintScope };
 vi.mock("@/lib/config", () => ({
   getWorkspaceDir: () => "/ws",
 }));
@@ -67,8 +65,8 @@ vi.mock("@/lib/workspace/constraint-runner", () => ({
   buildNoConstraintsReport: vi.fn(() => "NOT-DECLARED-REPORT"),
 }));
 
-vi.mock("@/lib/workspace/constraint-scope", () => ({
-  ...realConstraintScope,
+vi.mock("@/lib/workspace/constraint-scope", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/constraint-scope")>()),
   resolveConstraintScope: vi.fn(async () => null),
 }));
 

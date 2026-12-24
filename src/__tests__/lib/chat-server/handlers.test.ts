@@ -3,25 +3,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { ClaudeModel } from "@/types/claude";
-import * as realCliModule from "@/lib/claude/cli";
-import * as realConfigModule from "@/lib/config";
-import * as realTemplatesModule from "@/lib/templates";
-import * as realPromptsModule from "@/lib/workspace/prompts";
-import * as realChatSessionsModule from "@/lib/db/chat-sessions";
-import * as realArchivesModule from "@/lib/db/archives";
-import * as realSlackThreadWorkspacesModule from "@/lib/db/slack-thread-workspaces";
-import * as realSlackSessionsModule from "@/lib/db/slack-sessions";
-
-// Copied before the mocks below: each mock spreads its real module, so that
-// exports it leaves out still link when handlers.ts loads after the mock.
-const realCli = { ...realCliModule };
-const realConfig = { ...realConfigModule };
-const realTemplates = { ...realTemplatesModule };
-const realPrompts = { ...realPromptsModule };
-const realChatSessions = { ...realChatSessionsModule };
-const realArchives = { ...realArchivesModule };
-const realSlackThreadWorkspaces = { ...realSlackThreadWorkspacesModule };
-const realSlackSessions = { ...realSlackSessionsModule };
 
 const mockSpawnClaudeTerminal = vi.fn();
 const mockTrustDirectory = vi.fn(async (_dir: string) => {});
@@ -52,20 +33,20 @@ afterAll(() => {
   rmSync(tmpRoot, { recursive: true, force: true });
 });
 
-vi.mock("@/lib/claude/cli", () => ({
-  ...realCli,
+vi.mock("@/lib/claude/cli", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/claude/cli")>()),
   spawnClaudeTerminal: (...args: unknown[]) => mockSpawnClaudeTerminal(...args),
 }));
 
-vi.mock("@/lib/config", () => ({
-  ...realConfig,
+vi.mock("@/lib/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/config")>()),
   getConfig: () => mockGetConfig(),
   getResolvedWorkspaceRoot: () => tmpRoot,
   getWorkspaceDir: () => path.join(tmpRoot, "workspace"),
 }));
 
-vi.mock("@/lib/templates", () => ({
-  ...realTemplates,
+vi.mock("@/lib/templates", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/templates")>()),
   buildInitPrompt: () => "init-prompt-body",
   buildReviewChatPrompt: () => "review-prompt-body",
   buildResearchChatPrompt: () => "research-prompt-body",
@@ -76,8 +57,8 @@ vi.mock("@/lib/templates", () => ({
     `start-prompt-body:${content}`,
 }));
 
-vi.mock("@/lib/workspace/prompts", () => ({
-  ...realPrompts,
+vi.mock("@/lib/workspace/prompts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/prompts")>()),
   ensureSessionSystemPrompt: (...args: unknown[]) => mockEnsureSessionSystemPrompt(...args),
   cleanupSessionSystemPrompt: (...args: unknown[]) => mockCleanupSessionSystemPrompt(...args),
 }));
@@ -85,8 +66,8 @@ vi.mock("@/lib/workspace/prompts", () => ({
 /** The latest chat's CLI session per workspace, as the DB would hold it. */
 const latestCliSessions = new Map<string, { cliSessionId: string; agentName: string }>();
 
-vi.mock("@/lib/db/chat-sessions", () => ({
-  ...realChatSessions,
+vi.mock("@/lib/db/chat-sessions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/db/chat-sessions")>()),
   upsertChatSession: vi.fn(),
   markChatSessionExited: vi.fn(),
   deleteChatSession: vi.fn(),
@@ -97,8 +78,8 @@ vi.mock("@/lib/db/chat-sessions", () => ({
 
 const mockUnarchiveWorkspace = vi.fn();
 
-vi.mock("@/lib/db/archives", () => ({
-  ...realArchives,
+vi.mock("@/lib/db/archives", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/db/archives")>()),
   unarchiveWorkspace: (...args: unknown[]) => mockUnarchiveWorkspace(...args),
 }));
 
@@ -106,14 +87,14 @@ vi.mock("@/lib/db/archives", () => ({
 const slackThreads = new Map<string, { workspace: string; sessionId?: string; turnStartedAt?: number }>();
 const mockSetSession = vi.fn();
 
-vi.mock("@/lib/db/slack-thread-workspaces", () => ({
-  ...realSlackThreadWorkspaces,
+vi.mock("@/lib/db/slack-thread-workspaces", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/db/slack-thread-workspaces")>()),
   getThreadWorkspace: (key: string) => slackThreads.get(key)?.workspace,
   getThreadTurnStartedAt: (key: string) => slackThreads.get(key)?.turnStartedAt,
 }));
 
-vi.mock("@/lib/db/slack-sessions", () => ({
-  ...realSlackSessions,
+vi.mock("@/lib/db/slack-sessions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/db/slack-sessions")>()),
   getSession: (key: string) => slackThreads.get(key)?.sessionId,
   setSession: (...args: unknown[]) => mockSetSession(...args),
 }));

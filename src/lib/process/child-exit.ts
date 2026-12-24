@@ -11,8 +11,8 @@
 export interface ChildExitInfo {
   name: string;
   exitCode: number | null;
-  /** Bun reports `signalCode` and leaves `exitCode` null when a signal killed the process. */
-  signalCode: string | null;
+  /** Bun reports `signalCode` (a number for a signal without a name) and leaves `exitCode` null when a signal killed the process. */
+  signalCode: string | number | null;
   /** True when this supervisor asked the child to stop. */
   requested?: boolean;
 }
@@ -51,8 +51,8 @@ const SIGNAL_NUMBERS: Record<string, number> = { SIGHUP: 1, SIGINT: 2, SIGTERM: 
  * Exit code to use when we were stopped by a signal we could not re-raise.
  * An unknown signal still yields a non-zero code.
  */
-export function signalExitCode(signal: string): number {
-  return 128 + (SIGNAL_NUMBERS[signal] ?? 0);
+export function signalExitCode(signal: string | number): number {
+  return 128 + (typeof signal === "number" ? signal : (SIGNAL_NUMBERS[signal] ?? 0));
 }
 
 export interface ReraiseSignalDeps {

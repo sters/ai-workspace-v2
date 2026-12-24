@@ -1,8 +1,6 @@
 import { vi, describe, it, expect, beforeEach, afterAll } from "bun:test";
 import { mocked } from "@/__tests__/helpers/mocks";
 
-import * as actualPrTitle from "@/lib/workspace/pr-title";
-const realPrTitle = { ...actualPrTitle };
 vi.mock("@/lib/config", () => ({
   getWorkspaceDir: () => "/ws",
 }));
@@ -34,8 +32,8 @@ vi.mock("@/lib/templates", () => ({
 
 // The derivation itself is real (see pr-title.test.ts); only the git read is
 // replaced, since these cases are about which candidate reaches the prompt.
-vi.mock("@/lib/workspace/pr-title", () => ({
-  ...realPrTitle,
+vi.mock("@/lib/workspace/pr-title", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/pr-title")>()),
   getSoleCommitSubject: vi.fn(() => null),
 }));
 

@@ -1,23 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from "bun:test";
-import * as actualConfig from "@/lib/config";
-import * as actualSlack from "@slack/web-api";
-
-const realConfig = { ...actualConfig };
-const realSlack = { ...actualSlack };
 
 let botToken = "xoxb-test";
-vi.mock("@/lib/config", () => ({
-  ...realConfig,
-  getConfig: () => {
-    const config = realConfig.getConfig();
-    return { ...config, slack: { ...config.slack, botToken } };
-  },
-}));
+vi.mock("@/lib/config", async (importOriginal) => {
+  const realConfig = await importOriginal<typeof import("@/lib/config")>();
+  return {
+    ...realConfig,
+    getConfig: () => {
+      const config = realConfig.getConfig();
+      return { ...config, slack: { ...config.slack, botToken } };
+    },
+  };
+});
 
 const postMessage = vi.fn(async (_args: Record<string, unknown>) => ({ ok: true, ts: "1700000000.000100" }) as Record<string, unknown>);
 const tokens: string[] = [];
-vi.mock("@slack/web-api", () => ({
-  ...realSlack,
+vi.mock("@slack/web-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@slack/web-api")>()),
   WebClient: class {
     chat = { postMessage };
     constructor(token: string) {

@@ -1,7 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "bun:test";
-import * as actualOs from "node:os";
-
-const realOs = { ...actualOs };
 
 const mockReadFile = vi.fn();
 const mockWriteFile = vi.fn();
@@ -27,11 +24,14 @@ vi.mock("node:fs/promises", () => ({
   mkdir: (...args: unknown[]) => mockMkdir(...args),
 }));
 
-vi.mock("node:os", () => ({
-  ...realOs,
-  default: { ...realOs, homedir: () => "/mock-home" },
-  homedir: () => "/mock-home",
-}));
+vi.mock("node:os", async (importOriginal) => {
+  const realOs = await importOriginal<typeof import("node:os")>();
+  return {
+    ...realOs,
+    default: { ...realOs, homedir: () => "/mock-home" },
+    homedir: () => "/mock-home",
+  };
+});
 
 vi.mock("@/lib/config", () => ({
   getResolvedWorkspaceRoot: () => "/workspace-root",

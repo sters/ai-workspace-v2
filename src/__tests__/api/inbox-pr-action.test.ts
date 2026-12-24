@@ -5,22 +5,16 @@ import path from "node:path";
 import { _resetConfig, _resetWorkspaceRoot, setWorkspaceRoot } from "@/lib/config";
 import { _resetDb, _setDbPath, getDb } from "@/lib/db";
 import { addInboxEntry, getInboxItem, setInboxItemReasons, upsertInboxItem } from "@/lib/db/inbox";
-import * as actualPipelineManager from "@/lib/pipeline";
-import * as actualPrThreads from "@/lib/workspace/pr-threads";
-import * as actualPrCheckLogs from "@/lib/workspace/pr-check-logs";
 import { operations } from "@/lib/pipeline/store";
 import type { ManagedOperation } from "@/lib/pipeline/types";
 import type { PrReviewThread, WorkspacePullRequest } from "@/types/pull-request";
 
-const realPipelineManager = { ...actualPipelineManager };
-const realPrThreads = { ...actualPrThreads };
-const realPrCheckLogs = { ...actualPrCheckLogs };
-const startOperationPipeline = vi.fn();
-const listWorkspacePullRequests = vi.fn();
-const fetchPrCheckFailureLogs = vi.fn();
-vi.mock("@/lib/pipeline", () => ({ ...realPipelineManager, startOperationPipeline }));
-vi.mock("@/lib/workspace/pr-threads", () => ({ ...realPrThreads, listWorkspacePullRequests }));
-vi.mock("@/lib/workspace/pr-check-logs", () => ({ ...realPrCheckLogs, fetchPrCheckFailureLogs }));
+const startOperationPipeline = vi.hoisted(() => vi.fn());
+const listWorkspacePullRequests = vi.hoisted(() => vi.fn());
+const fetchPrCheckFailureLogs = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/pipeline", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/pipeline")>()), startOperationPipeline }));
+vi.mock("@/lib/workspace/pr-threads", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/workspace/pr-threads")>()), listWorkspacePullRequests }));
+vi.mock("@/lib/workspace/pr-check-logs", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/workspace/pr-check-logs")>()), fetchPrCheckFailureLogs }));
 
 const { POST } = await import("@/app/api/inbox/pr-action/route");
 

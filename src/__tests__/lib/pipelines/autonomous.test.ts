@@ -2,8 +2,6 @@ import { vi, describe, it, expect, beforeEach } from "bun:test";
 import { mocked } from "@/__tests__/helpers/mocks";
 import type { PipelinePhase, PhaseFunctionContext } from "@/types/pipeline";
 
-import * as actualKnownFindings from "@/lib/workspace/known-findings";
-const realKnownFindings = { ...actualKnownFindings };
 vi.mock("@/lib/pipeline", () => ({
   getOperation: vi.fn(),
 }));
@@ -75,8 +73,8 @@ vi.mock("@/lib/pipelines/actions/setup-repository", () => ({
 vi.mock("@/lib/pipelines/actions/init-todo-analysis", () => ({
   buildInitTodoAnalysisPhases: vi.fn(() => []),
 }));
-vi.mock("@/lib/workspace/known-findings", () => {
-  const actual = realKnownFindings;
+vi.mock("@/lib/workspace/known-findings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/workspace/known-findings")>();
   return {
     ...actual,
     readKnownFindings: vi.fn(async () => ""),

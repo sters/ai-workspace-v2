@@ -4,11 +4,9 @@ import { getScheduledTask, insertScheduledTask } from "@/lib/db/scheduled-tasks"
 import type { PhaseFunctionContext } from "@/types/pipeline";
 import type { ScheduledTask, ScheduledTaskStep } from "@/types/scheduled-task";
 
-import * as actualConfig from "@/lib/config";
-const realConfig = { ...actualConfig };
-vi.mock("@/lib/config", () => ({ ...realConfig, getResolvedWorkspaceRoot: () => process.cwd() }));
+vi.mock("@/lib/config", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/config")>()), getResolvedWorkspaceRoot: () => process.cwd() }));
 vi.mock("@/lib/workspace/prompts", () => ({ ensureGlobalSystemPrompt: vi.fn(async () => "/prompts/runner.md") }));
-const sendScheduledTaskNotification = vi.fn();
+const sendScheduledTaskNotification = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/web-push/push", () => ({ sendScheduledTaskNotification }));
 
 const { buildScheduledTaskPipeline } = await import("@/lib/pipelines/scheduled-task");
