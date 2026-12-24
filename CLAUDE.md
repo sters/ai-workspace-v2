@@ -13,7 +13,10 @@ bunx github:sters/ai-workspace-v2 [/path/to/ai-workspace]  # Run via bunx
 bun install
 bun run dev:hot                 # Development with hot reload
 bun run start                   # Start (no build step: Bun.serve bundles the page)
-bun run lint                    # bun check (type check) + eslint src/
+mise install                    # Bun version from .tool-versions
+bun check                       # Type check
+bun lint                        # Rules in bunfig.toml; warnings fail it too
+bun fmt                         # Format (--check only reports)
 bun run test                    # All tests: test:node, then test:dom
 bun test src/__tests__/lib/parsers/todo.test.ts  # Single file; components/ and hooks/ also need --preload ./src/test-setup-dom.ts
 bun run bench --root ~/ai-workspace --workspace <ws> --step verify-completion --configs opus/medium,claude-haiku-5-5/xhigh  # billed; answers go to .ai-workspace/bench/, read and compare them; --list, --dry-run
@@ -83,10 +86,10 @@ Each file loads when you work on the paths it names; read it first when a change
 
 - **Never start, stop or restart the server** unless asked. A hot-reloading dev instance is normally running; find its port with `pgrep -fl "bin/start.ts"`.
 - **Never `pkill -f`** anything this project may be running — every pattern also matches the live instance. Kill only pids you started. If you kill the instance, report it; don't try to restart it.
-- **Never block the event loop in server code.** Use `runProcess` / `exec` / `execArgs` / `runGit`, `await Bun.sleep()`, `node:fs/promises`, `Bun.file`, `pathExists` / `globScan` (`@/lib/fs`). ESLint rejects sync APIs under `src/` except the cached init code listed in `eslint.config.ts`. When making a function async, make sure every caller awaits it (`await f(x).y` is `await (f(x).y)`).
+- **Never block the event loop in server code.** Use `runProcess` / `exec` / `execArgs` / `runGit`, `await Bun.sleep()`, `node:fs/promises`, `Bun.file`, `pathExists` / `globScan` (`@/lib/fs`). `bun lint` rejects sync APIs under `src/` except the cached init code listed in `bunfig.toml`. When making a function async, make sure every caller awaits it (`await f(x).y` is `await (f(x).y)`).
 - **Keep the tool generic.** This is a public, general-purpose repository: nothing in it may depend on or point to a specific company, business, product or codebase. That covers prompts, test fixtures, comments, docs and commit messages, and it includes org and repo names, identifiers and file paths, ticket keys, internal tool or stack descriptions, and business-domain vocabulary. An example taken from a real run is rewritten into a neutral one (`acme/widgets`, `github.com/org/repo`, users / orders, `PROJ-123`) before it lands; swapping only the org name is not enough.
 - **TDD**: write a failing test first.
-- **Before committing**: `bun run lint` and `bun run test` must pass.
+- **Before committing**: `bun check`, `bun lint`, `bun fmt --check` and `bun run test` must pass.
 - **Git**: run `git add`, `git commit`, `git push` as separate commands; no `$()` in git commands.
 
 ## Conventions
@@ -94,7 +97,8 @@ Each file loads when you work on the paths it names; read it first when a change
 - Path alias `@/*` → `./src/*`; types in `src/types/`; tests in `src/__tests__/` mirroring `src/`.
 - Mutable server state (DB, operations, config, chat sessions, locks) lives on `globalThis` to survive HMR.
 - Page titles are set by `useDocumentTitle` in each page.
-- ESLint: unused vars prefixed `_`; `bin/**` not linted.
+- Lint: unused vars prefixed `_`. Rules are disabled in code with `eslint-disable` comments, which `bun lint` reads.
+- `bun.lock` must not carry a registry URL: a mirror configured in `~/.npmrc` is recorded as each package's tarball URL, which others cannot reach. After `bun install`, clear them: `sed -i '' -E 's#"https://[^"]*/-/[^"]*\.tgz"#""#' bun.lock`.
 
 ## Testing
 

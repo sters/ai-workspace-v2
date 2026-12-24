@@ -180,7 +180,8 @@ Tools: `list_workspaces`, `get_workspace`, `archive_workspace`, `autonomous`, `i
 ## Development
 
 ```bash
-# Install dependencies
+# Install Bun at the version in .tool-versions, then the dependencies
+mise install
 bun install
 
 # Development with hot reload
@@ -189,8 +190,10 @@ bun run dev:hot
 # Start (the page is bundled on startup; there is no separate build step)
 bun run start
 
-# Lint (runs tsc --noEmit + eslint)
-bun run lint
+# Type check, lint and format
+bun check
+bun lint
+bun fmt
 
 # Run all tests
 bun run test

@@ -3,3 +3,70 @@ plugins = ["bun-plugin-tailwind"]
 
 [test]
 preload = ["./src/test-setup.ts"]
+
+[fmt]
+printWidth = 120
+
+[lint]
+maxWarnings = 0
+
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "error"
+"@typescript-eslint/no-unused-vars" = ["error", { argsIgnorePattern = "^_", varsIgnorePattern = "^_" }]
+"react-hooks/config" = "error"
+"react-hooks/error-boundaries" = "error"
+"react-hooks/gating" = "error"
+"react-hooks/globals" = "error"
+"react-hooks/incompatible-library" = "warn"
+"react-hooks/purity" = "error"
+"react-hooks/set-state-in-render" = "error"
+"react-hooks/static-components" = "error"
+"react-hooks/unsupported-syntax" = "warn"
+"react-hooks/use-memo" = "error"
+
+# The server is one JavaScript thread per process: a synchronous spawn, sleep or
+# filesystem call in a request path stalls every other request until it returns.
+# Tests may block freely.
+[[lint.overrides]]
+files = ["src/**"]
+excludeFiles = ["src/__tests__/**", "src/test-setup.ts"]
+
+[lint.overrides.rules]
+"no-restricted-properties" = [
+  "error",
+  { object = "Bun", property = "spawnSync", message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+  { object = "Bun", property = "sleepSync", message = "Blocks the event loop; use await Bun.sleep()." },
+  { property = "scanSync", message = "Blocks the event loop; use globScan from @/lib/fs." },
+]
+"@typescript-eslint/no-restricted-imports" = ["error", { paths = [
+  { name = "node:child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+  { name = "child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+  { name = "node:fs", allowImportNames = ["watch"], allowTypeImports = true, message = "Blocks the event loop; use node:fs/promises (or pathExists / globScan from @/lib/fs)." },
+  { name = "fs", message = "Blocks the event loop; use node:fs/promises (or pathExists / globScan from @/lib/fs)." },
+] }]
+
+# One-time process initialization, read once and cached for the life of the
+# process. Their callers (`getConfig()`, `getDb()`, `getCliPath()`, …) are
+# synchronous by design, so the filesystem stays synchronous here. Spawning
+# still does not.
+[[lint.overrides]]
+files = [
+  "src/lib/config/resolver.ts",
+  "src/lib/config/migration.ts",
+  "src/lib/db/connection.ts",
+  "src/lib/db/migrate-jsonl.ts",
+  "src/lib/web-push/vapid.ts",
+  "src/lib/slack-server/memory-db.ts",
+  "src/lib/claude/cli.ts",
+]
+
+[lint.overrides.rules]
+"no-restricted-properties" = [
+  "error",
+  { object = "Bun", property = "spawnSync", message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+  { object = "Bun", property = "sleepSync", message = "Blocks the event loop; use await Bun.sleep()." },
+]
+"@typescript-eslint/no-restricted-imports" = ["error", { paths = [
+  { name = "node:child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+  { name = "child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+] }]

@@ -6,7 +6,7 @@ import { resolve, dirname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { INITIAL_SETTINGS_LOCAL } from "../src/lib/templates/settings";
-import { checkForUpdate, GITHUB_REPO_URL } from "../src/lib/update";
+import { checkForUpdate } from "../src/lib/update";
 import { describeChildExit, signalExitCode } from "../src/lib/process/child-exit";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -64,7 +64,9 @@ if (isBunx) {
     const lock = await Bun.file(lockPath).text();
     const match = lock.match(/ai-workspace-v2#([a-f0-9]+)/);
     if (match) resolvedGitHash = match[1];
-  } catch {}
+  } catch {
+    // No lock file: the cache directory falls back to "latest".
+  }
 
   // Include git hash in cache dir name so version changes trigger a fresh copy
   const cacheKey = resolvedGitHash || "latest";
@@ -249,7 +251,9 @@ function killAll(signal?: string) {
       process.stdin.setRawMode(true);
       process.stdin.on("data", () => {}); // discard all incoming data
       process.stdin.resume();
-    } catch {}
+    } catch {
+      // Raw mode is cosmetic here; shut down either way.
+    }
   }
   webServer.kill();
   chatServer.kill();
