@@ -104,7 +104,12 @@ describe("getCachedRepoPullRequest", () => {
 
   it("coalesces concurrent reads into one gh call", async () => {
     let release: (value: unknown) => void = () => {};
-    mockRead.mockImplementation(() => new Promise((r) => { release = r; }));
+    mockRead.mockImplementation(
+      () =>
+        new Promise((r) => {
+          release = r;
+        }),
+    );
 
     const first = getCachedRepoPullRequest("ws", widgets, { now: 1000 });
     const second = getCachedRepoPullRequest("ws", widgets, { now: 1000 });
@@ -115,7 +120,9 @@ describe("getCachedRepoPullRequest", () => {
   });
 
   it("does not cache a failure — the next read retries", async () => {
-    mockRead.mockImplementation(async () => { throw new Error("boom"); });
+    mockRead.mockImplementation(async () => {
+      throw new Error("boom");
+    });
     await expect(getCachedRepoPullRequest("ws", widgets, { now: 1000 })).rejects.toThrow("boom");
 
     mockRead.mockImplementation(async () => read("recovered"));
@@ -136,9 +143,7 @@ describe("getCachedPullRequests", () => {
   it("keeps a repository without a PR as a problem", async () => {
     mockRepos.mockResolvedValue([widgets, gadgets]);
     mockRead.mockImplementation(async (r: WorkspaceRepo) =>
-      r.repoName === "widgets"
-        ? read("cache")
-        : { problem: { repoName: "gadgets", reason: "no pull requests found" } },
+      r.repoName === "widgets" ? read("cache") : { problem: { repoName: "gadgets", reason: "no pull requests found" } },
     );
 
     const got = await getCachedPullRequests("ws", { now: 1000 });

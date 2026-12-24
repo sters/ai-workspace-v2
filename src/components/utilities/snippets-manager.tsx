@@ -82,10 +82,7 @@ export function SnippetsManager({
   description: string;
   placeholder: string;
 }) {
-  const { data, error, isLoading, mutate } = useSWR<SnippetsResponse>(
-    `/api/snippets?kind=${kind}`,
-    fetcher,
-  );
+  const { data, error, isLoading, mutate } = useSWR<SnippetsResponse>(`/api/snippets?kind=${kind}`, fetcher);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [createTitle, setCreateTitle] = useState("");
@@ -127,7 +124,13 @@ export function SnippetsManager({
         description={description}
         action={
           !showCreateForm ? (
-            <Button variant="outline-muted" onClick={() => { setShowCreateForm(true); setEditingId(null); }}>
+            <Button
+              variant="outline-muted"
+              onClick={() => {
+                setShowCreateForm(true);
+                setEditingId(null);
+              }}
+            >
               New Snippet
             </Button>
           ) : undefined
@@ -183,7 +186,10 @@ export function SnippetsManager({
               <SnippetEditForm
                 key={snippet.id}
                 snippet={snippet}
-                onSaved={() => { setEditingId(null); mutate(); }}
+                onSaved={() => {
+                  setEditingId(null);
+                  mutate();
+                }}
                 onCancel={() => setEditingId(null)}
               />
             ) : (
@@ -191,18 +197,19 @@ export function SnippetsManager({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold">{snippet.title}</h3>
-                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
-                      {snippet.content}
-                    </p>
-                    <time
-                      className="mt-1 block text-xs text-muted-foreground"
-                      dateTime={snippet.updatedAt}
-                    >
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{snippet.content}</p>
+                    <time className="mt-1 block text-xs text-muted-foreground" dateTime={snippet.updatedAt}>
                       {new Date(snippet.updatedAt).toLocaleString()}
                     </time>
                   </div>
                   <div className="flex shrink-0 gap-2">
-                    <Button variant="outline-muted" onClick={() => { setEditingId(snippet.id); setShowCreateForm(false); }}>
+                    <Button
+                      variant="outline-muted"
+                      onClick={() => {
+                        setEditingId(snippet.id);
+                        setShowCreateForm(false);
+                      }}
+                    >
                       Edit
                     </Button>
                     <Button variant="destructive-sm" onClick={() => handleDelete(snippet.id)}>

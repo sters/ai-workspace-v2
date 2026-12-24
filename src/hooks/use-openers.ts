@@ -22,14 +22,10 @@ async function fetchOpeners(url: string): Promise<OpenersResponse> {
  * server's error message via a toast.
  */
 export function useOpeners() {
-  const { data, error, isLoading } = useSWR<OpenersResponse, Error>(
-    "/api/openers",
-    fetchOpeners,
-    {
-      onError: (err) => showToast(err.message, "error"),
-      shouldRetryOnError: false,
-    },
-  );
+  const { data, error, isLoading } = useSWR<OpenersResponse, Error>("/api/openers", fetchOpeners, {
+    onError: (err) => showToast(err.message, "error"),
+    shouldRetryOnError: false,
+  });
   return {
     openers: data?.openers ?? [],
     isLoading,

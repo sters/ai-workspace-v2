@@ -45,11 +45,7 @@ export function _resetChatStatements(): void {
 
 _onDbReset(_resetChatStatements);
 
-export function upsertChatSession(meta: {
-  id: string;
-  workspaceId: string;
-  startedAt: number;
-}): void {
+export function upsertChatSession(meta: { id: string; workspaceId: string; startedAt: number }): void {
   const db = getDb();
   const s = stmts(db);
   s.upsert.run({
@@ -59,10 +55,7 @@ export function upsertChatSession(meta: {
   });
 }
 
-export function markChatSessionExited(
-  id: string,
-  exitCode: number | null,
-): void {
+export function markChatSessionExited(id: string, exitCode: number | null): void {
   const db = getDb();
   const s = stmts(db);
   s.markExited.run({
@@ -92,11 +85,13 @@ export function markAllSessionsExited(): void {
  */
 export function setLatestChatCliSession(workspaceId: string, cliSessionId: string, agentName: string): void {
   getDb()
-    .query(`
+    .query(
+      `
       INSERT INTO chat_latest_cli_sessions (workspace_id, cli_session_id, agent_name)
       VALUES (?, ?, ?)
       ON CONFLICT(workspace_id) DO UPDATE SET cli_session_id = excluded.cli_session_id, agent_name = excluded.agent_name
-    `)
+    `,
+    )
     .run(workspaceId, cliSessionId, agentName);
 }
 

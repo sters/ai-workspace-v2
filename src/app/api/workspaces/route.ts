@@ -11,11 +11,7 @@ import {
   reportQuickCreate,
   reportQuickCreateWorkspace,
 } from "@/lib/workspace/quick-create-progress";
-import {
-  createQuickWorkspace,
-  QuickCreateRefusal,
-  type QuickCreateResult,
-} from "@/lib/workspace/quick-create";
+import { createQuickWorkspace, QuickCreateRefusal, type QuickCreateResult } from "@/lib/workspace/quick-create";
 import { resolvePrBranch } from "@/lib/workspace/pr-url";
 import { cachedRepoConstraints } from "@/lib/workspace/repo-constraints-cache";
 import { listWorkspaceItems } from "@/lib/workspace/reader";
@@ -23,10 +19,8 @@ import type { QuickCreateStart } from "@/types/workspace";
 
 export async function GET(request: Request) {
   try {
-    const recentOnly =
-      new URL(request.url).searchParams.get("recentOnly") === "true";
-    const includeArchived =
-      new URL(request.url).searchParams.get("includeArchived") === "true";
+    const recentOnly = new URL(request.url).searchParams.get("recentOnly") === "true";
+    const includeArchived = new URL(request.url).searchParams.get("includeArchived") === "true";
     const result = await listWorkspaceItems({ recentOnly, includeArchived });
     return Response.json(result);
   } catch (err) {
@@ -60,9 +54,7 @@ async function startAfterCreate(
   const task = note?.trim();
   if (!task) return { kind: "none" };
   const chat = await startTaskChatSession(result.workspace, task);
-  return chat.ok
-    ? { kind: "chat", sessionId: chat.sessionId }
-    : { kind: "failed", what: "chat", error: chat.error };
+  return chat.ok ? { kind: "chat", sessionId: chat.sessionId } : { kind: "failed", what: "chat", error: chat.error };
 }
 
 /**
@@ -80,9 +72,7 @@ export async function POST(request: Request) {
   // Tracked only for the web form, the caller that may leave and come back
   // while git runs; a caller that runs what follows itself waits on the request.
   const progressId = input.followUp
-    ? beginQuickCreate(
-        quickWorkspaceName(input.name, input.note ?? "") || input.repositories.join(", "),
-      )
+    ? beginQuickCreate(quickWorkspaceName(input.name, input.note ?? "") || input.repositories.join(", "))
     : null;
   const report = (message: string) => {
     if (progressId) reportQuickCreate(progressId, message);

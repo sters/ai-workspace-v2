@@ -150,8 +150,6 @@ export async function fetchPrCheckFailureLogs(input: {
   workspace: string;
   checks: { repoName: string; name: string; url?: string | null }[];
 }): Promise<PrCheckFailureLog[]> {
-  const worktrees = new Map(
-    (await listWorkspaceRepos(input.workspace)).map((r) => [r.repoName, r.worktreePath]),
-  );
+  const worktrees = new Map((await listWorkspaceRepos(input.workspace)).map((r) => [r.repoName, r.worktreePath]));
   return Promise.all(input.checks.map((check) => fetchOne(check, worktrees.get(check.repoName))));
 }

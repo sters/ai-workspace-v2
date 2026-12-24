@@ -91,7 +91,13 @@ describe("add-repository pipeline", () => {
     const { ok } = await run({ workspace: WS, repository: "github.com/acme/web:hotfix", branch: "release/1.2" });
 
     expect(ok).toBe(true);
-    expect(mockSetupRepository).toHaveBeenCalledWith(WS, "github.com/acme/web:hotfix", undefined, expect.any(Function), "release/1.2");
+    expect(mockSetupRepository).toHaveBeenCalledWith(
+      WS,
+      "github.com/acme/web:hotfix",
+      undefined,
+      expect.any(Function),
+      "release/1.2",
+    );
     expect(parseReadmeMeta(readme()).repositories.map((r) => r.path)).toEqual(["github.com/acme/web___hotfix"]);
   });
 
@@ -106,10 +112,8 @@ describe("add-repository pipeline", () => {
 
     expect(declaredAtDiscovery).toEqual(["github.com/acme/api"]);
     expect(parseReadmeMeta(readme()).repositories[0].baseBranch).toBe("develop");
-    expect(mockDiscover).toHaveBeenCalledWith(
-      expect.anything(),
-      WS,
-      [expect.objectContaining({ repoName: "api", worktreePath: `${wsRoot}/${WS}/github.com/acme/api` })],
-    );
+    expect(mockDiscover).toHaveBeenCalledWith(expect.anything(), WS, [
+      expect.objectContaining({ repoName: "api", worktreePath: `${wsRoot}/${WS}/github.com/acme/api` }),
+    ]);
   });
 });

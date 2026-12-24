@@ -233,10 +233,16 @@ export async function ensureSessionSystemPrompt(
   try {
     for (const entry of await readdir(sessionDir)) {
       if (stalePattern.test(entry)) {
-        try { await unlink(path.join(sessionDir, entry)); } catch { /* best-effort */ }
+        try {
+          await unlink(path.join(sessionDir, entry));
+        } catch {
+          /* best-effort */
+        }
       }
     }
-  } catch { /* directory read failed — ignore */ }
+  } catch {
+    /* directory read failed — ignore */
+  }
 
   const sessionFile = path.join(sessionDir, `${agentName}-${sessionId}.md`);
   await writeFile(sessionFile, baseContent + contextBlock, "utf-8");
@@ -245,7 +251,11 @@ export async function ensureSessionSystemPrompt(
 
 /** Best-effort cleanup of a per-session system prompt file. */
 export async function cleanupSessionSystemPrompt(sessionFile: string): Promise<void> {
-  try { await unlink(sessionFile); } catch { /* best-effort */ }
+  try {
+    await unlink(sessionFile);
+  } catch {
+    /* best-effort */
+  }
 }
 
 /** Reset verified dirs cache (for testing). */

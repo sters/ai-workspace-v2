@@ -14,18 +14,13 @@ type CheckUpdateResponse = UpdateCheckResult & {
 
 export default function CheckUpdatePage() {
   useDocumentTitle("Check Update");
-  const { data, error, isLoading, mutate } = useSWR<CheckUpdateResponse>(
-    "/api/check-update",
-    fetcher,
-    { revalidateOnFocus: false }
-  );
+  const { data, error, isLoading, mutate } = useSWR<CheckUpdateResponse>("/api/check-update", fetcher, {
+    revalidateOnFocus: false,
+  });
 
   return (
     <div>
-      <PageHeader
-        title="Check Update"
-        onRefresh={() => mutate()}
-      />
+      <PageHeader title="Check Update" onRefresh={() => mutate()} />
 
       <FetchStatus
         isLoading={isLoading}
@@ -36,9 +31,7 @@ export default function CheckUpdatePage() {
       />
 
       {data && !data.error && data.devMode && (
-        <Callout variant="info">
-          Running in development mode. Updates are managed via git.
-        </Callout>
+        <Callout variant="info">Running in development mode. Updates are managed via git.</Callout>
       )}
 
       {data && !data.error && !data.devMode && (
@@ -56,15 +49,10 @@ export default function CheckUpdatePage() {
             )}
             {data.updateAvailable ? (
               <Callout variant="warning">
-                Update available! Run:{" "}
-                <code className="text-xs">
-                  bunx github:sters/ai-workspace-v2 --self-update
-                </code>
+                Update available! Run: <code className="text-xs">bunx github:sters/ai-workspace-v2 --self-update</code>
               </Callout>
             ) : (
-              <p className="text-muted-foreground">
-                You are running the latest version.
-              </p>
+              <p className="text-muted-foreground">You are running the latest version.</p>
             )}
           </div>
         </Card>

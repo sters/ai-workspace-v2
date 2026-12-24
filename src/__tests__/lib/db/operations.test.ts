@@ -9,12 +9,7 @@ import {
 } from "@/lib/db";
 import type { Operation } from "@/types/operation";
 
-function makeOp(
-  id: string,
-  status: Operation["status"],
-  startedAt: string,
-  workspace = "ws-1",
-): Operation {
+function makeOp(id: string, status: Operation["status"], startedAt: string, workspace = "ws-1"): Operation {
   return {
     id,
     type: "execute",
@@ -78,7 +73,13 @@ describe("db/operations: listRecentFinishedOperations with a filter", () => {
     getDb();
   });
 
-  function finish(id: string, type: Operation["type"], status: "completed" | "failed", minute: number, workspace = "ws-1") {
+  function finish(
+    id: string,
+    type: Operation["type"],
+    status: "completed" | "failed",
+    minute: number,
+    workspace = "ws-1",
+  ) {
     const at = `2026-01-01T00:${String(minute).padStart(2, "0")}:00Z`;
     insertOperation({ ...makeOp(id, "running", at, workspace), type });
     updateOperationStatus(id, status, at);
@@ -96,7 +97,9 @@ describe("db/operations: listRecentFinishedOperations with a filter", () => {
     finish("c", "execute", "failed", 3, "other");
     expect(listRecentFinishedOperations(10, { statuses: ["failed"] }).map((o) => o.id)).toEqual(["c", "a"]);
     expect(listRecentFinishedOperations(10, { workspace: "widg" }).map((o) => o.id)).toEqual(["b", "a"]);
-    expect(listRecentFinishedOperations(10, { statuses: ["failed"], workspace: "widg" }).map((o) => o.id)).toEqual(["a"]);
+    expect(listRecentFinishedOperations(10, { statuses: ["failed"], workspace: "widg" }).map((o) => o.id)).toEqual([
+      "a",
+    ]);
   });
 
   it("matches any of several types or outcomes", () => {
@@ -104,7 +107,11 @@ describe("db/operations: listRecentFinishedOperations with a filter", () => {
     finish("e", "execute", "failed", 2);
     finish("h", "harvest-lessons", "completed", 3);
     expect(listRecentFinishedOperations(10, { types: ["review", "execute"] }).map((o) => o.id)).toEqual(["e", "r"]);
-    expect(listRecentFinishedOperations(10, { statuses: ["completed", "failed"] }).map((o) => o.id)).toEqual(["h", "e", "r"]);
+    expect(listRecentFinishedOperations(10, { statuses: ["completed", "failed"] }).map((o) => o.id)).toEqual([
+      "h",
+      "e",
+      "r",
+    ]);
     expect(listRecentFinishedOperations(10, { types: [] })).toEqual([]);
   });
 

@@ -79,5 +79,4 @@ describe("db/suggestions", () => {
     const ok = dismissSuggestion("nonexistent");
     expect(ok).toBe(false);
   });
-
 });

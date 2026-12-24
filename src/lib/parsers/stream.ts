@@ -22,11 +22,7 @@ export function buildPermissionString(toolName: string, bashCommand?: string): s
  * Detect whether a tool_result error message indicates a permission denial.
  * Matches patterns emitted by Claude Code CLI when a tool is not in the allow list.
  */
-const PERMISSION_DENIAL_PATTERNS = [
-  /requires? (?:explicit )?approval/i,
-  /haven't granted it yet/i,
-  /was blocked/i,
-];
+const PERMISSION_DENIAL_PATTERNS = [/requires? (?:explicit )?approval/i, /haven't granted it yet/i, /was blocked/i];
 
 export function isPermissionDenialMessage(text: string): boolean {
   // Exclude sibling-error wrappers
@@ -53,9 +49,7 @@ export function enrichPermissionDenials(entries: LogEntry[]): LogEntry[] {
       const call = toolCalls.get(e.toolId);
       if (call) {
         // Extract bash command from summary ("$ cmd args..." → "cmd args...")
-        const bashCmd = call.toolName === "Bash"
-          ? call.summary.replace(/^\$\s*/, "")
-          : undefined;
+        const bashCmd = call.toolName === "Bash" ? call.summary.replace(/^\$\s*/, "") : undefined;
         result.push({
           kind: "permission_denial",
           toolName: call.toolName,
@@ -143,9 +137,8 @@ export function parseStreamEvent(raw: string): LogEntry[] {
   // SDK assistant message: { type: "assistant", message: { content: [...] } }
   if (parsed.type === "assistant" && parsed.message?.content) {
     if (parsed.error) {
-      const hint = parsed.error === "authentication_failed"
-        ? '\nRun "claude login" in your terminal to re-authenticate.'
-        : "";
+      const hint =
+        parsed.error === "authentication_failed" ? '\nRun "claude login" in your terminal to re-authenticate.' : "";
       entries.push({
         kind: "error",
         content: `API error: ${parsed.error}${hint}`,
@@ -234,12 +227,8 @@ export function parseStreamEvent(raw: string): LogEntry[] {
     if (parsed.is_error && parsed.errors?.length) {
       parts.push(...parsed.errors);
     }
-    const cost = parsed.total_cost_usd != null
-      ? `$${parsed.total_cost_usd.toFixed(4)}`
-      : undefined;
-    const duration = parsed.duration_ms != null
-      ? `${(parsed.duration_ms / 1000).toFixed(1)}s`
-      : undefined;
+    const cost = parsed.total_cost_usd != null ? `$${parsed.total_cost_usd.toFixed(4)}` : undefined;
+    const duration = parsed.duration_ms != null ? `${(parsed.duration_ms / 1000).toFixed(1)}s` : undefined;
     if (parts.length > 0 || cost || duration) {
       entries.push({
         kind: "result",
@@ -329,9 +318,7 @@ const NO_PHASE = -1;
  * Scans in reverse and stops at the first result of an earlier phase, so the
  * cost is bounded by the final phase rather than by the whole run.
  */
-export function extractResultSummary(
-  events: OperationEvent[],
-): OperationResultSummary | undefined {
+export function extractResultSummary(events: OperationEvent[]): OperationResultSummary | undefined {
   // Reverse order, so the first result found is the run's last.
   const found: OperationResult[] = [];
   const seenLabels = new Set<string>();

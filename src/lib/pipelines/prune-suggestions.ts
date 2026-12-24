@@ -6,10 +6,7 @@ import { STEP_TYPES } from "@/types/pipeline";
 import type { WorkspaceSuggestion } from "@/types/suggestion";
 import type { WorkspaceRepo } from "@/types/workspace";
 
-export function matchSuggestionToRepo(
-  targetRepository: string,
-  repos: WorkspaceRepo[],
-): WorkspaceRepo | null {
+export function matchSuggestionToRepo(targetRepository: string, repos: WorkspaceRepo[]): WorkspaceRepo | null {
   if (!targetRepository) return null;
 
   // 1. Exact repoPath match (e.g. "github.com/org/repo")
@@ -21,9 +18,7 @@ export function matchSuggestionToRepo(
   if (byName) return byName;
 
   // 3. Suffix match (e.g. "org/repo" matches "github.com/org/repo")
-  const bySuffix = repos.find(
-    (r) => r.repoPath.endsWith(`/${targetRepository}`),
-  );
+  const bySuffix = repos.find((r) => r.repoPath.endsWith(`/${targetRepository}`));
   if (bySuffix) return bySuffix;
 
   return null;
@@ -70,22 +65,15 @@ export function buildPruneSuggestionsPipeline(): PipelinePhase[] {
         for (const s of unmatched) {
           dismissSuggestion(s.id);
           autoDismissed++;
-          ctx.emitStatus(
-            `Auto-dismissed "${s.title}" (repo "${s.targetRepository}" not found locally)`,
-          );
+          ctx.emitStatus(`Auto-dismissed "${s.title}" (repo "${s.targetRepository}" not found locally)`);
         }
 
         if (grouped.size === 0) {
-          ctx.emitResult(
-            `All ${autoDismissed} suggestion(s) auto-dismissed (no matching local repositories).`,
-          );
+          ctx.emitResult(`All ${autoDismissed} suggestion(s) auto-dismissed (no matching local repositories).`);
           return true;
         }
 
-        const totalToCheck = [...grouped.values()].reduce(
-          (sum, g) => sum + g.suggestions.length,
-          0,
-        );
+        const totalToCheck = [...grouped.values()].reduce((sum, g) => sum + g.suggestions.length, 0);
         ctx.emitResult(
           `${totalToCheck} suggestion(s) across ${grouped.size} repo(s) to check with AI. ${autoDismissed} auto-dismissed.`,
         );
@@ -163,9 +151,7 @@ export function buildPruneSuggestionsPipeline(): PipelinePhase[] {
             continue;
           }
 
-          const resultMap = new Map(
-            parsed.results.map((r) => [r.id, r]),
-          );
+          const resultMap = new Map(parsed.results.map((r) => [r.id, r]));
 
           for (const s of suggestions) {
             totalChecked++;
@@ -173,13 +159,9 @@ export function buildPruneSuggestionsPipeline(): PipelinePhase[] {
             if (r?.resolved) {
               dismissSuggestion(s.id);
               totalDismissed++;
-              ctx.emitStatus(
-                `[${repo.repoName}] Dismissed "${s.title}" -- ${r.reason}`,
-              );
+              ctx.emitStatus(`[${repo.repoName}] Dismissed "${s.title}" -- ${r.reason}`);
             } else if (r) {
-              ctx.emitStatus(
-                `[${repo.repoName}] Kept "${s.title}" -- ${r.reason}`,
-              );
+              ctx.emitStatus(`[${repo.repoName}] Kept "${s.title}" -- ${r.reason}`);
             }
           }
         }

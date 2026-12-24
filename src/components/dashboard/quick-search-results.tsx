@@ -10,13 +10,8 @@ function SearchMatchLines({ matches }: { matches: QuickSearchResult["matches"] }
   return (
     <div className="mt-2 space-y-0.5 border-t pt-2">
       {matches.slice(0, 5).map((match) => (
-        <div
-          key={match.lineNumber}
-          className="flex gap-2 text-xs font-mono"
-        >
-          <span className="shrink-0 text-muted-foreground w-6 text-right">
-            {match.lineNumber}
-          </span>
+        <div key={match.lineNumber} className="flex gap-2 text-xs font-mono">
+          <span className="shrink-0 text-muted-foreground w-6 text-right">{match.lineNumber}</span>
           <span className="truncate">{match.line}</span>
         </div>
       ))}
@@ -37,11 +32,7 @@ function SearchExcerpts({ excerpts }: { excerpts: string[] }) {
           {excerpt}
         </div>
       ))}
-      {excerpts.length > 5 && (
-        <div className="text-xs text-muted-foreground">
-          ...and {excerpts.length - 5} more
-        </div>
-      )}
+      {excerpts.length > 5 && <div className="text-xs text-muted-foreground">...and {excerpts.length - 5} more</div>}
     </div>
   );
 }
@@ -53,9 +44,7 @@ function useWorkspaceMap() {
   for (const ws of workspaces) {
     wsMap.set(ws.name, ws);
   }
-  const askingWorkspaces = new Set(
-    operations.filter((op) => op.hasPendingAsk).map((op) => op.workspace),
-  );
+  const askingWorkspaces = new Set(operations.filter((op) => op.hasPendingAsk).map((op) => op.workspace));
   return { wsMap, runningWorkspaces, askingWorkspaces };
 }
 
@@ -86,18 +75,14 @@ export function QuickSearchResults({
   if (!data) return null;
 
   if (data.results.length === 0) {
-    return (
-      <StatusText>
-        No results found for &quot;{data.query}&quot;.
-      </StatusText>
-    );
+    return <StatusText>No results found for &quot;{data.query}&quot;.</StatusText>;
   }
 
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        {data.totalMatches} match{data.totalMatches !== 1 ? "es" : ""} in{" "}
-        {data.results.length} workspace{data.results.length !== 1 ? "s" : ""}
+        {data.totalMatches} match{data.totalMatches !== 1 ? "es" : ""} in {data.results.length} workspace
+        {data.results.length !== 1 ? "s" : ""}
       </p>
       {data.results.map((result) => {
         const ws = wsMap.get(result.workspaceName);
@@ -118,13 +103,7 @@ export function QuickSearchResults({
   );
 }
 
-export function DeepSearchResults({
-  data,
-  error,
-}: {
-  data: DeepSearchResponse | null;
-  error: string | null;
-}) {
+export function DeepSearchResults({ data, error }: { data: DeepSearchResponse | null; error: string | null }) {
   const { wsMap, runningWorkspaces, askingWorkspaces } = useWorkspaceMap();
 
   if (error) {
@@ -134,11 +113,7 @@ export function DeepSearchResults({
   if (!data) return null;
 
   if (data.results.length === 0) {
-    return (
-      <StatusText>
-        No results found for &quot;{data.query}&quot;.
-      </StatusText>
-    );
+    return <StatusText>No results found for &quot;{data.query}&quot;.</StatusText>;
   }
 
   return (

@@ -55,7 +55,15 @@ function ok(overrides: Record<string, unknown> = {}) {
     data: {
       workspace: "bugfix-login-crash-20260911",
       workspacePath: "/ws/bugfix-login-crash-20260911",
-      repositories: [{ repoPath: WEB.repoPath, repoName: "web", branchName: "bugfix/login-crash", baseBranch: "main", worktreePath: "/ws/x" }],
+      repositories: [
+        {
+          repoPath: WEB.repoPath,
+          repoName: "web",
+          branchName: "bugfix/login-crash",
+          baseBranch: "main",
+          worktreePath: "/ws/x",
+        },
+      ],
       pullRequests: [],
       problems: [],
       log: [],
@@ -198,10 +206,7 @@ describe("NewWorkspaceForm: Start chat", () => {
     fireEvent.click(screen.getByRole("button", { name: /start chat/i }));
 
     await waitFor(() => expect(mockPostJson).toHaveBeenCalled());
-    expect(mockPostJson.mock.calls[0][1].repositories).toEqual([
-      "github.com/acme/infra",
-      "github.com/acme/tools",
-    ]);
+    expect(mockPostJson.mock.calls[0][1].repositories).toEqual(["github.com/acme/infra", "github.com/acme/tools"]);
   });
 
   it("follows the server into the chat it started on the note", async () => {
@@ -227,9 +232,7 @@ describe("NewWorkspaceForm: Start chat", () => {
     fireEvent.click(screen.getByRole("button", { name: /start chat/i }));
 
     await waitFor(() =>
-      expect(mockPush).toHaveBeenCalledWith(
-        "/workspace/bugfix-login-crash-20260911/chat/interactive",
-      ),
+      expect(mockPush).toHaveBeenCalledWith("/workspace/bugfix-login-crash-20260911/chat/interactive"),
     );
     expect(peekChatHandoff("bugfix-login-crash-20260911")).toBeNull();
   });
@@ -250,9 +253,7 @@ describe("NewWorkspaceForm: Start chat", () => {
   });
 
   it("reports a chat that could not start, with a chat that carries the note one click away", async () => {
-    mockPostJson.mockResolvedValue(
-      ok({ start: { kind: "failed", what: "chat", error: "Chat server unreachable" } }),
-    );
+    mockPostJson.mockResolvedValue(ok({ start: { kind: "failed", what: "chat", error: "Chat server unreachable" } }));
     render(<NewWorkspaceForm />);
     fillName("n");
     fireEvent.click(screen.getByRole("checkbox", { name: /acme\/web/ }));
@@ -396,9 +397,7 @@ describe("NewWorkspaceForm: Start chat", () => {
       fireEvent.click(screen.getByRole("button", { name: /start review/i }));
 
       await waitFor(() =>
-        expect(mockPush).toHaveBeenCalledWith(
-          "/workspace/bugfix-login-crash-20260911/operations?operationId=op-1",
-        ),
+        expect(mockPush).toHaveBeenCalledWith("/workspace/bugfix-login-crash-20260911/operations?operationId=op-1"),
       );
       expect(mockPostJson).toHaveBeenCalledTimes(1);
     });
@@ -413,9 +412,7 @@ describe("NewWorkspaceForm: Start chat", () => {
       const button = screen.getByRole("button", { name: /start review/i });
       fireEvent.click(button);
 
-      await waitFor(() =>
-        expect(screen.getByText(/too many concurrent operations/i)).toBeInTheDocument(),
-      );
+      await waitFor(() => expect(screen.getByText(/too many concurrent operations/i)).toBeInTheDocument());
       expect(mockPush).not.toHaveBeenCalled();
       expect(screen.getByRole("link", { name: /open the workspace/i })).toHaveAttribute(
         "href",

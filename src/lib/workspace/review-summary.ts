@@ -12,9 +12,21 @@ import type { FindingConfidence } from "@/types/review-findings";
 import type { CompletionVerification, CriterionStatus, TodoItemStatus } from "@/types/review-verification";
 
 const CRITERION_STATUSES: readonly CriterionStatus[] = ["SATISFIED", "UNSATISFIED", "PARTIAL", "PENDING-HUMAN"];
-const TODO_STATUSES: readonly TodoItemStatus[] = ["VERIFIED", "UNVERIFIED", "PARTIAL", "INCOMPLETE", "UNMARKED", "SKIPPED"];
+const TODO_STATUSES: readonly TodoItemStatus[] = [
+  "VERIFIED",
+  "UNVERIFIED",
+  "PARTIAL",
+  "INCOMPLETE",
+  "UNMARKED",
+  "SKIPPED",
+];
 
-const titleCase = (s: string) => s.toLowerCase().split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+const titleCase = (s: string) =>
+  s
+    .toLowerCase()
+    .split("-")
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");
 const pct = (n: number, d: number) => (d === 0 ? "n/a" : `${Math.round((n / d) * 100)}%`);
 
 /** A `(manual)` criterion is a handoff to a human, whatever the verifier called it. */
@@ -36,12 +48,19 @@ function readmeCounts(v: CompletionVerification) {
 
 /** Done means verified, or done without the checkbox ticked; a skipped item is out of the plan. */
 function todoCounts(v: CompletionVerification) {
-  const counts = countBy(TODO_STATUSES, v.todoItems.map((i) => i.status));
+  const counts = countBy(
+    TODO_STATUSES,
+    v.todoItems.map((i) => i.status),
+  );
   return { counts, completed: counts.VERIFIED + counts.UNMARKED, total: v.todoItems.length - counts.SKIPPED };
 }
 
 function statusTable(statuses: readonly string[], counts: Record<string, number>): string {
-  return ["| Status | Count |", "|--------|-------|", ...statuses.map((s) => `| ${titleCase(s)} | ${counts[s]} |`)].join("\n");
+  return [
+    "| Status | Count |",
+    "|--------|-------|",
+    ...statuses.map((s) => `| ${titleCase(s)} | ${counts[s]} |`),
+  ].join("\n");
 }
 
 export function renderReadmeVerification(repoName: string, v: CompletionVerification): string {
@@ -66,7 +85,9 @@ export function renderReadmeVerification(repoName: string, v: CompletionVerifica
       ...(r.notes ? [`- **Notes**: ${r.notes}`] : []),
       "",
     ]),
-    ...(manual.length > 0 ? ["## Manual Verification / Handoff", "", ...manual.map((r) => `- [ ] ${r.requirement}`), ""] : []),
+    ...(manual.length > 0
+      ? ["## Manual Verification / Handoff", "", ...manual.map((r) => `- [ ] ${r.requirement}`), ""]
+      : []),
     ...(v.recommendations.length > 0 ? ["## Recommendations", "", ...v.recommendations.map((r) => `- ${r}`), ""] : []),
   ].join("\n");
 }
@@ -113,11 +134,24 @@ const SECTION_OF: Record<string, keyof ReportItems> = {
 };
 
 const LIST_ITEM = /^(?:[-*]|\d+\.)\s+(.*)$/;
-const isNone = (text: string) => /^none\b/i.test(text.replace(/^(?:[-*]|\d+\.)\s+/, "").replace(/\*/g, "").trim());
+const isNone = (text: string) =>
+  /^none\b/i.test(
+    text
+      .replace(/^(?:[-*]|\d+\.)\s+/, "")
+      .replace(/\*/g, "")
+      .trim(),
+  );
 
 function toItem(raw: string): ReportItem {
-  const confidence = (/\(Confidence:\s*(high|medium|low)\)/i.exec(raw)?.[1]?.toLowerCase() ?? "medium") as FindingConfidence;
-  return { text: raw.replace(/\s*\(Confidence:[^)]*\)/i, "").replace(/\*\*/g, "").trim(), confidence };
+  const confidence = (/\(Confidence:\s*(high|medium|low)\)/i.exec(raw)?.[1]?.toLowerCase() ??
+    "medium") as FindingConfidence;
+  return {
+    text: raw
+      .replace(/\s*\(Confidence:[^)]*\)/i, "")
+      .replace(/\*\*/g, "")
+      .trim(),
+    confidence,
+  };
 }
 
 /**
@@ -185,7 +219,11 @@ export interface FixVerificationRow {
 export function parseFixVerificationTable(markdown: string): FixVerificationRow[] {
   const rows: FixVerificationRow[] = [];
   for (const line of markdown.split("\n")) {
-    const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    const cells = line
+      .trim()
+      .replace(/^\||\|$/g, "")
+      .split("|")
+      .map((c) => c.trim());
     if (cells.length < 3 || !/^\d+$/.test(cells[0])) continue;
     rows.push({ number: cells[0], ask: cells[1], status: cells[2].replace(/\*/g, "").toUpperCase() });
   }
@@ -241,9 +279,13 @@ export function buildReviewSummary(input: ReviewSummaryInput): string {
       : [];
     const recurring = r.review?.recurring ?? [];
     if (!r.review) failed.push(`- ${r.repoName}: the code reviewer wrote no ${r.reviewFile}`);
-    if (!r.verification) failed.push(`- ${r.repoName}: the completion verifier returned no result, so README and TODO completion are unverified`);
+    if (!r.verification)
+      failed.push(
+        `- ${r.repoName}: the completion verifier returned no result, so README and TODO completion are unverified`,
+      );
 
-    for (const f of findings.filter((f) => f.severity === "critical")) top.push(`[${r.repoName}] Critical: ${f.text} (Confidence: ${f.confidence})`);
+    for (const f of findings.filter((f) => f.severity === "critical"))
+      top.push(`[${r.repoName}] Critical: ${f.text} (Confidence: ${f.confidence})`);
 
     const lines = [`### ${r.repoName}`, "", `- **Review File**: ${link(r.reviewFile)}`];
     if (r.verification) {
@@ -255,23 +297,46 @@ export function buildReviewSummary(input: ReviewSummaryInput): string {
 
     lines.push("", "#### Code Review", "", codeReviewTable(findings, recurring.length), "");
     const notable = findings.filter((f) => f.severity !== "suggestion");
-    if (notable.length > 0) lines.push(...notable.map((f, i) => `${i + 1}. [${f.severity}] ${f.text} (Confidence: ${f.confidence})`), "");
-    if (recurring.length > 0) lines.push("Recurring (previously accepted), excluded from the counts above:", "", ...recurring.map((l) => `- ${l}`), "");
+    if (notable.length > 0)
+      lines.push(...notable.map((f, i) => `${i + 1}. [${f.severity}] ${f.text} (Confidence: ${f.confidence})`), "");
+    if (recurring.length > 0)
+      lines.push(
+        "Recurring (previously accepted), excluded from the counts above:",
+        "",
+        ...recurring.map((l) => `- ${l}`),
+        "",
+      );
 
     if (r.verification) {
       const v = r.verification.data;
       const { counts, autoTotal } = readmeCounts(v);
-      lines.push("#### README Verification", "", statusTable(CRITERION_STATUSES, counts), "", `**Satisfaction Rate**: ${pct(counts.SATISFIED, autoTotal)} (${counts.SATISFIED} / ${autoTotal})`, "");
+      lines.push(
+        "#### README Verification",
+        "",
+        statusTable(CRITERION_STATUSES, counts),
+        "",
+        `**Satisfaction Rate**: ${pct(counts.SATISFIED, autoTotal)} (${counts.SATISFIED} / ${autoTotal})`,
+        "",
+      );
       for (const req of v.requirements) {
         const status = criterionStatus(req);
-        if (status === "UNSATISFIED" || status === "PARTIAL") top.push(`[${r.repoName}] README criterion ${status}: ${req.requirement}`);
+        if (status === "UNSATISFIED" || status === "PARTIAL")
+          top.push(`[${r.repoName}] README criterion ${status}: ${req.requirement}`);
       }
       const manual = v.requirements.filter((req) => criterionStatus(req) === "PENDING-HUMAN");
-      if (manual.length > 0) lines.push("Manual verification needed:", "", ...manual.map((req) => `- [ ] ${req.requirement}`), "");
+      if (manual.length > 0)
+        lines.push("Manual verification needed:", "", ...manual.map((req) => `- [ ] ${req.requirement}`), "");
 
       if (r.verification.todoFile) {
         const t = todoCounts(v);
-        lines.push("#### TODO Verification", "", statusTable(TODO_STATUSES, t.counts), "", `**Completion Rate**: ${pct(t.completed, t.total)} (${t.completed} / ${t.total})`, "");
+        lines.push(
+          "#### TODO Verification",
+          "",
+          statusTable(TODO_STATUSES, t.counts),
+          "",
+          `**Completion Rate**: ${pct(t.completed, t.total)} (${t.completed} / ${t.total})`,
+          "",
+        );
         for (const item of v.todoItems.filter((i) => i.status === "UNVERIFIED" || i.status === "INCOMPLETE")) {
           top.push(`[${r.repoName}] TODO ${item.status}: ${item.item}`);
         }
@@ -281,11 +346,16 @@ export function buildReviewSummary(input: ReviewSummaryInput): string {
     if (r.constraints) {
       lines.push("#### Constraint Verification", "");
       if ("undeclared" in r.constraints) {
-        lines.push("No constraint commands are declared for this repository, so none ran. This is missing coverage, not a pass.", "");
+        lines.push(
+          "No constraint commands are declared for this repository, so none ran. This is missing coverage, not a pass.",
+          "",
+        );
       } else {
         lines.push("| Constraint | Status | Exit Code | Duration |", "|------------|--------|-----------|----------|");
         for (const c of r.constraints.results) {
-          lines.push(`| ${cell(c.label)} | ${c.status} | ${c.timedOut ? "timeout" : c.exitCode ?? "-"} | ${(c.durationMs / 1000).toFixed(1)}s |`);
+          lines.push(
+            `| ${cell(c.label)} | ${c.status} | ${c.timedOut ? "timeout" : (c.exitCode ?? "-")} | ${(c.durationMs / 1000).toFixed(1)}s |`,
+          );
           if (c.status === "FAIL") top.push(`[${r.repoName}] Constraint FAIL: ${c.label} (\`${c.command}\`)`);
         }
         lines.push("");
@@ -293,8 +363,16 @@ export function buildReviewSummary(input: ReviewSummaryInput): string {
     }
 
     if (r.fixes) {
-      lines.push("#### Requested Fix Verification", "", "| # | Ask | Status |", "|---|-----|--------|", ...r.fixes.rows.map((f) => `| ${f.number} | ${cell(f.ask)} | ${f.status} |`), "");
-      for (const f of r.fixes.rows.filter((f) => UNFINISHED_FIX.has(f.status))) top.push(`[${r.repoName}] Requested fix ${f.status}: ${f.ask}`);
+      lines.push(
+        "#### Requested Fix Verification",
+        "",
+        "| # | Ask | Status |",
+        "|---|-----|--------|",
+        ...r.fixes.rows.map((f) => `| ${f.number} | ${cell(f.ask)} | ${f.status} |`),
+        "",
+      );
+      for (const f of r.fixes.rows.filter((f) => UNFINISHED_FIX.has(f.status)))
+        top.push(`[${r.repoName}] Requested fix ${f.status}: ${f.ask}`);
       if (r.fixes.rows.length === 0) failed.push(`- ${r.repoName}: ${link(r.fixes.file)} has no status table to read`);
     }
 
@@ -309,10 +387,24 @@ export function buildReviewSummary(input: ReviewSummaryInput): string {
       ...items.suggestion.map((i) => ({ ...i, severity: "suggestion" })),
     ];
     for (const i of items.critical) top.unshift(`[cross-repository] Critical: ${i.text} (Confidence: ${i.confidence})`);
-    const lines = ["## Cross-Repository", "", `- **Review File**: ${link(file)}`, "", codeReviewTable(all, items.recurring.length), ""];
+    const lines = [
+      "## Cross-Repository",
+      "",
+      `- **Review File**: ${link(file)}`,
+      "",
+      codeReviewTable(all, items.recurring.length),
+      "",
+    ];
     const notable = all.filter((i) => i.severity !== "suggestion");
-    if (notable.length > 0) lines.push(...notable.map((f, i) => `${i + 1}. [${f.severity}] ${f.text} (Confidence: ${f.confidence})`), "");
-    if (items.recurring.length > 0) lines.push("Recurring (previously accepted), excluded from the counts above:", "", ...items.recurring.map((l) => `- ${l}`), "");
+    if (notable.length > 0)
+      lines.push(...notable.map((f, i) => `${i + 1}. [${f.severity}] ${f.text} (Confidence: ${f.confidence})`), "");
+    if (items.recurring.length > 0)
+      lines.push(
+        "Recurring (previously accepted), excluded from the counts above:",
+        "",
+        ...items.recurring.map((l) => `- ${l}`),
+        "",
+      );
     sections.push(lines.join("\n"));
   }
 

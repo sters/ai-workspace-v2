@@ -27,8 +27,7 @@ function seedSessions(...inits: FakeSessionInit[]) {
       exited: init.exited ?? false,
     });
   }
-  (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions =
-    sessions;
+  (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions = sessions;
 }
 
 async function listSessions(): Promise<ChatSessionInfo[]> {
@@ -38,8 +37,7 @@ async function listSessions(): Promise<ChatSessionInfo[]> {
 
 describe("handleSessionsList", () => {
   beforeEach(() => {
-    (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions =
-      new Map();
+    (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions = new Map();
   });
 
   it("reports a session whose PTY wrote just now as busy", async () => {

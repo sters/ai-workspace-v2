@@ -25,7 +25,14 @@ import { VerificationBrowser } from "@/components/workspace/verification-browser
 import { peekChatHandoff } from "@/lib/chat-handoff";
 
 function file(path: string): ArtifactEntry {
-  return { path, name: path.split("/").pop()!, depth: path.split("/").length - 1, isDir: false, size: 1, modifiedAt: 0 };
+  return {
+    path,
+    name: path.split("/").pop()!,
+    depth: path.split("/").length - 1,
+    isDir: false,
+    size: 1,
+    modifiedAt: 0,
+  };
 }
 
 beforeEach(() => {
@@ -88,7 +95,9 @@ describe("VerificationBrowser", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Chat about this/ }));
-    fireEvent.change(screen.getByRole("dialog").querySelector("textarea")!, { target: { value: "why did step 3 fail?" } });
+    fireEvent.change(screen.getByRole("dialog").querySelector("textarea")!, {
+      target: { value: "why did step 3 fail?" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /Start chat/ }));
 
     const startPrompt = peekChatHandoff("ws")?.startPrompt ?? "";

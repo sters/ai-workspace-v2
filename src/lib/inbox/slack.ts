@@ -78,10 +78,18 @@ function itemKeyOf(event: SlackMessageEvent, body: SlackMessageBody): string {
   return isDm(event) ? event.channel : `${event.channel}:${body.thread_ts ?? body.ts}`;
 }
 
-function sectionOf(event: SlackMessageEvent, body: SlackMessageBody, ctx: SlackInboxContext): Exclude<InboxSection, "pr"> | null {
+function sectionOf(
+  event: SlackMessageEvent,
+  body: SlackMessageBody,
+  ctx: SlackInboxContext,
+): Exclude<InboxSection, "pr"> | null {
   const text = body.text ?? "";
   if (isDm(event) || text.includes(`<@${ctx.me}>`)) return "personal";
-  if ((ctx.broadcastMentions && BROADCAST.test(text)) || [...text.matchAll(SUBTEAM)].some((m) => ctx.myGroups.has(m[1]))) return "broadcast";
+  if (
+    (ctx.broadcastMentions && BROADCAST.test(text)) ||
+    [...text.matchAll(SUBTEAM)].some((m) => ctx.myGroups.has(m[1]))
+  )
+    return "broadcast";
   if (body.thread_ts && body.thread_ts !== body.ts && ctx.isMyThread(event.channel, body.thread_ts)) return "thread";
   return null;
 }
@@ -105,7 +113,13 @@ export function classifySlackMessage(event: SlackMessageEvent, ctx: SlackInboxCo
   if (body.user === ctx.me) {
     // An edit of the person's own message is not a new reply.
     if (event.subtype === "message_changed") return IGNORE;
-    return { kind: "mine", channel: event.channel, threadTs: body.thread_ts ?? body.ts, itemKey: itemKeyOf(event, body), ts: body.ts };
+    return {
+      kind: "mine",
+      channel: event.channel,
+      threadTs: body.thread_ts ?? body.ts,
+      itemKey: itemKeyOf(event, body),
+      ts: body.ts,
+    };
   }
 
   const section = sectionOf(event, body, ctx);
@@ -148,7 +162,11 @@ export function applySlackAction(action: SlackInboxAction, details: SlackActionD
     section: action.section,
     title: details?.title ?? action.channel,
     url: details?.itemUrl ?? null,
-    meta: { channel: action.channel, channelType: action.channelType, ...(action.threadTs && { threadTs: action.threadTs }) },
+    meta: {
+      channel: action.channel,
+      channelType: action.channelType,
+      ...(action.threadTs && { threadTs: action.threadTs }),
+    },
   });
   const added = addInboxEntry(id, {
     ...action.entry,

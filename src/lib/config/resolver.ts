@@ -48,12 +48,14 @@ export function normalizeRawConfig(raw: Record<string, unknown>): Partial<AppCon
   // into the new `openers` array. Only applied if `openers` isn't already set
   // (so explicit user values win and the migration is idempotent).
   const hasOpeners = Array.isArray((result as Record<string, unknown>).openers);
-  const legacyEditor = typeof (result as Record<string, unknown>).editor === "string"
-    ? ((result as Record<string, unknown>).editor as string)
-    : null;
-  const legacyTerminal = typeof (result as Record<string, unknown>).terminal === "string"
-    ? ((result as Record<string, unknown>).terminal as string)
-    : null;
+  const legacyEditor =
+    typeof (result as Record<string, unknown>).editor === "string"
+      ? ((result as Record<string, unknown>).editor as string)
+      : null;
+  const legacyTerminal =
+    typeof (result as Record<string, unknown>).terminal === "string"
+      ? ((result as Record<string, unknown>).terminal as string)
+      : null;
   if (!hasOpeners && (legacyEditor || legacyTerminal)) {
     const migrated: Opener[] = [];
     if (legacyEditor) migrated.push({ name: "Editor (VSCode)", command: legacyEditor });
@@ -75,9 +77,7 @@ export function normalizeRawConfig(raw: Record<string, unknown>): Partial<AppCon
  * Load and parse a YAML config file. Returns a partial config object or null
  * if the file doesn't exist or fails to parse.
  */
-export function loadConfigFile(
-  filePath: string,
-): Partial<AppConfig> | null {
+export function loadConfigFile(filePath: string): Partial<AppConfig> | null {
   try {
     if (!fs.existsSync(filePath)) return null;
     const raw = fs.readFileSync(filePath, "utf-8");
@@ -99,14 +99,10 @@ function envOverrides(): Partial<AppConfig> {
   }
 
   const port = process.env.AIW_PORT ? parseInt(process.env.AIW_PORT, 10) : undefined;
-  const chatPort = process.env.AIW_CHAT_PORT
-    ? parseInt(process.env.AIW_CHAT_PORT, 10)
-    : undefined;
+  const chatPort = process.env.AIW_CHAT_PORT ? parseInt(process.env.AIW_CHAT_PORT, 10) : undefined;
   const disableAccessLogEnv = process.env.AIW_DISABLE_ACCESS_LOG;
   const disableAccessLog =
-    disableAccessLogEnv !== undefined
-      ? disableAccessLogEnv === "true" || disableAccessLogEnv === "1"
-      : undefined;
+    disableAccessLogEnv !== undefined ? disableAccessLogEnv === "true" || disableAccessLogEnv === "1" : undefined;
   if (
     (port !== undefined && !Number.isNaN(port)) ||
     (chatPort !== undefined && !Number.isNaN(chatPort)) ||
@@ -150,7 +146,10 @@ function restrictModels(cfg: AppConfig, defaults: AppConfig): AppConfig {
   };
 
   const typeOverrides: AppConfig["operations"]["typeOverrides"] = {};
-  for (const [type, override] of Object.entries(cfg.operations.typeOverrides) as [OperationType, Partial<OperationTypeSettings>][]) {
+  for (const [type, override] of Object.entries(cfg.operations.typeOverrides) as [
+    OperationType,
+    Partial<OperationTypeSettings>,
+  ][]) {
     const { model, steps, ...rest } = override;
     const kept: Partial<OperationTypeSettings> = { ...rest };
     if (keep(`operations.${type}.model`, model, undefined)) kept.model = model;
@@ -158,7 +157,9 @@ function restrictModels(cfg: AppConfig, defaults: AppConfig): AppConfig {
       kept.steps = Object.fromEntries(
         Object.entries(steps).map(([step, { model: stepModel, ...stepRest }]) => [
           step,
-          keep(`operations.${type}.steps.${step}.model`, stepModel, undefined) ? { ...stepRest, model: stepModel } : stepRest,
+          keep(`operations.${type}.steps.${step}.model`, stepModel, undefined)
+            ? { ...stepRest, model: stepModel }
+            : stepRest,
         ]),
       );
     }
@@ -181,11 +182,7 @@ function restrictModels(cfg: AppConfig, defaults: AppConfig): AppConfig {
   };
 }
 
-function mergeSources(
-  defaults: AppConfig,
-  fileConfig: Partial<AppConfig> | null,
-  env: Partial<AppConfig>,
-): AppConfig {
+function mergeSources(defaults: AppConfig, fileConfig: Partial<AppConfig> | null, env: Partial<AppConfig>): AppConfig {
   const file = fileConfig ?? {};
 
   function pick<T>(envVal: T | undefined, fileVal: T | undefined, def: T): T {
@@ -200,10 +197,7 @@ function mergeSources(
   const mergedTypeOverrides: AppConfig["operations"]["typeOverrides"] = {};
 
   // Collect all operation type keys from both defaults and file
-  const allTypeKeys = new Set([
-    ...Object.keys(defaultTypeOverrides),
-    ...Object.keys(fileTypeOverrides),
-  ]);
+  const allTypeKeys = new Set([...Object.keys(defaultTypeOverrides), ...Object.keys(fileTypeOverrides)]);
 
   for (const typeKey of allTypeKeys) {
     const defOverride = defaultTypeOverrides[typeKey as OperationType];
@@ -258,11 +252,7 @@ function mergeSources(
         file.operations?.defaultInteractionLevel,
         defaults.operations.defaultInteractionLevel,
       ),
-      batchSize: pick(
-        env.operations?.batchSize,
-        file.operations?.batchSize,
-        defaults.operations.batchSize,
-      ),
+      batchSize: pick(env.operations?.batchSize, file.operations?.batchSize, defaults.operations.batchSize),
       fetchIntervalMinutes: pick(
         env.operations?.fetchIntervalMinutes,
         file.operations?.fetchIntervalMinutes,
@@ -273,16 +263,8 @@ function mergeSources(
         file.operations?.waitOutUsageLimit,
         defaults.operations.waitOutUsageLimit,
       ),
-      model: pick(
-        env.operations?.model,
-        file.operations?.model,
-        defaults.operations.model,
-      ),
-      effort: pick(
-        env.operations?.effort,
-        file.operations?.effort,
-        defaults.operations.effort,
-      ),
+      model: pick(env.operations?.model, file.operations?.model, defaults.operations.model),
+      effort: pick(env.operations?.effort, file.operations?.effort, defaults.operations.effort),
       typeOverrides: mergedTypeOverrides,
     },
     chat: {
@@ -313,10 +295,18 @@ function mergeSources(
       chatEffort: pick(env.slack?.chatEffort, file.slack?.chatEffort, defaults.slack.chatEffort),
       chatHeartbeatMs: pick(env.slack?.chatHeartbeatMs, file.slack?.chatHeartbeatMs, defaults.slack.chatHeartbeatMs),
       chatMaxTurnMs: pick(env.slack?.chatMaxTurnMs, file.slack?.chatMaxTurnMs, defaults.slack.chatMaxTurnMs),
-      chatProgressModel: pick(env.slack?.chatProgressModel, file.slack?.chatProgressModel, defaults.slack.chatProgressModel),
+      chatProgressModel: pick(
+        env.slack?.chatProgressModel,
+        file.slack?.chatProgressModel,
+        defaults.slack.chatProgressModel,
+      ),
       memoryEnabled: pick(env.slack?.memoryEnabled, file.slack?.memoryEnabled, defaults.slack.memoryEnabled),
       inboxUserId: pick(env.slack?.inboxUserId, file.slack?.inboxUserId, defaults.slack.inboxUserId),
-      inboxBroadcastMentions: pick(env.slack?.inboxBroadcastMentions, file.slack?.inboxBroadcastMentions, defaults.slack.inboxBroadcastMentions),
+      inboxBroadcastMentions: pick(
+        env.slack?.inboxBroadcastMentions,
+        file.slack?.inboxBroadcastMentions,
+        defaults.slack.inboxBroadcastMentions,
+      ),
       userToken: pick(env.slack?.userToken, file.slack?.userToken, defaults.slack.userToken),
     },
   };

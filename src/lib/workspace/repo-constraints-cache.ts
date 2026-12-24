@@ -109,10 +109,7 @@ const SELECTED_PATHS: [string, (content: string) => string][] = [
 const KEY_PATTERN = /^<!-- aiw-repo-constraints key=([0-9a-f]+) -->$/m;
 
 async function fingerprint(worktreePath: string, git: GitExec): Promise<string | null> {
-  const tree = await git(
-    ["ls-tree", "HEAD", "--", ...HASHED_PATHS, ...PRESENCE_PATHS],
-    worktreePath,
-  );
+  const tree = await git(["ls-tree", "HEAD", "--", ...HASHED_PATHS, ...PRESENCE_PATHS], worktreePath);
   if (!tree.ok) return null;
 
   const parts = [FINGERPRINT_VERSION];
@@ -187,11 +184,7 @@ export async function cachedRepoConstraints(worktreePath: string): Promise<RepoC
  * Add one repository's block to `## Repository Constraints`, in the format
  * discovery writes, creating the section when the README has none.
  */
-export function appendRepoConstraints(
-  readme: string,
-  repoName: string,
-  constraints: RepoConstraint[],
-): string {
+export function appendRepoConstraints(readme: string, repoName: string, constraints: RepoConstraint[]): string {
   const block = `### ${repoName}\n\n${formatConstraintLines(constraints)}\n`;
   const heading = readme.match(/^## Repository Constraints[ \t]*$/m);
   if (!heading) {

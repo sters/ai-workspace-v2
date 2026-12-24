@@ -1,7 +1,4 @@
-import {
-  listAllWorkspacesWithAge,
-  deleteWorkspace,
-} from "@/lib/workspace";
+import { listAllWorkspacesWithAge, deleteWorkspace } from "@/lib/workspace";
 import { getArchivedNameSet } from "@/lib/db";
 import type { PipelinePhase } from "@/types/pipeline";
 
@@ -23,13 +20,10 @@ export function buildWorkspacePrunePipeline({ days, archivedOnly }: WorkspacePru
       timeoutMs: 60 * 60 * 1000,
       maxRetries: 0,
       fn: async (ctx) => {
-        ctx.emitStatus(
-          `Scanning workspaces (threshold: ${days} days${archivedOnly ? ", archived only" : ""})...`,
-        );
+        ctx.emitStatus(`Scanning workspaces (threshold: ${days} days${archivedOnly ? ", archived only" : ""})...`);
         const all = await listAllWorkspacesWithAge(days);
         const archived = archivedOnly ? getArchivedNameSet() : null;
-        const isTarget = (name: string, isStale: boolean) =>
-          isStale && (archived === null || archived.has(name));
+        const isTarget = (name: string, isStale: boolean) => isStale && (archived === null || archived.has(name));
 
         if (all.length === 0) {
           ctx.emitResult("No workspaces found.");
@@ -45,9 +39,7 @@ export function buildWorkspacePrunePipeline({ days, archivedOnly }: WorkspacePru
           } else if (ws.isStale) {
             ctx.emitStatus(`  [KEEP]   ${ws.name}  (${ws.ageDays}d old, not archived)`);
           } else {
-            ctx.emitStatus(
-              `  [KEEP]   ${ws.name}  (${ws.ageDays}d old, ${daysUntilStale}d until stale)`,
-            );
+            ctx.emitStatus(`  [KEEP]   ${ws.name}  (${ws.ageDays}d old, ${daysUntilStale}d until stale)`);
           }
         }
 
@@ -101,8 +93,7 @@ export function buildWorkspacePrunePipeline({ days, archivedOnly }: WorkspacePru
         await Promise.all(Array.from({ length: DELETE_CONCURRENCY }, worker));
 
         ctx.emitResult(
-          `Done. Deleted ${deleted}/${stale.length} workspace(s)` +
-            (failedCount > 0 ? `, ${failedCount} failed` : ""),
+          `Done. Deleted ${deleted}/${stale.length} workspace(s)` + (failedCount > 0 ? `, ${failedCount} failed` : ""),
         );
         return failedCount === 0;
       },

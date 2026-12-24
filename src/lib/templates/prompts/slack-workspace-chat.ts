@@ -51,13 +51,8 @@ export interface SlackWorkspacePlan {
   name: string;
 }
 
-export function buildSlackWorkspacePlanPrompt(
-  description: string,
-  repositories: SelectableRepository[],
-): string {
-  const list = repositories.length > 0
-    ? repositories.map((r) => `- ${r.repoPath}`).join("\n")
-    : "(none cloned yet)";
+export function buildSlackWorkspacePlanPrompt(description: string, repositories: SelectableRepository[]): string {
+  const list = repositories.length > 0 ? repositories.map((r) => `- ${r.repoPath}`).join("\n") : "(none cloned yet)";
   return `A workspace is about to be created for the request below: one git worktree per repository you name, and a README titled with the name you give. Decide those from the request and the list alone — do not use any tools.
 
 - **repositories**: the repositories the request needs changed or examined. Take them from the cloned list, matching what the request names or plainly refers to (a repository's name, its service, a file path inside it). A repository path or a GitHub PR URL written in the request counts even when it is not in the list; give a PR URL as written, so its own branch is checked out. Name each repository once. When the request does not let you tell which repository it is about, return an empty array rather than a guess — the user is then asked to name it.
@@ -83,7 +78,14 @@ export function parseSlackWorkspacePlan(text: string | undefined): SlackWorkspac
   if (!parsed || typeof parsed !== "object") return null;
   const raw = parsed as Record<string, unknown>;
   const repositories = Array.isArray(raw.repositories)
-    ? [...new Set(raw.repositories.filter((r): r is string => typeof r === "string").map((r) => r.trim()).filter(Boolean))]
+    ? [
+        ...new Set(
+          raw.repositories
+            .filter((r): r is string => typeof r === "string")
+            .map((r) => r.trim())
+            .filter(Boolean),
+        ),
+      ]
     : [];
   const taskType = TASK_TYPES.includes(raw.taskType as TaskType) ? (raw.taskType as TaskType) : "feature";
   const name = typeof raw.name === "string" ? raw.name.trim() : "";

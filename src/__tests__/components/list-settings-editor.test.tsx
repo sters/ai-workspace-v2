@@ -5,7 +5,13 @@ import { ListSettingsEditor } from "@/components/utilities/list-settings-editor"
 describe("ListSettingsEditor", () => {
   it("adds, reorders and removes rows, then saves the list whole", async () => {
     const onSave = vi.fn(async () => null);
-    render(<ListSettingsEditor columns={[{ key: "name", label: "Name" }]} rows={[{ name: "+1" }, { name: "eyes" }]} onSave={onSave} />);
+    render(
+      <ListSettingsEditor
+        columns={[{ key: "name", label: "Name" }]}
+        rows={[{ name: "+1" }, { name: "eyes" }]}
+        onSave={onSave}
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.change(screen.getAllByRole("textbox", { name: "Name" })[2], { target: { value: "pray" } });
@@ -18,7 +24,13 @@ describe("ListSettingsEditor", () => {
   });
 
   it("shows why a save was refused", async () => {
-    render(<ListSettingsEditor columns={[{ key: "name", label: "Name" }]} rows={[{ name: "x" }]} onSave={async () => "bad name"} />);
+    render(
+      <ListSettingsEditor
+        columns={[{ key: "name", label: "Name" }]}
+        rows={[{ name: "x" }]}
+        onSave={async () => "bad name"}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("bad name")).toBeTruthy();
   });

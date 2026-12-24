@@ -13,9 +13,7 @@ function stmts(db: Database) {
     `);
   }
   if (!_getByOpId) {
-    _getByOpId = db.prepare(
-      "SELECT * FROM operation_events WHERE operation_id = ? ORDER BY id ASC",
-    );
+    _getByOpId = db.prepare("SELECT * FROM operation_events WHERE operation_id = ? ORDER BY id ASC");
   }
   return { insertEvent: _insertEvent, getByOpId: _getByOpId };
 }

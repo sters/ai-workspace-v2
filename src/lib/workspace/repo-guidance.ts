@@ -35,15 +35,7 @@ export interface RepoGuidance {
 /** Bump when the fingerprint rules change, so entries keyed by the old rules miss. */
 const FINGERPRINT_VERSION = "v1";
 
-const KEYED_PATHS = [
-  ".claude",
-  ".agents",
-  "CLAUDE.md",
-  "AGENTS.md",
-  "CONTRIBUTING.md",
-  ".github",
-  ".reviewdog.yml",
-];
+const KEYED_PATHS = [".claude", ".agents", "CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md", ".github", ".reviewdog.yml"];
 
 const KEY_LINE = /^<!-- aiw-repo-guidance key=([0-9a-f]+) -->\n/;
 const NOTE_LINE = /^<!-- .* -->\n\n?/;

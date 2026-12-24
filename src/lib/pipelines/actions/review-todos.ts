@@ -45,18 +45,18 @@ export function parseTodoReviewVerdict(text: string): TodoReviewFinding[] | null
     const { kind, item, detail, suggestedResolution } = entry as Record<string, unknown>;
     if (typeof item !== "string" || item.trim() === "") return [];
     if (typeof detail !== "string" || detail.trim() === "") return [];
-    return [{
-      // An unknown label is recorded as the weakest actionable claim rather than
-      // promoted to `risk` or `blocking`, which assert more than we were told.
-      kind: KINDS.includes(kind as TodoReviewFinding["kind"])
-        ? (kind as TodoReviewFinding["kind"])
-        : "unclear",
-      item,
-      detail,
-      ...(typeof suggestedResolution === "string" && suggestedResolution.trim() !== ""
-        ? { suggestedResolution }
-        : {}),
-    }];
+    return [
+      {
+        // An unknown label is recorded as the weakest actionable claim rather than
+        // promoted to `risk` or `blocking`, which assert more than we were told.
+        kind: KINDS.includes(kind as TodoReviewFinding["kind"]) ? (kind as TodoReviewFinding["kind"]) : "unclear",
+        item,
+        detail,
+        ...(typeof suggestedResolution === "string" && suggestedResolution.trim() !== ""
+          ? { suggestedResolution }
+          : {}),
+      },
+    ];
   });
 }
 
@@ -161,8 +161,16 @@ export function buildReviewTodosPhase(input: {
         });
 
         children.push({
-          ...(await buildTodoReviewChild({ workspace: input.workspace, wsPath: input.wsPath, repo, readmeContent, todoContent })),
-          onResultText: (text) => { rawTexts.set(repo.repoName, text); },
+          ...(await buildTodoReviewChild({
+            workspace: input.workspace,
+            wsPath: input.wsPath,
+            repo,
+            readmeContent,
+            todoContent,
+          })),
+          onResultText: (text) => {
+            rawTexts.set(repo.repoName, text);
+          },
         });
       }
 
@@ -174,9 +182,7 @@ export function buildReviewTodosPhase(input: {
       ctx.emitStatus(`Reviewing TODOs for ${children.length} repositories`);
       const results = await ctx.runChildGroup(children);
       const allSuccess = results.every(Boolean);
-      ctx.emitStatus(
-        `Review complete: ${results.filter(Boolean).length}/${results.length} succeeded`,
-      );
+      ctx.emitStatus(`Review complete: ${results.filter(Boolean).length}/${results.length} succeeded`);
 
       let unreadable = 0;
       for (const verdict of verdicts) {
@@ -209,16 +215,12 @@ export function buildReviewTodosPhase(input: {
         `Plan review found ${totalFindings} issue(s) across ${toRevise.length} repositories — revising the TODOs`,
       );
 
-      const answers = input.interactionLevel === "high"
-        ? await askAboutBlockingFindings(ctx, toRevise)
-        : undefined;
+      const answers = input.interactionLevel === "high" ? await askAboutBlockingFindings(ctx, toRevise) : undefined;
 
       const updaterPromptFile = await ensureSystemPrompt(input.wsPath, "updater");
       const reviseChildren: GroupChild[] = toRevise.map((verdict) => {
         // Each reviser sees only the answers to its own repo's questions.
-        const ownAnswers = answers?.filter((a) =>
-          verdict.findings.some((f) => f.detail === a.detail),
-        );
+        const ownAnswers = answers?.filter((a) => verdict.findings.some((f) => f.detail === a.detail));
         return {
           label: `revise-${verdict.repoName}`,
           stepType: STEP_TYPES.UPDATE_TODO,
@@ -252,7 +254,10 @@ export function buildReviewTodosPhase(input: {
         stranded.push(verdict.repoName);
       }
 
-      await normalizeRevisedTodos(ctx, toRevise.map((v) => v.todoPath));
+      await normalizeRevisedTodos(
+        ctx,
+        toRevise.map((v) => v.todoPath),
+      );
 
       ctx.emitResult(
         `**Plan review found ${totalFindings} issue(s) before execution** and applied them to ${toRevise.length} TODO file(s).\n` +
@@ -271,11 +276,7 @@ export function buildReviewTodosPhase(input: {
 
 function todoAllowedTools(wsPath: string): string[] {
   const absPrefix = wsPath.startsWith("/") ? "/" : "//";
-  return [
-    `Edit(${absPrefix}${wsPath}/TODO-*.md)`,
-    `Write(${absPrefix}${wsPath}/TODO-*.md)`,
-    "Bash(git:*)",
-  ];
+  return [`Edit(${absPrefix}${wsPath}/TODO-*.md)`, `Write(${absPrefix}${wsPath}/TODO-*.md)`, "Bash(git:*)"];
 }
 
 /**

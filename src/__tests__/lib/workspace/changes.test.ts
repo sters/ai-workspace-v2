@@ -15,7 +15,13 @@ describe("repository changes against the base branch", () => {
     const result = Bun.spawnSync(["git", "-C", repo, ...args], {
       stdout: "pipe",
       stderr: "pipe",
-      env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "t",
+        GIT_AUTHOR_EMAIL: "t@t",
+        GIT_COMMITTER_NAME: "t",
+        GIT_COMMITTER_EMAIL: "t@t",
+      },
     });
     if (!result.success) throw new Error(result.stderr.toString());
     return result.stdout.toString().trim();
@@ -56,11 +62,7 @@ describe("repository changes against the base branch", () => {
     write("keep.txt", "one\nTWO\nthree\n");
     write("src/untracked.ts", "x\ny\n");
 
-    expect(await paths()).toEqual([
-      "added:src/committed.ts",
-      "modified:keep.txt",
-      "untracked:src/untracked.ts",
-    ]);
+    expect(await paths()).toEqual(["added:src/committed.ts", "modified:keep.txt", "untracked:src/untracked.ts"]);
   });
 
   it("leaves out what the base gained after the branch was cut", async () => {

@@ -65,11 +65,7 @@ export function whenOperationFinished(id: string): Promise<void> {
   });
 }
 
-export function submitAnswer(
-  id: string,
-  toolUseId: string,
-  answers: Record<string, string>,
-): boolean {
+export function submitAnswer(id: string, toolUseId: string, answers: Record<string, string>): boolean {
   const managed = operations.get(id);
   if (!managed) return false;
   if (managed.operation.status !== "running") {
@@ -82,11 +78,13 @@ export function submitAnswer(
       data: JSON.stringify({
         type: "user",
         message: {
-          content: [{
-            type: "tool_result",
-            tool_use_id: toolUseId,
-            content: "(dismissed — operation no longer running)",
-          }],
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: toolUseId,
+              content: "(dismissed — operation no longer running)",
+            },
+          ],
         },
       }),
       timestamp: new Date().toISOString(),
@@ -117,11 +115,15 @@ export function submitAnswer(
         data: JSON.stringify({
           type: "user",
           message: {
-            content: [{
-              type: "tool_result",
-              tool_use_id: toolUseId,
-              content: Object.entries(answers).map(([q, a]) => `**${q}**\n${a}`).join("\n\n"),
-            }],
+            content: [
+              {
+                type: "tool_result",
+                tool_use_id: toolUseId,
+                content: Object.entries(answers)
+                  .map(([q, a]) => `**${q}**\n${a}`)
+                  .join("\n\n"),
+              },
+            ],
           },
         }),
         timestamp: new Date().toISOString(),
@@ -142,11 +144,13 @@ export function submitAnswer(
     data: JSON.stringify({
       type: "user",
       message: {
-        content: [{
-          type: "tool_result",
-          tool_use_id: toolUseId,
-          content: "(dismissed — process no longer accepting answers)",
-        }],
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: toolUseId,
+            content: "(dismissed — process no longer accepting answers)",
+          },
+        ],
       },
     }),
     timestamp: new Date().toISOString(),

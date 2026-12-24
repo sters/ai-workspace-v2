@@ -12,11 +12,7 @@
 import { recordPrRead } from "@/lib/pr-watcher";
 import { listWorkspaceRepos } from "./git";
 import { mergeRepoPullRequestReads, readRepoPullRequest } from "./pr-threads";
-import type {
-  PullRequestProblem,
-  RepoPullRequestRead,
-  WorkspacePullRequest,
-} from "@/types/pull-request";
+import type { PullRequestProblem, RepoPullRequestRead, WorkspacePullRequest } from "@/types/pull-request";
 import type { WorkspaceRepo } from "@/types/workspace";
 
 /**

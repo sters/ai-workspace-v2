@@ -98,12 +98,16 @@ export function buildCheckPrTriagePipeline(input: { workspace: string }): Pipeli
           stepType: STEP_TYPES.JUDGE_PR_TRIAGE,
           skipAskUserQuestion: true,
           noTools: true,
-          onResultText: (text) => { answers.set(pr.url, text); },
+          onResultText: (text) => {
+            answers.set(pr.url, text);
+          },
         }));
         ctx.emitStatus(`Judging ${candidates.length} comment(s) on ${children.length} PR(s)...`);
         await ctx.runChildGroup(children);
 
-        const verdicts = targets.flatMap(({ pr, targetUrls }) => parseTriageVerdicts(answers.get(pr.url) ?? "", targetUrls));
+        const verdicts = targets.flatMap(({ pr, targetUrls }) =>
+          parseTriageVerdicts(answers.get(pr.url) ?? "", targetUrls),
+        );
         for (const v of verdicts) {
           const note = `Checked ${v.verdict}: ${v.reason}`;
           if (v.verdict === "addressed") settleInboxEntries(item.id, { settledBy: "judge", keys: [v.url], note });

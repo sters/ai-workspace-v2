@@ -36,7 +36,9 @@ export function bufferEvent(operationId: string, event: OperationEvent): void {
   if (entry.events.length > MAX_BUFFER_SIZE) {
     const dropped = entry.events.length - MAX_BUFFER_SIZE;
     entry.events.splice(0, dropped);
-    console.warn(`[event-buffer] Buffer for ${operationId} exceeded ${MAX_BUFFER_SIZE}, dropped ${dropped} oldest event(s)`);
+    console.warn(
+      `[event-buffer] Buffer for ${operationId} exceeded ${MAX_BUFFER_SIZE}, dropped ${dropped} oldest event(s)`,
+    );
   }
 
   if (entry.events.length >= FLUSH_THRESHOLD) {
@@ -58,17 +60,25 @@ export function flushEvents(operationId: string): void {
   } catch (err) {
     // If the operation row was deleted (e.g. workspace deletion), discard events silently
     if (err instanceof Error && "code" in err && (err as { code: string }).code === "SQLITE_CONSTRAINT_FOREIGNKEY") {
-      console.info(`[event-buffer] Operation ${operationId} no longer exists, discarding ${eventsToFlush.length} event(s)`);
+      console.info(
+        `[event-buffer] Operation ${operationId} no longer exists, discarding ${eventsToFlush.length} event(s)`,
+      );
       entry.consecutiveFailures = 0;
       return;
     }
 
     entry.consecutiveFailures++;
     if (entry.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-      console.error(`[event-buffer] ${MAX_CONSECUTIVE_FAILURES} consecutive flush failures for ${operationId}, dropping ${eventsToFlush.length} event(s):`, err);
+      console.error(
+        `[event-buffer] ${MAX_CONSECUTIVE_FAILURES} consecutive flush failures for ${operationId}, dropping ${eventsToFlush.length} event(s):`,
+        err,
+      );
       entry.consecutiveFailures = 0;
     } else {
-      console.warn(`[event-buffer] Failed to flush events for ${operationId} (attempt ${entry.consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES}):`, err);
+      console.warn(
+        `[event-buffer] Failed to flush events for ${operationId} (attempt ${entry.consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES}):`,
+        err,
+      );
       // Put events back at the front so they aren't lost
       entry.events.unshift(...eventsToFlush);
     }

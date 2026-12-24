@@ -10,11 +10,7 @@ const TABS = [
   { label: "Prune", segment: "prune", href: "/suggestions/prune" },
 ] as const;
 
-export default function SuggestionsLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function SuggestionsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const activeSegment = pathname.replace("/suggestions", "").replace(/^\//, "").split("/")[0] || "";
 

@@ -33,10 +33,9 @@ export function VerificationBrowser({ workspaceName }: { workspaceName: string }
   const { file } = useArtifactFile(workspaceName, selected ? `verification/${selected}/report.md` : null);
 
   const select = (ts: string) => {
-    router.replace(
-      `/workspace/${encodeURIComponent(workspaceName)}/verify?report=${encodeURIComponent(ts)}`,
-      { scroll: false },
-    );
+    router.replace(`/workspace/${encodeURIComponent(workspaceName)}/verify?report=${encodeURIComponent(ts)}`, {
+      scroll: false,
+    });
   };
 
   if (isLoading && entries.length === 0) return <StatusText>Loading...</StatusText>;
@@ -82,7 +81,8 @@ export function VerificationBrowser({ workspaceName }: { workspaceName: string }
           </Card>
         ) : (
           <StatusText>
-            No verification reports yet. Verify runs the change and reports what it did and saw, asking you only for what it cannot do itself.
+            No verification reports yet. Verify runs the change and reports what it did and saw, asking you only for
+            what it cannot do itself.
           </StatusText>
         )}
       </div>

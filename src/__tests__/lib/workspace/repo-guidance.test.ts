@@ -124,9 +124,7 @@ describe("repo guidance cache", { timeout: 30_000 }, () => {
   });
 
   it("misses once a file deep inside a skill changes", async () => {
-    expect(
-      await cacheThenLookUp({ ".claude/skills/pr-review/references/lens-prompts.md": "lenses\n" }),
-    ).toBeNull();
+    expect(await cacheThenLookUp({ ".claude/skills/pr-review/references/lens-prompts.md": "lenses\n" })).toBeNull();
   });
 
   it("misses once the root CLAUDE.md changes", async () => {

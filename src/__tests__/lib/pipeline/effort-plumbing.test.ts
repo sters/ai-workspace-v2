@@ -152,9 +152,7 @@ describe("effort plumbing", () => {
     const managed = makeManaged();
     const ctx = buildPhaseFunctionContext(managed, "op-1", 0, phaseExtra);
 
-    await ctx.runChildGroup([
-      { label: "a", prompt: "p1", stepType: "collect-reviews" },
-    ]);
+    await ctx.runChildGroup([{ label: "a", prompt: "p1", stepType: "collect-reviews" }]);
 
     expect(resolveEffort).toHaveBeenCalledWith("review", "collect-reviews", undefined);
     expect(mocked(runClaude).mock.calls[0][2]).toMatchObject({ effort: "xhigh" });

@@ -308,7 +308,11 @@ describe("runClaude", () => {
   }
 
   function createEmptyStream(): ReadableStream<Uint8Array> {
-    return new ReadableStream({ start(c) { c.close(); } });
+    return new ReadableStream({
+      start(c) {
+        c.close();
+      },
+    });
   }
 
   beforeEach(() => {
@@ -321,26 +325,50 @@ describe("runClaude", () => {
   function controlledProcess() {
     const encoder = new TextEncoder();
     let controller!: ReadableStreamDefaultController<Uint8Array>;
-    const stdout = new ReadableStream<Uint8Array>({ start(c) { controller = c; } });
+    const stdout = new ReadableStream<Uint8Array>({
+      start(c) {
+        controller = c;
+      },
+    });
     const written: string[] = [];
     let exit!: (code: number) => void;
     const proc = {
       stdout,
       stderr: createEmptyStream(),
-      stdin: { write: vi.fn((s: string) => { written.push(s); }), flush: vi.fn(), end: vi.fn() },
-      exited: new Promise<number>((r) => { exit = r; }),
+      stdin: {
+        write: vi.fn((s: string) => {
+          written.push(s);
+        }),
+        flush: vi.fn(),
+        end: vi.fn(),
+      },
+      exited: new Promise<number>((r) => {
+        exit = r;
+      }),
       kill: vi.fn(),
     };
     return {
       proc,
       emitLine: (line: object) => controller.enqueue(encoder.encode(JSON.stringify(line) + "\n")),
-      finish: () => { controller.close(); exit(0); },
-      sent: () => written.join("").split("\n").filter(Boolean).map((l) => JSON.parse(l)),
+      finish: () => {
+        controller.close();
+        exit(0);
+      },
+      sent: () =>
+        written
+          .join("")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => JSON.parse(l)),
     };
   }
 
   const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
-  const ask = { questions: [{ question: "Which repo?", header: "Repo", options: [{ label: "A", description: "Opt A" }], multiSelect: false }] };
+  const ask = {
+    questions: [
+      { question: "Which repo?", header: "Repo", options: [{ label: "A", description: "Opt A" }], multiSelect: false },
+    ],
+  };
 
   it("answers the CLI's AskUserQuestion permission request with the person's answers, in the same process", async () => {
     const p = controlledProcess();
@@ -356,15 +384,26 @@ describe("runClaude", () => {
     expect(p.sent()[0]).toEqual({ type: "user", message: { role: "user", content: "test prompt" } });
 
     p.emitLine({ type: "system", subtype: "init", session_id: "s1" });
-    p.emitLine({ type: "assistant", message: { content: [{ type: "tool_use", name: "AskUserQuestion", id: "ask-1", input: ask }] } });
-    p.emitLine({ type: "control_request", request_id: "req-1", request: { subtype: "can_use_tool", tool_name: "AskUserQuestion", input: ask, tool_use_id: "ask-1" } });
+    p.emitLine({
+      type: "assistant",
+      message: { content: [{ type: "tool_use", name: "AskUserQuestion", id: "ask-1", input: ask }] },
+    });
+    p.emitLine({
+      type: "control_request",
+      request_id: "req-1",
+      request: { subtype: "can_use_tool", tool_name: "AskUserQuestion", input: ask, tool_use_id: "ask-1" },
+    });
     await tick();
     expect(p.sent()).toHaveLength(1);
 
     expect(claudeProcess.submitAnswer("ask-1", { "Which repo?": "A" })).toBe(true);
     expect(p.sent()[1]).toEqual({
       type: "control_response",
-      response: { subtype: "success", request_id: "req-1", response: { behavior: "allow", updatedInput: { ...ask, answers: { "Which repo?": "A" } } } },
+      response: {
+        subtype: "success",
+        request_id: "req-1",
+        response: { behavior: "allow", updatedInput: { ...ask, answers: { "Which repo?": "A" } } },
+      },
     });
     expect(mockSpawn).toHaveBeenCalledTimes(1);
     expect(claudeProcess.submitAnswer("ask-1", { "Which repo?": "A" })).toBe(false);
@@ -425,16 +464,27 @@ describe("runClaude", () => {
     mockSpawn.mockReturnValue(p.proc);
     runClaude("test-op-deny", "test prompt");
 
-    p.emitLine({ type: "control_request", request_id: "req-2", request: { subtype: "can_use_tool", tool_name: "Write", input: {}, tool_use_id: "w-1" } });
+    p.emitLine({
+      type: "control_request",
+      request_id: "req-2",
+      request: { subtype: "can_use_tool", tool_name: "Write", input: {}, tool_use_id: "w-1" },
+    });
     await tick();
-    expect(p.sent()[1].response).toMatchObject({ subtype: "success", request_id: "req-2", response: { behavior: "deny" } });
+    expect(p.sent()[1].response).toMatchObject({
+      subtype: "success",
+      request_id: "req-2",
+      response: { behavior: "deny" },
+    });
     p.finish();
   });
 
   it("hands the root's config to a CLI started from another directory", async () => {
     const p = controlledProcess();
     mockSpawn.mockReturnValue(p.proc);
-    mockRootConfigArgs.mockImplementationOnce(async () => ["--settings", "/mock/workspace-root/.claude/settings.local.json"]);
+    mockRootConfigArgs.mockImplementationOnce(async () => [
+      "--settings",
+      "/mock/workspace-root/.claude/settings.local.json",
+    ]);
 
     runClaude("test-op-cwd", "test prompt", { cwd: "/mock/workspace-root/workspace/ws1" });
     await tick();
@@ -472,23 +522,27 @@ describe("runClaude", () => {
         {
           type: "assistant",
           message: {
-            content: [{
-              type: "tool_use",
-              name: "Bash",
-              id: "bash-1",
-              input: { command: "ls" },
-            }],
+            content: [
+              {
+                type: "tool_use",
+                name: "Bash",
+                id: "bash-1",
+                input: { command: "ls" },
+              },
+            ],
           },
         },
         {
           type: "user",
           message: {
-            content: [{
-              type: "tool_result",
-              tool_use_id: "bash-1",
-              content: "file1.txt\nfile2.txt",
-              is_error: false,
-            }],
+            content: [
+              {
+                type: "tool_result",
+                tool_use_id: "bash-1",
+                content: "file1.txt\nfile2.txt",
+                is_error: false,
+              },
+            ],
           },
         },
         { type: "result", subtype: "success", result: "Done", total_cost_usd: 0.01, duration_ms: 1000 },

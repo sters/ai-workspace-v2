@@ -22,8 +22,13 @@ vi.mock("@/lib/config", () => ({
 function managedFor(): ManagedOperation {
   return {
     operation: {
-      id: "op", type: "verify", workspace: "ws", status: "running", startedAt: new Date().toISOString(),
-      children: [], phases: [{ index: 0, label: "Verify", status: "pending" }],
+      id: "op",
+      type: "verify",
+      workspace: "ws",
+      status: "running",
+      startedAt: new Date().toISOString(),
+      children: [],
+      phases: [{ index: 0, label: "Verify", status: "pending" }],
     },
     claudeProcess: null,
     childProcesses: new Map(),
@@ -54,7 +59,12 @@ describe("phase timeout and questions to a person", () => {
         return !ctx.signal.aborted;
       },
     };
-    await executePipelinePhases({ managed, phases: [phase], phaseInfos: managed.operation.phases!, operationType: "verify" });
+    await executePipelinePhases({
+      managed,
+      phases: [phase],
+      phaseInfos: managed.operation.phases!,
+      operationType: "verify",
+    });
     expect(managed.operation.status).toBe("completed");
   });
 
@@ -73,7 +83,12 @@ describe("phase timeout and questions to a person", () => {
         return !ctx.signal.aborted;
       },
     };
-    await executePipelinePhases({ managed, phases: [phase], phaseInfos: managed.operation.phases!, operationType: "verify" });
+    await executePipelinePhases({
+      managed,
+      phases: [phase],
+      phaseInfos: managed.operation.phases!,
+      operationType: "verify",
+    });
     expect(managed.operation.status).toBe("failed");
   });
 });

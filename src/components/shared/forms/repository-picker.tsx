@@ -29,9 +29,7 @@ export function RepositoryPicker({
 
   const visible = useMemo(() => {
     const needle = filter.trim().toLowerCase();
-    return needle
-      ? repositories.filter((repo) => repo.repoPath.toLowerCase().includes(needle))
-      : repositories;
+    return needle ? repositories.filter((repo) => repo.repoPath.toLowerCase().includes(needle)) : repositories;
   }, [repositories, filter]);
 
   return (
@@ -50,14 +48,8 @@ export function RepositoryPicker({
       </div>
 
       {isLoading && <Spinner />}
-      {error && (
-        <p className="text-xs text-red-600 dark:text-red-400">
-          Failed to list repositories: {String(error)}
-        </p>
-      )}
-      {!isLoading && repositories.length === 0 && (
-        <p className="text-xs text-muted-foreground">{emptyHint}</p>
-      )}
+      {error && <p className="text-xs text-red-600 dark:text-red-400">Failed to list repositories: {String(error)}</p>}
+      {!isLoading && repositories.length === 0 && <p className="text-xs text-muted-foreground">{emptyHint}</p>}
 
       <div className="max-h-72 space-y-0.5 overflow-y-auto rounded-md border p-2">
         {visible.map((repo) => (
@@ -73,9 +65,7 @@ export function RepositoryPicker({
             />
             <span className="truncate">{repo.repoPath}</span>
             {repo.baseBranch && (
-              <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">
-                {repo.baseBranch}
-              </span>
+              <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">{repo.baseBranch}</span>
             )}
           </label>
         ))}

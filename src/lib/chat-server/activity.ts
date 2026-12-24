@@ -69,10 +69,7 @@ export interface ChatActivityState {
  *
  * When the turn state is unknown, silence decides.
  */
-export function isSessionBusy(
-  session: { lastOutputAt: number; progress?: TurnProgress },
-  now: number,
-): boolean {
+export function isSessionBusy(session: { lastOutputAt: number; progress?: TurnProgress }, now: number): boolean {
   if (session.progress?.inFlight === false) return false;
   return now - session.lastOutputAt < CHAT_BUSY_IDLE_MS;
 }
@@ -86,10 +83,7 @@ export function isSessionBusy(
  * the gap that separates them, and also skips turns short enough that the user is
  * still watching.
  */
-export function takeSessionsTurnedWaiting<T extends ChatActivityState>(
-  sessions: Iterable<T>,
-  now: number,
-): T[] {
+export function takeSessionsTurnedWaiting<T extends ChatActivityState>(sessions: Iterable<T>, now: number): T[] {
   const turned: T[] = [];
   for (const session of sessions) {
     if (session.exited) continue;

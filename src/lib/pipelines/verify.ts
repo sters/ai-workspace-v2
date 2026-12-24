@@ -33,7 +33,10 @@ const REPORT_DIR_NAME = /^\d{8}-\d{6}$/;
 
 type Gap = z.infer<typeof verifyReviewSchema>["gaps"][number];
 
-interface VerifyInput { workspace: string; instruction?: string }
+interface VerifyInput {
+  workspace: string;
+  instruction?: string;
+}
 
 function verificationDir(wsPath: string): string {
   return path.join(wsPath, "artifacts", "verification");
@@ -41,7 +44,10 @@ function verificationDir(wsPath: string): string {
 
 async function latestReport(dir: string): Promise<{ dir: string; text: string } | undefined> {
   const names = await readdir(dir).catch(() => [] as string[]);
-  for (const name of names.filter((n) => REPORT_DIR_NAME.test(n)).sort().reverse()) {
+  for (const name of names
+    .filter((n) => REPORT_DIR_NAME.test(n))
+    .sort()
+    .reverse()) {
     const file = Bun.file(path.join(dir, name, "report.md"));
     if (await file.exists()) return { dir: path.join(dir, name), text: await file.text() };
   }
@@ -55,18 +61,20 @@ async function gatherContext(workspace: string) {
   const repos = await listWorkspaceRepos(workspace);
   const prs = listPrSnapshots(workspace);
 
-  const repoInputs = await Promise.all(repos.map(async (repo) => {
-    const metaRepo = meta.repositories.find((r) => r.path === repo.repoPath || r.alias === repo.repoName);
-    const baseBranch = metaRepo?.baseBranch ?? (await detectBaseBranch(repo.worktreePath));
-    const c = await getRepoChanges(workspace, repo.repoPath, baseBranch);
-    return {
-      repoName: repo.repoName,
-      worktreePath: repo.worktreePath,
-      baseBranch,
-      prUrl: prs.find((p) => p.repoName === repo.repoName)?.prUrl,
-      changes: `Branch: ${c.currentBranch}\n\nChanged files:\n${c.changedFiles}\n\nDiff stat:\n${c.diffStat}\n\nCommit log:\n${c.commitLog}`,
-    };
-  }));
+  const repoInputs = await Promise.all(
+    repos.map(async (repo) => {
+      const metaRepo = meta.repositories.find((r) => r.path === repo.repoPath || r.alias === repo.repoName);
+      const baseBranch = metaRepo?.baseBranch ?? (await detectBaseBranch(repo.worktreePath));
+      const c = await getRepoChanges(workspace, repo.repoPath, baseBranch);
+      return {
+        repoName: repo.repoName,
+        worktreePath: repo.worktreePath,
+        baseBranch,
+        prUrl: prs.find((p) => p.repoName === repo.repoName)?.prUrl,
+        changes: `Branch: ${c.currentBranch}\n\nChanged files:\n${c.changedFiles}\n\nDiff stat:\n${c.diffStat}\n\nCommit log:\n${c.commitLog}`,
+      };
+    }),
+  );
   // The worktrees are listed so their skills and docs are in reach.
   return { wsPath, readmeContent, repoInputs, addDirs: [wsPath, ...repos.map((r) => r.worktreePath)] };
 }
@@ -80,7 +88,11 @@ function withGaps(instruction: string | undefined, gaps: Gap[]): string {
   return `${instruction ? `${instruction}\n\n` : ""}A review of the previous run found these gaps. Close each one. Carry over the previous report's results that still stand, so this report is complete on its own:\n\n${renderGaps(gaps)}`;
 }
 
-async function runVerifier(ctx: PhaseFunctionContext, workspace: string, instruction: string | undefined): Promise<boolean> {
+async function runVerifier(
+  ctx: PhaseFunctionContext,
+  workspace: string,
+  instruction: string | undefined,
+): Promise<boolean> {
   const { wsPath, readmeContent, repoInputs, addDirs } = await gatherContext(workspace);
   const reportsDir = verificationDir(wsPath);
   const previousReport = (await latestReport(reportsDir))?.text;
@@ -116,7 +128,11 @@ async function runVerifier(ctx: PhaseFunctionContext, workspace: string, instruc
 }
 
 /** The gaps in the latest report, or undefined when the review gave no usable answer. */
-async function runReviewer(ctx: PhaseFunctionContext, workspace: string, instruction: string | undefined): Promise<Gap[] | undefined> {
+async function runReviewer(
+  ctx: PhaseFunctionContext,
+  workspace: string,
+  instruction: string | undefined,
+): Promise<Gap[] | undefined> {
   const { wsPath, readmeContent, repoInputs, addDirs } = await gatherContext(workspace);
   const report = await latestReport(verificationDir(wsPath));
   if (!report) return undefined;
@@ -124,7 +140,14 @@ async function runReviewer(ctx: PhaseFunctionContext, workspace: string, instruc
   let resultText = "";
   const ok = await ctx.runChild(
     "Verification reviewer",
-    buildVerifyReviewerPrompt({ workspaceName: workspace, readmeContent, repos: repoInputs, instruction, report: report.text, reportDir: report.dir }),
+    buildVerifyReviewerPrompt({
+      workspaceName: workspace,
+      readmeContent,
+      repos: repoInputs,
+      instruction,
+      report: report.text,
+      reportDir: report.dir,
+    }),
     {
       stepType: STEP_TYPES.VERIFY_REVIEW,
       addDirs,
@@ -132,7 +155,9 @@ async function runReviewer(ctx: PhaseFunctionContext, workspace: string, instruc
       jsonSchema: VERIFY_REVIEW_SCHEMA as unknown as Record<string, unknown>,
       skipAskUserQuestion: true,
       appendSystemPromptFile: await ensureSystemPrompt(wsPath, "verify-reviewer"),
-      onResultText: (text) => { resultText = text; },
+      onResultText: (text) => {
+        resultText = text;
+      },
     },
   );
   if (!ok) return undefined;
@@ -152,7 +177,8 @@ function roundPhases(input: VerifyInput, round: number, gaps: Gap[] = []): Pipel
       label: `Verify${suffix}`,
       timeoutMs: 60 * 60 * 1000,
       maxRetries: 0,
-      fn: (ctx) => runVerifier(ctx, input.workspace, gaps.length > 0 ? withGaps(input.instruction, gaps) : input.instruction),
+      fn: (ctx) =>
+        runVerifier(ctx, input.workspace, gaps.length > 0 ? withGaps(input.instruction, gaps) : input.instruction),
     },
     {
       kind: "function",
@@ -172,7 +198,8 @@ function roundPhases(input: VerifyInput, round: number, gaps: Gap[] = []): Pipel
           ctx.appendPhases(roundPhases(input, round + 1, closable));
           return true;
         }
-        if (found.length > 0) ctx.emitResult(`The review found what the report still does not show:\n\n${renderGaps(found)}`);
+        if (found.length > 0)
+          ctx.emitResult(`The review found what the report still does not show:\n\n${renderGaps(found)}`);
         return true;
       },
     },

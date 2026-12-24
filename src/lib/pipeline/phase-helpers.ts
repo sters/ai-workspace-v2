@@ -25,23 +25,36 @@ export function emitPhaseUpdate(
       phases[phaseIndex].maxRetries = retryInfo.maxRetries;
     }
   }
-  emitStatus(managed, `__phaseUpdate:${JSON.stringify({
-    phaseIndex,
-    phaseLabel,
-    phaseStatus,
-    ...(retryInfo && { retryAttempt: retryInfo.retryAttempt, maxRetries: retryInfo.maxRetries }),
-  })}`, {
-    phaseIndex,
-    phaseLabel,
-  });
+  emitStatus(
+    managed,
+    `__phaseUpdate:${JSON.stringify({
+      phaseIndex,
+      phaseLabel,
+      phaseStatus,
+      ...(retryInfo && { retryAttempt: retryInfo.retryAttempt, maxRetries: retryInfo.maxRetries }),
+    })}`,
+    {
+      phaseIndex,
+      phaseLabel,
+    },
+  );
 }
 
 /** Sleep for `ms` milliseconds, resolving early if `signal` fires. */
 export function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    if (signal?.aborted) { resolve(); return; }
-    const onAbort = () => { clearTimeout(timer); resolve(); };
-    const timer = setTimeout(() => { signal?.removeEventListener("abort", onAbort); resolve(); }, ms);
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 }

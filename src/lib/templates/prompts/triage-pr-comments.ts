@@ -96,11 +96,7 @@ function isConversation(thread: TriageThread): boolean {
   return thread.kind === "comment" || thread.kind === "review";
 }
 
-function renderThread(
-  thread: TriageThread,
-  index: number,
-  validation: PrThreadValidation | undefined,
-): string {
+function renderThread(thread: TriageThread, index: number, validation: PrThreadValidation | undefined): string {
   const location =
     thread.kind === "comment"
       ? "PR conversation comment"
@@ -109,10 +105,9 @@ function renderThread(
         : thread.path
           ? `\`${thread.path}\`${thread.line != null ? `:${thread.line}` : ""}`
           : "(not anchored to a file)";
-  const idLine =
-    !isConversation(thread)
-      ? `- Thread ID: \`${thread.id}\``
-      : `- Comment ID: \`${thread.id}\` (record it in the \`Thread ID\` column of its \`## ${PR_REVIEW_THREADS_HEADING}\` row)`;
+  const idLine = !isConversation(thread)
+    ? `- Thread ID: \`${thread.id}\``
+    : `- Comment ID: \`${thread.id}\` (record it in the \`Thread ID\` column of its \`## ${PR_REVIEW_THREADS_HEADING}\` row)`;
 
   const validationBlock = validation
     ? `\n**Prior validation** (an agent already looked at this comment):
@@ -188,9 +183,7 @@ export function buildTriagePrCommentsInstruction(input: {
   const plural = threads.length === 1 ? "thread" : "threads";
   const subject = [
     threads.length > 0 ? `${threads.length} PR review ${plural}` : null,
-    ciFailures.length > 0
-      ? `${ciFailures.length} failing CI check${ciFailures.length === 1 ? "" : "s"}`
-      : null,
+    ciFailures.length > 0 ? `${ciFailures.length} failing CI check${ciFailures.length === 1 ? "" : "s"}` : null,
   ]
     .filter(Boolean)
     .join(" and ");
@@ -224,7 +217,9 @@ ${ciFailures.map((failure, i) => renderCiFailure(failure, i + 1)).join("\n")}`;
 
 For each thread, add a TODO item to \`TODO-<repo>.md\` for the repository the thread belongs to (${repoNames
           .map((r) => `\`TODO-${r}.md\``)
-          .join(", ")}). The item must name the file and the change concretely enough to implement without going back to the PR, and its \`Verify:\` must state how the fix is proved.
+          .join(
+            ", ",
+          )}). The item must name the file and the change concretely enough to implement without going back to the PR, and its \`Verify:\` must state how the fix is proved.
 
 Where a thread's fix is genuinely more than one unit of work, write more than one item for it — but every item must trace back to a listed thread.
 ${

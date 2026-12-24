@@ -169,7 +169,9 @@ export function createWatchScheduler(deps: SchedulerDeps, sweepMs: number, state
         try {
           recorded += await check(t, now);
         } catch (err) {
-          console.warn(`[pr-watcher] ${t.workspace}/${t.repo.repoName}: ${err instanceof Error ? err.message : String(err)}`);
+          console.warn(
+            `[pr-watcher] ${t.workspace}/${t.repo.repoName}: ${err instanceof Error ? err.message : String(err)}`,
+          );
         }
       }
       return recorded;

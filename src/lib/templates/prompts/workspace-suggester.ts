@@ -18,7 +18,8 @@ export const WORKSPACE_SUGGESTION_SCHEMA = {
         properties: {
           targetRepository: {
             type: "string",
-            description: "Name of the primary target repository for this suggestion. Use the repository alias/short name.",
+            description:
+              "Name of the primary target repository for this suggestion. Use the repository alias/short name.",
           },
           title: {
             type: "string",

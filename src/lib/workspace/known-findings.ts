@@ -110,10 +110,7 @@ export async function readKnownFindings(wsPath: string): Promise<string> {
  * Append findings not already recorded. Returns the entries actually added, so
  * callers can report the count without re-reading the file.
  */
-export async function appendKnownFindings(
-  wsPath: string,
-  findings: KnownFinding[],
-): Promise<KnownFinding[]> {
+export async function appendKnownFindings(wsPath: string, findings: KnownFinding[]): Promise<KnownFinding[]> {
   const existingContent = await readKnownFindings(wsPath);
   const seen = new Set(parseKnownFindingSummaries(existingContent).map(dedupKey));
 

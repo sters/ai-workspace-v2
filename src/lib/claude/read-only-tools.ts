@@ -4,7 +4,15 @@
  * child can read those directories but not change them; git is limited to
  * commands that only read.
  */
-export const READ_ONLY_TOOLS = ["Read", "Grep", "Glob", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git status:*)"];
+export const READ_ONLY_TOOLS = [
+  "Read",
+  "Grep",
+  "Glob",
+  "Bash(git diff:*)",
+  "Bash(git log:*)",
+  "Bash(git show:*)",
+  "Bash(git status:*)",
+];
 
 /**
  * The grant `addDirs` generates when no `allowedTools` is given: Edit / Write

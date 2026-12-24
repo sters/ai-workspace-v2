@@ -8,10 +8,7 @@ const cardStyles: Record<CardVariant, string> = {
   dashed: "rounded-lg border border-dashed p-4",
 };
 
-export function cardVariants(
-  variant: CardVariant = "default",
-  className?: string,
-): string {
+export function cardVariants(variant: CardVariant = "default", className?: string): string {
   return cn(cardStyles[variant], className);
 }
 

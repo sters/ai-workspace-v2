@@ -130,10 +130,7 @@ describe("buildPostedAsks", () => {
   });
 
   it("drops a grounding with no repository to attribute it to", () => {
-    const asks = buildPostedAsks(
-      { a: grounding({ findingId: "a", repoName: "" }) },
-      new Map(),
-    );
+    const asks = buildPostedAsks({ a: grounding({ findingId: "a", repoName: "" }) }, new Map());
     expect(asks.size).toBe(0);
   });
 });

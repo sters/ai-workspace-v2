@@ -23,7 +23,9 @@ export default function InboxReactionsPage() {
           columns={[{ key: "name", label: "Emoji name", placeholder: "eyes" }]}
           rows={data.reactions.map((name) => ({ name }))}
           onSave={async (rows) => {
-            const res = await putJson("/api/inbox/reactions", { reactions: rows.map((r) => r.name).filter((n) => n.trim()) });
+            const res = await putJson("/api/inbox/reactions", {
+              reactions: rows.map((r) => r.name).filter((n) => n.trim()),
+            });
             if (!res.ok) return apiError(res);
             void mutate();
             return null;

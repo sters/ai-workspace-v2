@@ -1,12 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { BeforeMount, OnMount } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
@@ -133,9 +125,7 @@ export function UnifiedDiffViewer({
   const contentHeight = Math.max(80, measuredHeight ?? lines.length * LINE_HEIGHT_PX);
   const height =
     fixedHeight ??
-    (typeof maxHeight === "number"
-      ? Math.min(maxHeight, contentHeight)
-      : `min(${contentHeight}px, ${maxHeight})`);
+    (typeof maxHeight === "number" ? Math.min(maxHeight, contentHeight) : `min(${contentHeight}px, ${maxHeight})`);
 
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   // State as well as the ref, so the zone effect runs again once the editor exists.
@@ -315,9 +305,7 @@ export function UnifiedDiffViewer({
 }
 
 /** Where the editor's text sits horizontally, which a zone's content lines up with. */
-function useEditorContentArea(
-  ed: editor.IStandaloneCodeEditor | null,
-): { left: number; width: number } | null {
+function useEditorContentArea(ed: editor.IStandaloneCodeEditor | null): { left: number; width: number } | null {
   const [area, setArea] = useState<{ left: number; width: number } | null>(null);
   useEffect(() => {
     if (!ed) return;
@@ -357,11 +345,7 @@ function ZoneBody({
     <div
       ref={ref}
       className="py-1.5 pr-3 font-sans"
-      style={
-        area
-          ? { marginLeft: area.left, width: Math.min(ZONE_MAX_WIDTH_PX, area.width - 12) }
-          : undefined
-      }
+      style={area ? { marginLeft: area.left, width: Math.min(ZONE_MAX_WIDTH_PX, area.width - 12) } : undefined}
     >
       {children}
     </div>

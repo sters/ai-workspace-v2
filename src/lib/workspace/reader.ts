@@ -19,11 +19,10 @@ import type { QuickSearchResult } from "@/types/search";
 
 const DEFAULT_DISPLAY_LIMIT = 20;
 
-export async function listWorkspaces(
-  options?: { recentOnly?: boolean },
-): Promise<{ workspaces: WorkspaceSummary[]; olderCount: number; archivedCount: number }> {
-  if (!(await pathExists(getWorkspaceDir())))
-    return { workspaces: [], olderCount: 0, archivedCount: 0 };
+export async function listWorkspaces(options?: {
+  recentOnly?: boolean;
+}): Promise<{ workspaces: WorkspaceSummary[]; olderCount: number; archivedCount: number }> {
+  if (!(await pathExists(getWorkspaceDir()))) return { workspaces: [], olderCount: 0, archivedCount: 0 };
 
   const entries = await readdir(getWorkspaceDir(), { withFileTypes: true });
   const archived = getArchivedNameSet();
@@ -65,20 +64,17 @@ export async function listWorkspaces(
     }
   }
 
-  workspaces.sort(
-    (a, b) =>
-      new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()
-  );
+  workspaces.sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
 
   return { workspaces, olderCount, archivedCount };
 }
 
 /** Lightweight list for dashboard cards — skips full TODO parsing. */
-export async function listWorkspaceItems(
-  options?: { recentOnly?: boolean; includeArchived?: boolean },
-): Promise<{ workspaces: WorkspaceListItem[]; olderCount: number; archivedCount: number }> {
-  if (!(await pathExists(getWorkspaceDir())))
-    return { workspaces: [], olderCount: 0, archivedCount: 0 };
+export async function listWorkspaceItems(options?: {
+  recentOnly?: boolean;
+  includeArchived?: boolean;
+}): Promise<{ workspaces: WorkspaceListItem[]; olderCount: number; archivedCount: number }> {
+  if (!(await pathExists(getWorkspaceDir()))) return { workspaces: [], olderCount: 0, archivedCount: 0 };
 
   const entries = await readdir(getWorkspaceDir(), { withFileTypes: true });
   const archived = getArchivedNameSet();
@@ -122,10 +118,7 @@ export async function listWorkspaceItems(
     }
   }
 
-  workspaces.sort(
-    (a, b) =>
-      new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime(),
-  );
+  workspaces.sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
 
   return { workspaces, olderCount, archivedCount };
 }
@@ -141,22 +134,16 @@ export async function getWorkspaceSummary(name: string): Promise<WorkspaceSummar
   return summary;
 }
 
-async function buildWorkspaceSummary(
-  name: string,
-  wsPath: string
-): Promise<WorkspaceSummary> {
+async function buildWorkspaceSummary(name: string, wsPath: string): Promise<WorkspaceSummary> {
   const readmeFile = Bun.file(path.join(wsPath, "README.md"));
-  const readmeContent = (await readmeFile.exists())
-    ? await readmeFile.text()
-    : "";
+  const readmeContent = (await readmeFile.exists()) ? await readmeFile.text() : "";
 
   const meta = parseReadmeMeta(readmeContent);
   const todos = await listTodoFiles(wsPath);
 
   const totalCompleted = todos.reduce((s, t) => s + t.completed, 0);
   const totalItems = todos.reduce((s, t) => s + t.total, 0);
-  const overallProgress =
-    totalItems > 0 ? Math.round((totalCompleted * 100) / totalItems) : 100;
+  const overallProgress = totalItems > 0 ? Math.round((totalCompleted * 100) / totalItems) : 100;
 
   const st = await stat(wsPath);
 
@@ -172,20 +159,14 @@ async function buildWorkspaceSummary(
   };
 }
 
-async function buildWorkspaceListItem(
-  name: string,
-  wsPath: string,
-): Promise<WorkspaceListItem> {
+async function buildWorkspaceListItem(name: string, wsPath: string): Promise<WorkspaceListItem> {
   const readmeFile = Bun.file(path.join(wsPath, "README.md"));
-  const readmeContent = (await readmeFile.exists())
-    ? await readmeFile.text()
-    : "";
+  const readmeContent = (await readmeFile.exists()) ? await readmeFile.text() : "";
 
   const meta = parseReadmeMeta(readmeContent);
 
   const { completed, total } = await countTodoProgress(wsPath);
-  const overallProgress =
-    total > 0 ? Math.round((completed * 100) / total) : 100;
+  const overallProgress = total > 0 ? Math.round((completed * 100) / total) : 100;
   const st = await stat(wsPath);
 
   return {
@@ -206,9 +187,7 @@ const TODO_CHECKBOX_RE = /^[ \t]*- \[(.)\]/gm;
 
 async function countTodoProgress(wsPath: string): Promise<{ completed: number; total: number }> {
   const glob = new Bun.Glob("TODO-*.md");
-  const files = (await globScan(glob, wsPath)).filter(
-    (f) => f !== "TODO-template.md",
-  );
+  const files = (await globScan(glob, wsPath)).filter((f) => f !== "TODO-template.md");
   let completed = 0;
   let total = 0;
   for (const f of files) {
@@ -225,9 +204,7 @@ async function countTodoProgress(wsPath: string): Promise<{ completed: number; t
 
 async function listTodoFiles(wsPath: string): Promise<TodoFile[]> {
   const glob = new Bun.Glob("TODO-*.md");
-  const files = (await globScan(glob, wsPath)).filter(
-    (f) => f !== "TODO-template.md",
-  );
+  const files = (await globScan(glob, wsPath)).filter((f) => f !== "TODO-template.md");
   const results: TodoFile[] = [];
   for (const f of files) {
     const content = await Bun.file(path.join(wsPath, f)).text();
@@ -261,7 +238,7 @@ async function listReviewSessions(wsPath: string): Promise<ReviewSession[]> {
 }
 
 export async function getResearchReport(
-  name: string
+  name: string,
 ): Promise<{ summary: string; files: { name: string; content: string }[] } | null> {
   const researchDir = path.join(getWorkspaceDir(), name, "artifacts", "research");
 
@@ -317,9 +294,7 @@ async function readReviewSummary(reviewDir: string): Promise<string> {
 
 async function reviewReportNames(reviewDir: string): Promise<string[]> {
   const glob = new Bun.Glob("*.md");
-  return (await globScan(glob, reviewDir))
-    .filter((f) => f !== "SUMMARY.md")
-    .sort();
+  return (await globScan(glob, reviewDir)).filter((f) => f !== "SUMMARY.md").sort();
 }
 
 /**
@@ -332,7 +307,7 @@ async function reviewReportNames(reviewDir: string): Promise<string[]> {
  */
 export async function getReviewFileList(
   name: string,
-  timestamp: string
+  timestamp: string,
 ): Promise<{ summary: string; files: ReviewFileRef[] } | null> {
   const reviewDir = reviewDirPath(name, timestamp);
   if (!(await pathExists(reviewDir))) return null;
@@ -353,7 +328,7 @@ export async function getReviewFileList(
 /** The same session with every report's content, for the phases that embed them in a prompt. */
 export async function getReviewDetail(
   name: string,
-  timestamp: string
+  timestamp: string,
 ): Promise<{ summary: string; files: { name: string; content: string }[] } | null> {
   const reviewDir = reviewDirPath(name, timestamp);
   if (!(await pathExists(reviewDir))) return null;
@@ -426,19 +401,14 @@ export async function quickSearchWorkspaces(query: string): Promise<QuickSearchR
     }
   }
 
-  results.sort(
-    (a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()
-  );
+  results.sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
 
   return results;
 }
 
 const HISTORY_PAGE_SIZE = 30;
 
-export async function getHistory(
-  name: string,
-  skip = 0,
-): Promise<{ entries: HistoryEntry[]; hasMore: boolean }> {
+export async function getHistory(name: string, skip = 0): Promise<{ entries: HistoryEntry[]; hasMore: boolean }> {
   const wsPath = path.join(getWorkspaceDir(), name);
   if (!(await pathExists(path.join(wsPath, ".git")))) return { entries: [], hasMore: false };
 

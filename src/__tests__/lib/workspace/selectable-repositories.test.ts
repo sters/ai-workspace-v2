@@ -8,11 +8,8 @@ vi.mock("@/lib/workspace/quick-create", async (importOriginal) => ({
   listSelectableRepositories: () => mockList(),
 }));
 
-const {
-  getSelectableRepositories,
-  invalidateSelectableRepositories,
-  refreshSelectableRepositories,
-} = await import("@/lib/workspace/selectable-repositories");
+const { getSelectableRepositories, invalidateSelectableRepositories, refreshSelectableRepositories } =
+  await import("@/lib/workspace/selectable-repositories");
 
 function repo(repoPath: string): SelectableRepository {
   return { repoPath, repoName: repoPath.split("/").pop()!, baseBranch: "main" };
@@ -20,7 +17,9 @@ function repo(repoPath: string): SelectableRepository {
 
 function deferred<T>() {
   let resolve!: (v: T) => void;
-  const promise = new Promise<T>((r) => { resolve = r; });
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
   return { promise, resolve };
 }
 
@@ -47,8 +46,10 @@ describe("selectable repositories cache", () => {
 
     await refreshSelectableRepositories();
 
-    expect((await getSelectableRepositories()).map((r) => r.repoPath))
-      .toEqual(["github.com/acme/web", "github.com/acme/api"]);
+    expect((await getSelectableRepositories()).map((r) => r.repoPath)).toEqual([
+      "github.com/acme/web",
+      "github.com/acme/api",
+    ]);
   });
 
   it("does not keep a listing that started before a clone landed", async () => {
@@ -61,7 +62,9 @@ describe("selectable repositories cache", () => {
     stale.resolve([repo("github.com/acme/web")]);
     await inFlight;
 
-    expect((await getSelectableRepositories()).map((r) => r.repoPath))
-      .toEqual(["github.com/acme/web", "github.com/acme/new"]);
+    expect((await getSelectableRepositories()).map((r) => r.repoPath)).toEqual([
+      "github.com/acme/web",
+      "github.com/acme/new",
+    ]);
   });
 });

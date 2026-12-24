@@ -21,9 +21,18 @@ export const INBOX_REPLY_ALLOWED_TOOLS = [
   "Read",
   "Glob",
   "Grep",
-  ...["pr view", "pr list", "pr checks", "pr diff", "issue view", "issue list", "run view", "run list", "search", "repo view"].map(
-    (cmd) => `Bash(gh ${cmd}:*)`,
-  ),
+  ...[
+    "pr view",
+    "pr list",
+    "pr checks",
+    "pr diff",
+    "issue view",
+    "issue list",
+    "run view",
+    "run list",
+    "search",
+    "repo view",
+  ].map((cmd) => `Bash(gh ${cmd}:*)`),
   ...["log", "show", "diff", "status"].map((cmd) => `Bash(git ${cmd}:*)`),
   ...["list_workspaces", "get_workspace", "list_operations", "get_operation"].map((tool) => `${AIW_MCP}${tool}`),
 ];
@@ -49,7 +58,9 @@ export function buildDraftInboxReplyPipeline(itemId: number): PipelinePhase[] {
         const item = getInboxItem(itemId);
         const { inboxUserId, userToken } = getConfig().slack;
         if (!item || item.source !== "slack" || !inboxUserId) {
-          ctx.emitResult("Nothing to draft: the item is gone, is not a Slack conversation, or slack.inboxUserId is not set.");
+          ctx.emitResult(
+            "Nothing to draft: the item is gone, is not a Slack conversation, or slack.inboxUserId is not set.",
+          );
           return false;
         }
 

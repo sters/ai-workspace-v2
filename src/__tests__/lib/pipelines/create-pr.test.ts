@@ -178,13 +178,15 @@ describe("buildCreatePrPipeline", () => {
     mockListWorkspaceRepos.mockReturnValue([
       { repoName: "api", repoPath: "github.com/acme/api", worktreePath: "/ws/ws/github.com/acme/api" },
       { repoName: "web", repoPath: "github.com/acme/web", worktreePath: "/ws/ws/github.com/acme/web" },
-      { repoName: "web___admin", repoPath: "github.com/acme/web___admin", worktreePath: "/ws/ws/github.com/acme/web___admin" },
+      {
+        repoName: "web___admin",
+        repoPath: "github.com/acme/web___admin",
+        worktreePath: "/ws/ws/github.com/acme/web___admin",
+      },
     ] as ReturnType<typeof listWorkspaceRepos>);
 
     await buildCreatePrPipeline({ workspace: "ws", draft: true });
-    const siblings = Object.fromEntries(
-      mockBuildPrompt.mock.calls.map((c) => [c[0].repoName, c[0].sameRepoSiblings]),
-    );
+    const siblings = Object.fromEntries(mockBuildPrompt.mock.calls.map((c) => [c[0].repoName, c[0].sameRepoSiblings]));
     expect(siblings).toEqual({ api: undefined, web: ["web___admin"], web___admin: ["web"] });
 
     mockBuildPrompt.mockClear();

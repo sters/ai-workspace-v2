@@ -11,9 +11,7 @@ export default function WorkspaceReviewPage() {
 
   useEffect(() => {
     if (reviews.length > 0) {
-      router.replace(
-        `/workspace/${encodeURIComponent(name)}/review/${reviews[0].timestamp}`
-      );
+      router.replace(`/workspace/${encodeURIComponent(name)}/review/${reviews[0].timestamp}`);
     }
   }, [reviews, router, name]);
 

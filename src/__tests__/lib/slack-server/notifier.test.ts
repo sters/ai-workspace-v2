@@ -6,10 +6,7 @@ import {
   extractClarityGateStop,
   extractIncompleteStop,
 } from "@/lib/slack-server/notifier";
-import {
-  README_CLARITY_PHASE_LABEL,
-  README_CLARITY_STOP_PREFIX,
-} from "@/lib/templates/prompts/readme-clarity-gate";
+import { README_CLARITY_PHASE_LABEL, README_CLARITY_STOP_PREFIX } from "@/lib/templates/prompts/readme-clarity-gate";
 import { FINAL_CYCLE_STOP_PREFIX } from "@/lib/templates/prompts/autonomous-gate";
 import type { OperationEvent } from "@/types/operation";
 
@@ -28,9 +25,7 @@ function bashUse(toolUseId: string, command: string, phaseLabel = "Create PR"): 
     JSON.stringify({
       type: "assistant",
       message: {
-        content: [
-          { type: "tool_use", id: toolUseId, name: "Bash", input: { command } },
-        ],
+        content: [{ type: "tool_use", id: toolUseId, name: "Bash", input: { command } }],
       },
     }),
     phaseLabel,
@@ -75,10 +70,7 @@ describe("extractCreatedPrs", () => {
 
   it("ignores PR URLs that only appear in the PR body (tool_use input), not the created URL", () => {
     const out = extractCreatedPrs([
-      bashUse(
-        "tu_1",
-        "gh pr create --body 'see https://github.com/acme/widgets/pull/502 for example'",
-      ),
+      bashUse("tu_1", "gh pr create --body 'see https://github.com/acme/widgets/pull/502 for example'"),
       bashResult("tu_1", "https://github.com/acme/widgets/pull/3393"),
     ]);
     expect(out.map((p) => p.url)).toEqual(["https://github.com/acme/widgets/pull/3393"]);
@@ -133,22 +125,21 @@ describe("extractCreatedPrs", () => {
 
   it("ignores events with no phaseLabel", () => {
     const out = extractCreatedPrs([
-      ev(JSON.stringify({
-        type: "user",
-        message: {
-          content: [{ type: "tool_result", tool_use_id: "tu_1", content: "https://github.com/acme/widgets/pull/1" }],
-        },
-      })),
+      ev(
+        JSON.stringify({
+          type: "user",
+          message: {
+            content: [{ type: "tool_result", tool_use_id: "tu_1", content: "https://github.com/acme/widgets/pull/1" }],
+          },
+        }),
+      ),
     ]);
     expect(out).toEqual([]);
   });
 
   it("excludes URLs that were already in the input description", () => {
     const out = extractCreatedPrs(
-      [
-        bashUse("tu_1", "gh pr create"),
-        bashResult("tu_1", "https://github.com/acme/widgets/pull/12"),
-      ],
+      [bashUse("tu_1", "gh pr create"), bashResult("tu_1", "https://github.com/acme/widgets/pull/12")],
       { inputDescription: "please base on https://github.com/acme/widgets/pull/12 and extend" },
     );
     expect(out).toEqual([]);
@@ -157,9 +148,7 @@ describe("extractCreatedPrs", () => {
   it("handles tool_result content as an array of text blocks", () => {
     const out = extractCreatedPrs([
       bashUse("tu_1", "gh pr create"),
-      bashResult("tu_1", [
-        { type: "text", text: "https://github.com/acme/widgets/pull/7" },
-      ]),
+      bashResult("tu_1", [{ type: "text", text: "https://github.com/acme/widgets/pull/7" }]),
     ]);
     expect(out.map((p) => p.url)).toEqual(["https://github.com/acme/widgets/pull/7"]);
   });
@@ -176,18 +165,13 @@ describe("extractCreatedPrs", () => {
 
 /** Build a function-phase `emitResult` event (as `context-builder` emits it). */
 function resultEvent(result: string, phaseLabel?: string): OperationEvent {
-  return ev(
-    JSON.stringify({ type: "result", subtype: "success", result }),
-    phaseLabel,
-  );
+  return ev(JSON.stringify({ type: "result", subtype: "success", result }), phaseLabel);
 }
 
 describe("extractClarityGateStop", () => {
   it("returns the stop message when the clarity gate halted the run", () => {
     const msg = `${README_CLARITY_STOP_PREFIX} Goal is a placeholder.\n\nNo code was changed. Refine ... update-readme ...`;
-    const out = extractClarityGateStop([
-      resultEvent(msg, README_CLARITY_PHASE_LABEL),
-    ]);
+    const out = extractClarityGateStop([resultEvent(msg, README_CLARITY_PHASE_LABEL)]);
     expect(out).toBe(msg);
   });
 
@@ -199,9 +183,7 @@ describe("extractClarityGateStop", () => {
   });
 
   it("ignores a stop-looking result from a different phase", () => {
-    const out = extractClarityGateStop([
-      resultEvent(`${README_CLARITY_STOP_PREFIX} spoofed`, "Cycle 1: Gate"),
-    ]);
+    const out = extractClarityGateStop([resultEvent(`${README_CLARITY_STOP_PREFIX} spoofed`, "Cycle 1: Gate")]);
     expect(out).toBeNull();
   });
 

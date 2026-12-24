@@ -43,10 +43,7 @@ function gitFailureReason(err: unknown): string {
  * filesystem and fail every time. Neither stops setup: most refs were updated, and
  * `worktree add` fails if `origin/<base>` is missing.
  */
-async function fetchAllWithRetries(
-  repoAbsPath: string,
-  emitStatus: (message: string) => void,
-): Promise<boolean> {
+async function fetchAllWithRetries(repoAbsPath: string, emitStatus: (message: string) => void): Promise<boolean> {
   for (let attempt = 0; attempt <= FETCH_RETRY_DELAYS_MS.length; attempt++) {
     try {
       await exec(`git -C "${repoAbsPath}" fetch --all --prune`);
@@ -88,7 +85,10 @@ async function withCloneLock<T>(repoAbsPath: string, fn: () => Promise<T>): Prom
   const locks = (g.__aiwCloneLocks ??= new Map());
   const previous = locks.get(repoAbsPath) ?? Promise.resolve();
   const run = previous.then(fn, fn);
-  const settled = run.then(() => undefined, () => undefined);
+  const settled = run.then(
+    () => undefined,
+    () => undefined,
+  );
   locks.set(repoAbsPath, settled);
   try {
     return await run;
@@ -173,10 +173,7 @@ async function requireWorkspaceDir(workspaceName: string): Promise<string> {
  * on its directory, so a setup that arrives while one is running waits for that
  * one: its refs are as current as a fetch of its own would make them.
  */
-async function ensureLocalClone(
-  actualRepoPath: string,
-  emitStatus: (message: string) => void,
-): Promise<void> {
+async function ensureLocalClone(actualRepoPath: string, emitStatus: (message: string) => void): Promise<void> {
   const repoAbsPath = path.join(repoDir(), actualRepoPath);
   const syncs = (g.__aiwCloneSyncs ??= new Map());
   const running = syncs.get(repoAbsPath);
@@ -237,7 +234,9 @@ async function syncClone(
   }
   try {
     await exec(`git -C "${repoAbsPath}" remote set-head origin --auto`);
-  } catch (err) { console.debug("[setup] set-head failed (non-critical):", err); }
+  } catch (err) {
+    console.debug("[setup] set-head failed (non-critical):", err);
+  }
 }
 
 /** Cut a worktree from a clone that is already on disk and current. */
@@ -261,9 +260,7 @@ async function createWorktree(
   if (baseBranchOverride && !(await remoteBranchExists(repoAbsPath, baseBranch))) {
     const detected = await detectBaseBranch(repoAbsPath);
     if (detected !== baseBranch) {
-      emitStatus(
-        `Declared base branch origin/${baseBranch} not found; using detected default branch ${detected}`,
-      );
+      emitStatus(`Declared base branch origin/${baseBranch} not found; using detected default branch ${detected}`);
       baseBranch = detected;
     }
   }
@@ -283,14 +280,23 @@ async function createWorktree(
       if (await pathExists(worktreePath)) {
         emitStatus(`Target directory already exists, removing: ${repoPathInput}`);
         await rm(worktreePath, { recursive: true, force: true });
-        try { await exec(`git -C "${repoAbsPath}" worktree prune`); } catch { /* ignore */ }
+        try {
+          await exec(`git -C "${repoAbsPath}" worktree prune`);
+        } catch {
+          /* ignore */
+        }
       }
 
       // `worktree add -b` refuses any local branch that exists, whether another
       // worktree has it checked out or a deleted workspace left it behind, so
       // take the first suffixed name that tracks the same remote branch.
       const localBranchExists = async (name: string): Promise<boolean> => {
-        try { await exec(`git -C "${repoAbsPath}" rev-parse --verify "refs/heads/${name}"`); return true; } catch { return false; }
+        try {
+          await exec(`git -C "${repoAbsPath}" rev-parse --verify "refs/heads/${name}"`);
+          return true;
+        } catch {
+          return false;
+        }
       };
       let localBranchName = checkoutBranch;
       if (await localBranchExists(checkoutBranch)) {
@@ -298,9 +304,10 @@ async function createWorktree(
         while (suffix <= MAX_BRANCH_NAME_ATTEMPTS && (await localBranchExists(`${checkoutBranch}-${suffix}`))) {
           suffix++;
         }
-        localBranchName = suffix > MAX_BRANCH_NAME_ATTEMPTS
-          ? `${checkoutBranch}-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`
-          : `${checkoutBranch}-${suffix}`;
+        localBranchName =
+          suffix > MAX_BRANCH_NAME_ATTEMPTS
+            ? `${checkoutBranch}-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`
+            : `${checkoutBranch}-${suffix}`;
         emitStatus(`Local branch ${checkoutBranch} already exists, using local name ${localBranchName}`);
       }
 
@@ -309,9 +316,7 @@ async function createWorktree(
         `git -C "${repoAbsPath}" worktree add --no-checkout -b "${localBranchName}" "${worktreePath}" "origin/${checkoutBranch}"`,
       );
       // Set up tracking so push/pull work against the original remote branch
-      await exec(
-        `git -C "${worktreePath}" branch --set-upstream-to="origin/${checkoutBranch}"`,
-      );
+      await exec(`git -C "${worktreePath}" branch --set-upstream-to="origin/${checkoutBranch}"`);
       return localBranchName;
     }
 
@@ -320,8 +325,18 @@ async function createWorktree(
     // If the branch already exists (locally or on remote), always use a new name
     // to avoid inheriting commits from the existing branch.
     const branchExists = async (name: string): Promise<boolean> => {
-      try { await exec(`git -C "${repoAbsPath}" rev-parse --verify "${name}"`); return true; } catch { /* noop */ }
-      try { await exec(`git -C "${repoAbsPath}" rev-parse --verify "origin/${name}"`); return true; } catch { /* noop */ }
+      try {
+        await exec(`git -C "${repoAbsPath}" rev-parse --verify "${name}"`);
+        return true;
+      } catch {
+        /* noop */
+      }
+      try {
+        await exec(`git -C "${repoAbsPath}" rev-parse --verify "origin/${name}"`);
+        return true;
+      } catch {
+        /* noop */
+      }
       return false;
     };
 
@@ -344,7 +359,11 @@ async function createWorktree(
         newBranch = `${origName}-${suffix}`;
         emitStatus(`Branch ${origName} already exists, using ${newBranch} instead.`);
       }
-      try { await exec(`git -C "${repoAbsPath}" worktree prune`); } catch { /* ignore */ }
+      try {
+        await exec(`git -C "${repoAbsPath}" worktree prune`);
+      } catch {
+        /* ignore */
+      }
     }
 
     // If the target directory already exists (e.g. from a previous failed attempt),
@@ -352,7 +371,11 @@ async function createWorktree(
     if (await pathExists(worktreePath)) {
       emitStatus(`Target directory already exists, removing: ${repoPathInput}`);
       await rm(worktreePath, { recursive: true, force: true });
-      try { await exec(`git -C "${repoAbsPath}" worktree prune`); } catch { /* ignore */ }
+      try {
+        await exec(`git -C "${repoAbsPath}" worktree prune`);
+      } catch {
+        /* ignore */
+      }
     }
 
     emitStatus(`Creating worktree: branch ${newBranch} from origin/${baseBranch}`);
@@ -371,7 +394,7 @@ async function createWorktree(
     emitStatus(`Worktree list after add: ${list}`);
     throw new Error(
       `git worktree add returned successfully but ${worktreePath}/.git does not exist. ` +
-      `repoAbsPath=${repoAbsPath}, branchName=${branchName}, baseBranch=origin/${baseBranch}`,
+        `repoAbsPath=${repoAbsPath}, branchName=${branchName}, baseBranch=origin/${baseBranch}`,
     );
   }
 
@@ -399,7 +422,14 @@ export async function setupRepository(
 ): Promise<SetupRepositoryResult> {
   const wsPath = await requireWorkspaceDir(workspaceName);
   await ensureLocalClone(parseRepoArg(repositoryPathArg).actualRepoPath, emitStatus);
-  const result = await createWorktree(workspaceName, wsPath, repositoryPathArg, baseBranchOverride, emitStatus, checkoutBranch);
+  const result = await createWorktree(
+    workspaceName,
+    wsPath,
+    repositoryPathArg,
+    baseBranchOverride,
+    emitStatus,
+    checkoutBranch,
+  );
   await recordBaseBranches(wsPath, [{ repositoryPathArg, baseBranch: result.baseBranch }], emitStatus);
   return result;
 }
@@ -412,8 +442,7 @@ export interface RepositorySetupRequest {
 }
 
 export type RepositorySetupOutcome =
-  | { repoPath: string; ok: true; result: SetupRepositoryResult }
-  | { repoPath: string; ok: false; error: unknown };
+  { repoPath: string; ok: true; result: SetupRepositoryResult } | { repoPath: string; ok: false; error: unknown };
 
 /**
  * Set up several worktrees at once. Each clone is cloned or fetched once

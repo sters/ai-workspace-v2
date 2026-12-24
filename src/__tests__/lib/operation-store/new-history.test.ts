@@ -3,8 +3,7 @@ import { listRecentNewOriginatedOperations } from "@/lib/operation-store/new-his
 import type { Operation } from "@/types/operation";
 import { getDb, _resetDb, _setDbPath, insertOperation, updateOperationStatus } from "@/lib/db";
 
-const ID = (n: number): string =>
-  `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
+const ID = (n: number): string => `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
 
 function makeOp(id: string, overrides: Partial<Operation> = {}): Operation {
   const op: Operation = {
@@ -36,12 +35,8 @@ describe("listRecentNewOriginatedOperations", () => {
   });
 
   it("excludes autonomous with startWith==='execute'", () => {
-    insertCompleted(
-      makeOp(ID(1), { type: "autonomous", inputs: { startWith: "execute" } }),
-    );
-    insertCompleted(
-      makeOp(ID(2), { type: "autonomous", inputs: { startWith: "init" } }),
-    );
+    insertCompleted(makeOp(ID(1), { type: "autonomous", inputs: { startWith: "execute" } }));
+    insertCompleted(makeOp(ID(2), { type: "autonomous", inputs: { startWith: "init" } }));
     const result = listRecentNewOriginatedOperations(10);
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(ID(2));

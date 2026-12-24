@@ -12,7 +12,9 @@ vi.mock("@/lib/config", async (importOriginal) => {
   };
 });
 
-const postMessage = vi.fn(async (_args: Record<string, unknown>) => ({ ok: true, ts: "1700000000.000100" }) as Record<string, unknown>);
+const postMessage = vi.fn(
+  async (_args: Record<string, unknown>) => ({ ok: true, ts: "1700000000.000100" }) as Record<string, unknown>,
+);
 const tokens: string[] = [];
 vi.mock("@slack/web-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@slack/web-api")>()),
@@ -35,7 +37,7 @@ async function send(args: Record<string, unknown>) {
   return { text: res.result.content[0].text, isError: res.result.isError ?? false };
 }
 
-const ARGS = { channel: "C0123", text: "Deployed.", userRequest: "Post \"Deployed.\" to #deploys as the bot." };
+const ARGS = { channel: "C0123", text: "Deployed.", userRequest: 'Post "Deployed." to #deploys as the bot.' };
 
 beforeEach(() => {
   botToken = "xoxb-test";

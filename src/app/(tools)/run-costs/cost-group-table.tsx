@@ -17,14 +17,38 @@ interface Column {
 const COLUMNS: Column[] = [
   { label: "Key", value: (g) => g.key, render: (g) => g.key },
   { label: "Cost", value: (g) => g.costUsd, render: (g) => usd(g.costUsd) },
-  { label: "Share", value: (g) => g.costUsd, render: (g, total) => (total > 0 ? `${Math.round((g.costUsd / total) * 100)}%` : "-") },
+  {
+    label: "Share",
+    value: (g) => g.costUsd,
+    render: (g, total) => (total > 0 ? `${Math.round((g.costUsd / total) * 100)}%` : "-"),
+  },
   { label: "Runs", value: (g) => g.runs, render: (g) => String(g.runs) },
   { label: "$/run", value: (g) => g.costUsd / g.runs, render: (g) => usd(g.costUsd / g.runs) },
   { label: "Time", value: (g) => g.durationMs, render: (g) => minutes(g.durationMs) },
-  { label: "In/run", title: "Uncached input tokens per run", value: (g) => g.inputTokens / g.runs, render: (g) => kTokens(g.inputTokens / g.runs) },
-  { label: "Out/run", title: "Output tokens per run", value: (g) => g.outputTokens / g.runs, render: (g) => kTokens(g.outputTokens / g.runs) },
-  { label: "Cache read/run", title: "Cache-read tokens per run", value: (g) => g.cacheReadTokens / g.runs, render: (g) => kTokens(g.cacheReadTokens / g.runs) },
-  { label: "Cache write/run", title: "Cache-write tokens per run", value: (g) => g.cacheCreationTokens / g.runs, render: (g) => kTokens(g.cacheCreationTokens / g.runs) },
+  {
+    label: "In/run",
+    title: "Uncached input tokens per run",
+    value: (g) => g.inputTokens / g.runs,
+    render: (g) => kTokens(g.inputTokens / g.runs),
+  },
+  {
+    label: "Out/run",
+    title: "Output tokens per run",
+    value: (g) => g.outputTokens / g.runs,
+    render: (g) => kTokens(g.outputTokens / g.runs),
+  },
+  {
+    label: "Cache read/run",
+    title: "Cache-read tokens per run",
+    value: (g) => g.cacheReadTokens / g.runs,
+    render: (g) => kTokens(g.cacheReadTokens / g.runs),
+  },
+  {
+    label: "Cache write/run",
+    title: "Cache-write tokens per run",
+    value: (g) => g.cacheCreationTokens / g.runs,
+    render: (g) => kTokens(g.cacheCreationTokens / g.runs),
+  },
 ];
 
 export function CostGroupTable({
@@ -74,7 +98,11 @@ export function CostGroupTable({
                   title={c.title}
                   aria-sort={sort.column === i ? (sort.desc ? "descending" : "ascending") : undefined}
                 >
-                  <button type="button" className="cursor-pointer hover:text-foreground" onClick={() => onHeaderClick(i)}>
+                  <button
+                    type="button"
+                    className="cursor-pointer hover:text-foreground"
+                    onClick={() => onHeaderClick(i)}
+                  >
                     {c.label}
                     {sort.column === i && (sort.desc ? " ▼" : " ▲")}
                   </button>

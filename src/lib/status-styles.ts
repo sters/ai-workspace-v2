@@ -16,12 +16,11 @@ export const statusTextColors: Record<StatusKey, string> = {
 };
 
 export const statusIcons: Record<StatusKey, string> = {
-  pending: "\u25CB",   // ○
-  running: "\u25CF",   // ●
+  pending: "\u25CB", // ○
+  running: "\u25CF", // ●
   completed: "\u2713", // ✓
-  failed: "\u2717",    // ✗
-  stopped: "\u25A0",   // ■
-  skipped: "\u2014",   // —
-  retrying: "\u21BA",  // ↺
+  failed: "\u2717", // ✗
+  stopped: "\u25A0", // ■
+  skipped: "\u2014", // —
+  retrying: "\u21BA", // ↺
 };
-

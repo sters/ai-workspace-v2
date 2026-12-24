@@ -13,14 +13,10 @@ function stmts(db: Database) {
     `);
   }
   if (!_listActive) {
-    _listActive = db.prepare(
-      "SELECT * FROM workspace_suggestions WHERE dismissed = 0 ORDER BY created_at DESC",
-    );
+    _listActive = db.prepare("SELECT * FROM workspace_suggestions WHERE dismissed = 0 ORDER BY created_at DESC");
   }
   if (!_dismiss) {
-    _dismiss = db.prepare(
-      "UPDATE workspace_suggestions SET dismissed = 1 WHERE id = ?",
-    );
+    _dismiss = db.prepare("UPDATE workspace_suggestions SET dismissed = 1 WHERE id = ?");
   }
   return { insert: _insert, listActive: _listActive, dismiss: _dismiss };
 }
@@ -91,4 +87,3 @@ export function dismissSuggestion(id: string): boolean {
   const result = st.dismiss.run(id);
   return result.changes > 0;
 }
-

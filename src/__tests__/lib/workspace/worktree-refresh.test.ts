@@ -12,9 +12,7 @@ import {
  * so a test can assert what was *not* run — which is the point of the dirty
  * case.
  */
-function fakeGit(
-  answers: Record<string, { ok: boolean; out: string }>,
-): GitExec & { calls: string[][] } {
+function fakeGit(answers: Record<string, { ok: boolean; out: string }>): GitExec & { calls: string[][] } {
   const calls: string[][] = [];
   const git = (async (args: string[]) => {
     calls.push(args);
@@ -215,10 +213,7 @@ describe("refreshWorktrees", () => {
 });
 
 describe("summarizeWorktreeRefresh", () => {
-  function result(
-    repoName: string,
-    status: Parameters<typeof summarizeWorktreeRefresh>[0][number]["status"],
-  ) {
+  function result(repoName: string, status: Parameters<typeof summarizeWorktreeRefresh>[0][number]["status"]) {
     return { repoName, status, fromSha: OLD, toSha: NEW, upstream: "origin/x", detail: `${repoName}: ${status}` };
   }
 

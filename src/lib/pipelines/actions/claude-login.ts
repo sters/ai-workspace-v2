@@ -48,11 +48,7 @@ export function buildClaudeLoginPhase(): PipelinePhaseFunction {
         );
       });
 
-      const completed = Promise.all([
-        readStream(proc.stdout),
-        readStream(proc.stderr),
-        proc.exited,
-      ]);
+      const completed = Promise.all([readStream(proc.stdout), readStream(proc.stderr), proc.exited]);
 
       const result = await Promise.race([completed, aborted]);
 

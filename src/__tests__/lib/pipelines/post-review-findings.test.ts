@@ -121,9 +121,7 @@ describe("knownFindingsFromGroundings", () => {
   }
 
   it("records a refuted claim as low-confidence", () => {
-    const [finding] = knownFindingsFromGroundings([
-      entry({ holds: "no", reason: "the guard is on line 12" }),
-    ]);
+    const [finding] = knownFindingsFromGroundings([entry({ holds: "no", reason: "the guard is on line 12" })]);
     expect(finding.kind).toBe("low-confidence");
     expect(finding.summary).toBe("Null deref on payload");
     expect(finding.reason).toContain("refuted: the guard is on line 12");
@@ -144,9 +142,7 @@ describe("knownFindingsFromGroundings", () => {
   });
 
   it("distinguishes a local-only artifact in its reason", () => {
-    const [finding] = knownFindingsFromGroundings([
-      entry({ holds: "yes", scope: "local-only" }),
-    ]);
+    const [finding] = knownFindingsFromGroundings([entry({ holds: "yes", scope: "local-only" })]);
     expect(finding.kind).toBe("pre-existing");
     expect(finding.reason).toContain("only from local state");
   });
@@ -170,9 +166,7 @@ describe("knownFindingsFromGroundings", () => {
   });
 
   it("skips a confirmed finding the grounder wrote no comment for", () => {
-    expect(
-      knownFindingsFromGroundings([entry({ holds: "yes", scope: "pr", comment: "" })]),
-    ).toEqual([]);
+    expect(knownFindingsFromGroundings([entry({ holds: "yes", scope: "pr", comment: "" })])).toEqual([]);
   });
 
   it("skips an entry whose title could not be resolved", () => {

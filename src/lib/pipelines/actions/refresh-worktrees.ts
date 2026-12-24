@@ -8,11 +8,7 @@
  */
 
 import { listWorkspaceRepos } from "@/lib/workspace/git";
-import {
-  isRefreshWarning,
-  refreshWorktrees,
-  summarizeWorktreeRefresh,
-} from "@/lib/workspace/worktree-refresh";
+import { isRefreshWarning, refreshWorktrees, summarizeWorktreeRefresh } from "@/lib/workspace/worktree-refresh";
 import type { PipelinePhase } from "@/types/pipeline";
 
 export const REFRESH_WORKTREES_PHASE_LABEL = "Refresh worktrees";
@@ -45,9 +41,7 @@ export function buildRefreshWorktreesPhase(input: {
         return true;
       }
 
-      ctx.emitStatus(
-        `Fetching and fast-forwarding ${repos.length} worktree(s) onto their tracked branches...`,
-      );
+      ctx.emitStatus(`Fetching and fast-forwarding ${repos.length} worktree(s) onto their tracked branches...`);
       const results = await refreshWorktrees(
         repos.map((r) => ({ repoName: r.repoName, worktreePath: r.worktreePath })),
       );

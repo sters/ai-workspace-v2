@@ -18,7 +18,7 @@ import {
 const PLANNER_CD_RULES = worktreeCdRules({
   examples: "`git status`, `git diff`, etc.",
   extra:
-    "This rule is about **shell commands**. It is not how you search or read code: `Grep`, `Glob` and `Read` take path arguments and need no `cd` — see \"Searching the Repository\" below.",
+    'This rule is about **shell commands**. It is not how you search or read code: `Grep`, `Glob` and `Read` take path arguments and need no `cd` — see "Searching the Repository" below.',
 });
 
 export function getPlannerSystemPrompt(): string {

@@ -34,9 +34,9 @@ function listPrSnapshotRows(workspace: string): SnapshotRow[] {
 
 /** The time the workspace's PR proposals were last taken or dismissed before the inbox; read only to start existing comments as done. */
 export function getPrHandledAt(workspace: string): string | null {
-  const row = getDb().query("SELECT handled_at FROM pr_handled WHERE workspace = ?").get(workspace) as
-    | { handled_at: string }
-    | null;
+  const row = getDb().query("SELECT handled_at FROM pr_handled WHERE workspace = ?").get(workspace) as {
+    handled_at: string;
+  } | null;
   return row?.handled_at ?? null;
 }
 

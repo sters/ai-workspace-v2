@@ -31,10 +31,7 @@ describe("useOperation localStorage hydration safety", () => {
   });
 
   it("renders null on the first render (matching SSR) even when localStorage holds a running operation, then restores after mount", () => {
-    localStorage.setItem(
-      `${STORAGE_PREFIX}${STORAGE_KEY}`,
-      JSON.stringify(runningOp),
-    );
+    localStorage.setItem(`${STORAGE_PREFIX}${STORAGE_KEY}`, JSON.stringify(runningOp));
 
     const renders: (OperationListItem | null)[] = [];
     const { result } = renderHook(() => {
@@ -50,10 +47,7 @@ describe("useOperation localStorage hydration safety", () => {
   });
 
   it("does not erase the persisted operation before the post-mount restore runs", () => {
-    localStorage.setItem(
-      `${STORAGE_PREFIX}${STORAGE_KEY}`,
-      JSON.stringify(runningOp),
-    );
+    localStorage.setItem(`${STORAGE_PREFIX}${STORAGE_KEY}`, JSON.stringify(runningOp));
 
     renderHook(() => useOperation(STORAGE_KEY));
 
@@ -62,10 +56,7 @@ describe("useOperation localStorage hydration safety", () => {
   });
 
   it("drops completed operations from localStorage on restore", () => {
-    localStorage.setItem(
-      `${STORAGE_PREFIX}${STORAGE_KEY}`,
-      JSON.stringify({ ...runningOp, status: "completed" }),
-    );
+    localStorage.setItem(`${STORAGE_PREFIX}${STORAGE_KEY}`, JSON.stringify({ ...runningOp, status: "completed" }));
 
     const { result } = renderHook(() => useOperation(STORAGE_KEY));
 

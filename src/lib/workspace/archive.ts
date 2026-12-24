@@ -60,7 +60,11 @@ const defaultDeps: ArchiveDeps = {
     if (!res.ok) throw new Error(res.out);
   },
   startHarvest: (workspace) =>
-    startOperationPipeline("harvest-lessons", workspace, buildHarvestLessonsPipeline(workspace, { skipUnchanged: true })).id,
+    startOperationPipeline(
+      "harvest-lessons",
+      workspace,
+      buildHarvestLessonsPipeline(workspace, { skipUnchanged: true }),
+    ).id,
 };
 
 export interface ArchiveResult {
@@ -75,7 +79,16 @@ function recordClosedByArchive(workspace: string, pr: WorkspacePullRequest): voi
   const { snapshot, events } = observePr(getPrSnapshot(workspace, pr.repoName), pr, workspace, now);
   savePrObservation({ ...snapshot, state: "CLOSED" }, [
     ...events,
-    { workspace, repoName: pr.repoName, prUrl: pr.url, kind: "closed-by-archive", author: null, body: "Closed by aiw when the workspace was archived", url: pr.url, occurredAt: now },
+    {
+      workspace,
+      repoName: pr.repoName,
+      prUrl: pr.url,
+      kind: "closed-by-archive",
+      author: null,
+      body: "Closed by aiw when the workspace was archived",
+      url: pr.url,
+      occurredAt: now,
+    },
   ]);
 }
 
@@ -101,7 +114,9 @@ export async function archiveWorkspaceWithPrs(
     try {
       await deps.deleteBranch(pr);
     } catch (err) {
-      warnings.push(`${pr.repoName}: could not delete branch ${pr.headRefName}: ${err instanceof Error ? err.message : String(err)}`);
+      warnings.push(
+        `${pr.repoName}: could not delete branch ${pr.headRefName}: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 

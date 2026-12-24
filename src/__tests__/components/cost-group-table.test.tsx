@@ -18,7 +18,11 @@ const group = (key: string, costUsd: number, runs: number): CostGroup => ({
 // others by name, so each order below is distinguishable from the rest.
 const groups = [group("a-step", 9, 10), group("c-step", 5, 1), group("b-step", 1, 1)];
 
-const rowKeys = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent);
+const rowKeys = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => r.querySelector("td")!.textContent);
 
 describe("CostGroupTable", () => {
   it("lists groups by cost, highest first", () => {

@@ -35,11 +35,13 @@ import type { PrBranchInfo } from "./pr-url";
  * it — so this is a shortcut, not the set of allowed values.
  */
 export async function listSelectableRepositories(): Promise<SelectableRepository[]> {
-  return Promise.all((await listAllRepositories()).map(async (repo) => ({
-    repoPath: repo.repoPath,
-    repoName: repo.repoName,
-    baseBranch: await localBaseBranch(path.join(repoDir(), repo.repoPath)),
-  })));
+  return Promise.all(
+    (await listAllRepositories()).map(async (repo) => ({
+      repoPath: repo.repoPath,
+      repoName: repo.repoName,
+      baseBranch: await localBaseBranch(path.join(repoDir(), repo.repoPath)),
+    })),
+  );
 }
 
 export interface QuickCreateInput {
@@ -177,7 +179,13 @@ async function resolvePullRequests(
 
 /** The first non-empty line, whitespace collapsed — a README heading is one line. */
 function headingLine(text: string): string {
-  return text.split("\n").map((l) => l.trim()).find(Boolean)?.replace(/\s+/g, " ") ?? "";
+  return (
+    text
+      .split("\n")
+      .map((l) => l.trim())
+      .find(Boolean)
+      ?.replace(/\s+/g, " ") ?? ""
+  );
 }
 
 /**
@@ -209,9 +217,10 @@ export function declareRepository(content: string, repo: SetupRepositoryResult):
   const heading = "## Repositories";
   const start = content.indexOf(`${heading}\n`);
   const next = start < 0 ? null : content.slice(start + heading.length).match(/\n## |\n# /);
-  const current = start < 0
-    ? ""
-    : content.slice(start + heading.length, next ? start + heading.length + next.index! : content.length);
+  const current =
+    start < 0
+      ? ""
+      : content.slice(start + heading.length, next ? start + heading.length + next.index! : content.length);
   const kept = current.split("\n").filter((line) => line.trim() && !/^<!--.*-->$/.test(line.trim()));
   return replaceSection(content, heading, [...kept, repositoryLine(repo)].join("\n"));
 }
@@ -230,9 +239,10 @@ export function fillQuickReadme(
     ? content.replace(/^# Task: .*$/m, `# Task: ${title}`)
     : `# Task: ${title}\n\n${content}`;
 
-  const body = input.repositories.length > 0
-    ? input.repositories.map(repositoryLine).join("\n")
-    : "<!-- No worktree was created. Add repositories here and run update-readme to set them up. -->";
+  const body =
+    input.repositories.length > 0
+      ? input.repositories.map(repositoryLine).join("\n")
+      : "<!-- No worktree was created. Add repositories here and run update-readme to set them up. -->";
 
   return replaceSection(titled, "## Repositories", body);
 }
@@ -246,10 +256,7 @@ export function fillQuickReadme(
  * later phase report it as missing. Same trade `setupRepositories` makes with a
  * failed fetch — the run keeps whatever it managed to get.
  */
-export async function createQuickWorkspace(
-  input: QuickCreateInput,
-  deps: QuickCreateDeps,
-): Promise<QuickCreateResult> {
+export async function createQuickWorkspace(input: QuickCreateInput, deps: QuickCreateDeps): Promise<QuickCreateResult> {
   const problems: QuickCreateProblem[] = [];
   const pullRequestsByEntry = await resolvePullRequests(
     input.repositories,
@@ -264,22 +271,14 @@ export async function createQuickWorkspace(
   // The note is the field that says what the change is, so a caller who wrote
   // one does not have to name the workspace as well; a PR's title says the
   // same thing for a caller who wrote neither.
-  const name =
-    quickWorkspaceName(input.name ?? "", note) || quickWorkspaceName("", resolved[0]?.title ?? "");
+  const name = quickWorkspaceName(input.name ?? "", note) || quickWorkspaceName("", resolved[0]?.title ?? "");
   if (!name) {
     const why = problems.map((p) => `${p.repository}: ${p.error}`).join("; ");
-    throw new QuickCreateRefusal(
-      `Nothing to name the workspace by — give a name or a note${why ? ` (${why})` : ""}`,
-    );
+    throw new QuickCreateRefusal(`Nothing to name the workspace by — give a name or a note${why ? ` (${why})` : ""}`);
   }
   const description = [note, ...resolved.map(pullRequestRequest)].filter(Boolean).join("\n\n") || name;
 
-  const { workspaceName, workspacePath } = await setupWorkspace(
-    input.taskType,
-    description,
-    undefined,
-    name,
-  );
+  const { workspaceName, workspacePath } = await setupWorkspace(input.taskType, description, undefined, name);
   deps.onCreated?.(workspaceName);
   deps.onProgress?.(`Created workspace ${workspaceName}`);
 
@@ -299,17 +298,18 @@ export async function createQuickWorkspace(
     log.push(message);
     deps.onProgress?.(message);
   };
-  const outcomes = planned.length > 0
-    ? await deps.setupRepositories(
-        workspaceName,
-        planned.map(({ entry, pr }) =>
-          pr
-            ? { repoPath: pr.repoPath, baseBranchOverride: pr.baseBranch, checkoutBranch: pr.headBranch }
-            : { repoPath: entry },
-        ),
-        emit,
-      )
-    : [];
+  const outcomes =
+    planned.length > 0
+      ? await deps.setupRepositories(
+          workspaceName,
+          planned.map(({ entry, pr }) =>
+            pr
+              ? { repoPath: pr.repoPath, baseBranchOverride: pr.baseBranch, checkoutBranch: pr.headBranch }
+              : { repoPath: entry },
+          ),
+          emit,
+        )
+      : [];
   outcomes.forEach((outcome, i) => {
     const { entry, pr } = planned[i];
     if (outcome.ok) {

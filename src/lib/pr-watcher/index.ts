@@ -103,8 +103,11 @@ export async function recordPrRead(
  */
 export async function readNotifications(sinceIso: string): Promise<Notification[]> {
   const raw = await execArgs([
-    "gh", "api", "--paginate",
-    "--jq", '.[] | [.repository.full_name, .subject.type, (.subject.url // "")] | @tsv',
+    "gh",
+    "api",
+    "--paginate",
+    "--jq",
+    '.[] | [.repository.full_name, .subject.type, (.subject.url // "")] | @tsv',
     `/notifications?all=true&per_page=50&since=${encodeURIComponent(sinceIso)}`,
   ]);
   const out: Notification[] = [];
@@ -146,7 +149,12 @@ export async function getWorkspacePrSuggestions(workspace: string): Promise<PrSu
   if (findRunningOpsByWorkspace(workspace).length > 0) return NO_SUGGESTIONS;
   reopenEntriesOfFailedOperations();
   const { item, snapshots } = await syncPrInbox(workspace);
-  return computePrSuggestions({ snapshots, entries: item?.entries ?? [], reasons: item?.reasons ?? [], now: Date.now() });
+  return computePrSuggestions({
+    snapshots,
+    entries: item?.entries ?? [],
+    reasons: item?.reasons ?? [],
+    now: Date.now(),
+  });
 }
 
 /** Comments a triage took on go back to the proposal when that triage failed. */
@@ -160,7 +168,9 @@ export function reopenEntriesOfFailedOperations(): void {
  * read again. No item is created for a workspace with nothing to show, and an
  * archived workspace's item is left closed.
  */
-export async function syncPrInbox(workspace: string): Promise<{ item: InboxItem | null; snapshots: PrWatchSnapshot[] }> {
+export async function syncPrInbox(
+  workspace: string,
+): Promise<{ item: InboxItem | null; snapshots: PrWatchSnapshot[] }> {
   const current = new Set((await listWorkspaceRepos(workspace)).map((r) => r.repoName));
   const snapshots = listPrSnapshots(workspace).filter((s) => current.has(s.repoName));
   if (getArchivedNameSet().has(workspace)) return { item: null, snapshots };

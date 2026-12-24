@@ -77,32 +77,35 @@ export function ChatTerminal({
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b px-4 py-2">
         {state === "idle" && (
-          <StartChatButton label="Start Chat" message={message} onStart={openSession} onResumeLatest={resumeLatestSession} />
+          <StartChatButton
+            label="Start Chat"
+            message={message}
+            onStart={openSession}
+            onResumeLatest={resumeLatestSession}
+          />
         )}
-        {state === "connecting" && (
-          <StatusText>Connecting...</StatusText>
-        )}
+        {state === "connecting" && <StatusText>Connecting...</StatusText>}
         {state === "resuming" && (
           <>
             <StatusText>Reconnecting...</StatusText>
-            <Button variant="ghost" onClick={cancelResume}>Cancel</Button>
+            <Button variant="ghost" onClick={cancelResume}>
+              Cancel
+            </Button>
           </>
         )}
         {state === "running" && (
-          <Button variant="destructive" onClick={stopSession}>Stop</Button>
+          <Button variant="destructive" onClick={stopSession}>
+            Stop
+          </Button>
         )}
         {state === "exited" && (
           <>
-            <StatusText>
-              Session ended{exitCode !== null ? ` (code ${exitCode})` : ""}
-            </StatusText>
+            <StatusText>Session ended{exitCode !== null ? ` (code ${exitCode})` : ""}</StatusText>
             <StartChatButton label="New Session" onStart={openSession} onResumeLatest={resumeLatestSession} />
           </>
         )}
         {state !== "idle" && continueSlackButton}
-        {error && (
-          <StatusText variant="error">{error}</StatusText>
-        )}
+        {error && <StatusText variant="error">{error}</StatusText>}
       </div>
 
       <div
@@ -116,9 +119,7 @@ export function ChatTerminal({
       {state === "idle" && (
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xl px-4 text-center">
-            <p className="mb-2 text-lg font-medium">
-              Interactive Chat
-            </p>
+            <p className="mb-2 text-lg font-medium">Interactive Chat</p>
             <p className="mb-4 text-sm text-muted-foreground">
               Start an interactive Claude session to discuss this workspace
             </p>
@@ -129,7 +130,12 @@ export function ChatTerminal({
               onChange={(e) => setMessage(e.target.value)}
             />
             <div className="flex items-center justify-center gap-2">
-              <StartChatButton label="Start Chat" message={message} onStart={openSession} onResumeLatest={resumeLatestSession} />
+              <StartChatButton
+                label="Start Chat"
+                message={message}
+                onStart={openSession}
+                onResumeLatest={resumeLatestSession}
+              />
               {continueSlackButton}
             </div>
           </div>

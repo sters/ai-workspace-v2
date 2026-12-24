@@ -20,8 +20,7 @@ export function failStaleOperations(): void {
   const now = new Date().toISOString();
   for (const op of stale) {
     const savedPhases = op.phases ?? [];
-    const allCompleted =
-      savedPhases.length > 0 && savedPhases.every((p) => p.status === "completed");
+    const allCompleted = savedPhases.length > 0 && savedPhases.every((p) => p.status === "completed");
 
     if (allCompleted) {
       console.log(`[cleanup] All phases completed for ${op.type}/${op.id}, marking as completed`);

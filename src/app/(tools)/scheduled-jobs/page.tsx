@@ -40,7 +40,17 @@ const STEP_KIND_LABELS: Record<ScheduledTaskStep["kind"], string> = {
 
 const NEW_STEP: ScheduledTaskStep = { kind: "prompt", run: "", model: null, effort: null };
 
-const EMPTY: ScheduledTaskInput = { title: "", request: "", kind: "workflow", prompt: "", steps: [NEW_STEP], cron: "", overlap: "skip", enabled: false, notify: true };
+const EMPTY: ScheduledTaskInput = {
+  title: "",
+  request: "",
+  kind: "workflow",
+  prompt: "",
+  steps: [NEW_STEP],
+  cron: "",
+  overlap: "skip",
+  enabled: false,
+  notify: true,
+};
 
 /** Runs and planning operations are filed under these labels in place of a workspace. */
 const PLAN_LABEL = "scheduled-tasks";
@@ -52,11 +62,7 @@ function formatTime(iso: string | null): string {
 }
 
 function OperationList({ label, limit, refreshMs }: { label: string; limit: number; refreshMs: number }) {
-  const { data, mutate } = useSWR<OperationListItem[]>(
-    runsKey(label),
-    fetcher,
-    { refreshInterval: refreshMs },
-  );
+  const { data, mutate } = useSWR<OperationListItem[]>(runsKey(label), fetcher, { refreshInterval: refreshMs });
   const items = (data ?? []).slice(0, limit);
   if (items.length === 0) return <StatusText>No runs yet.</StatusText>;
   return (
@@ -82,7 +88,10 @@ function OperationList({ label, limit, refreshMs }: { label: string; limit: numb
  * worker has not picked it up yet (its runs are not tracked once started).
  */
 function RunNowButton({ task, onRun }: { task: ScheduledTask; onRun: () => Promise<void> }) {
-  const { data: runs } = useSWR<OperationListItem[]>(task.kind === "workflow" ? runsKey(runLabel(task.id)) : null, fetcher);
+  const { data: runs } = useSWR<OperationListItem[]>(
+    task.kind === "workflow" ? runsKey(runLabel(task.id)) : null,
+    fetcher,
+  );
   const busy =
     task.kind === "workflow"
       ? (runs ?? []).some((op) => op.status === "running")
@@ -104,7 +113,8 @@ function StepsEditor({
   models: string[];
   onChange: (steps: ScheduledTaskStep[]) => void;
 }) {
-  const setStep = (i: number, patch: Partial<ScheduledTaskStep>) => onChange(steps.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const setStep = (i: number, patch: Partial<ScheduledTaskStep>) =>
+    onChange(steps.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const move = (i: number, by: number) => {
     const next = [...steps];
     [next[i], next[i + by]] = [next[i + by], next[i]];
@@ -114,7 +124,9 @@ function StepsEditor({
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
-        Steps run in order, each fed the previous step&apos;s output: a command on stdin, an agent in its prompt. A command also gets those of <code>AIW_PREVIOUS_RUN_AT</code>, <code>AIW_WORKSPACE_ROOT</code>, <code>AIW_SLACK_BOT_TOKEN</code> and <code>AIW_SLACK_USER_TOKEN</code> its script names.
+        Steps run in order, each fed the previous step&apos;s output: a command on stdin, an agent in its prompt. A
+        command also gets those of <code>AIW_PREVIOUS_RUN_AT</code>, <code>AIW_WORKSPACE_ROOT</code>,{" "}
+        <code>AIW_SLACK_BOT_TOKEN</code> and <code>AIW_SLACK_USER_TOKEN</code> its script names.
       </p>
       {steps.map((step, i) => (
         <div key={i} className="space-y-2 rounded-md border p-2">
@@ -126,12 +138,25 @@ function StepsEditor({
               className={`${inputClass} w-auto flex-1`}
             >
               {SCHEDULED_TASK_STEP_KINDS.map((k) => (
-                <option key={k} value={k}>{STEP_KIND_LABELS[k]}</option>
+                <option key={k} value={k}>
+                  {STEP_KIND_LABELS[k]}
+                </option>
               ))}
             </select>
-            <Button variant="outline-muted" type="button" disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
-            <Button variant="outline-muted" type="button" disabled={i === steps.length - 1} onClick={() => move(i, 1)}>↓</Button>
-            <Button variant="destructive-sm" type="button" disabled={steps.length === 1} onClick={() => onChange(steps.filter((_, j) => j !== i))}>Remove</Button>
+            <Button variant="outline-muted" type="button" disabled={i === 0} onClick={() => move(i, -1)}>
+              ↑
+            </Button>
+            <Button variant="outline-muted" type="button" disabled={i === steps.length - 1} onClick={() => move(i, 1)}>
+              ↓
+            </Button>
+            <Button
+              variant="destructive-sm"
+              type="button"
+              disabled={steps.length === 1}
+              onClick={() => onChange(steps.filter((_, j) => j !== i))}
+            >
+              Remove
+            </Button>
           </div>
           {step.kind === "prompt" && (
             <div className="grid gap-2 sm:grid-cols-2">
@@ -143,7 +168,9 @@ function StepsEditor({
               >
                 <option value="">Model: default</option>
                 {models.map((m) => (
-                  <option key={m} value={m}>{m}</option>
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
                 ))}
               </select>
               <select
@@ -154,7 +181,9 @@ function StepsEditor({
               >
                 <option value="">Effort: default</option>
                 {SCHEDULED_TASK_EFFORTS.map((m) => (
-                  <option key={m} value={m}>{m}</option>
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
                 ))}
               </select>
             </div>
@@ -168,7 +197,9 @@ function StepsEditor({
           />
         </div>
       ))}
-      <Button variant="outline-muted" type="button" onClick={() => onChange([...steps, NEW_STEP])}>Add step</Button>
+      <Button variant="outline-muted" type="button" onClick={() => onChange([...steps, NEW_STEP])}>
+        Add step
+      </Button>
     </div>
   );
 }
@@ -193,7 +224,8 @@ function TaskForm({
   const [value, setValue] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = <K extends keyof ScheduledTaskInput>(key: K, v: ScheduledTaskInput[K]) => setValue((prev) => ({ ...prev, [key]: v }));
+  const set = <K extends keyof ScheduledTaskInput>(key: K, v: ScheduledTaskInput[K]) =>
+    setValue((prev) => ({ ...prev, [key]: v }));
   const body = value.kind === "command" ? value.prompt.trim() : value.steps.every((s) => s.run.trim());
   const invalid = !value.title.trim() || !body || !value.cron.trim();
 
@@ -233,7 +265,9 @@ function TaskForm({
               className={inputClass}
             >
               {SCHEDULED_TASK_OVERLAPS.map((o) => (
-                <option key={o} value={o}>{OVERLAP_LABELS[o]}</option>
+                <option key={o} value={o}>
+                  {OVERLAP_LABELS[o]}
+                </option>
               ))}
             </select>
           </div>
@@ -247,14 +281,21 @@ function TaskForm({
             className={inputClass}
           >
             {SCHEDULED_TASK_KINDS.map((k) => (
-              <option key={k} value={k}>{KIND_LABELS[k]}</option>
+              <option key={k} value={k}>
+                {KIND_LABELS[k]}
+              </option>
             ))}
           </select>
         </div>
         {value.kind === "command" ? (
           <div>
             <label className="mb-1 block text-xs font-medium">Command (sh -c, from the workspace root)</label>
-            <textarea value={value.prompt} onChange={(e) => set("prompt", e.target.value)} className={`${inputClass} font-mono`} rows={3} />
+            <textarea
+              value={value.prompt}
+              onChange={(e) => set("prompt", e.target.value)}
+              className={`${inputClass} font-mono`}
+              rows={3}
+            />
           </div>
         ) : (
           <StepsEditor steps={value.steps} models={models} onChange={(steps) => set("steps", steps)} />
@@ -271,8 +312,12 @@ function TaskForm({
         )}
         {error && <StatusText variant="error">{error}</StatusText>}
         <div className="flex gap-2">
-          <Button type="submit" disabled={saving || invalid}>{saving ? "Saving..." : submitLabel}</Button>
-          <Button variant="outline-muted" type="button" onClick={onCancel}>Cancel</Button>
+          <Button type="submit" disabled={saving || invalid}>
+            {saving ? "Saving..." : submitLabel}
+          </Button>
+          <Button variant="outline-muted" type="button" onClick={onCancel}>
+            Cancel
+          </Button>
         </div>
       </form>
     </Card>
@@ -304,7 +349,9 @@ function PlanForm({ onPlanned }: { onPlanned: () => void }) {
       <form onSubmit={handleSubmit} className="space-y-2">
         <h2 className="font-semibold">Plan a task</h2>
         <p className="text-muted-foreground">
-          Describe what to watch and what to do about it. An agent turns it into a schedule and an instruction; the task is saved disabled for you to review. When an existing task already watches the same thing, it proposes an update to that task instead.
+          Describe what to watch and what to do about it. An agent turns it into a schedule and an instruction; the task
+          is saved disabled for you to review. When an existing task already watches the same thing, it proposes an
+          update to that task instead.
         </p>
         <textarea
           value={request}
@@ -314,7 +361,9 @@ function PlanForm({ onPlanned }: { onPlanned: () => void }) {
           rows={3}
         />
         {error && <StatusText variant="error">{error}</StatusText>}
-        <Button type="submit" disabled={busy || !request.trim()}>{busy ? "Starting..." : "Plan"}</Button>
+        <Button type="submit" disabled={busy || !request.trim()}>
+          {busy ? "Starting..." : "Plan"}
+        </Button>
       </form>
       <details className="mt-3">
         <summary className="cursor-pointer text-xs text-muted-foreground">Planning runs</summary>
@@ -341,7 +390,12 @@ function StepsView({ steps }: { steps: ScheduledTaskStep[] }) {
         <li key={i} className="rounded-md border">
           <p className="border-b px-2 py-1 text-xs text-muted-foreground">
             Step {i + 1} · {step.kind === "command" ? "command" : "agent"}
-            {step.kind === "prompt" && <> · model: {step.model ?? "default"} · effort: {step.effort ?? "default"}</>}
+            {step.kind === "prompt" && (
+              <>
+                {" "}
+                · model: {step.model ?? "default"} · effort: {step.effort ?? "default"}
+              </>
+            )}
           </p>
           <pre
             className={`max-h-64 overflow-auto bg-muted p-2 text-xs ${step.kind === "command" ? "whitespace-pre" : "whitespace-pre-wrap"}`}
@@ -391,8 +445,12 @@ function ProposedUpdate({ task, onResolve }: { task: ScheduledTask; onResolve: (
         </div>
       ))}
       <div className="flex gap-2">
-        <Button disabled={busy} onClick={() => resolve(true)}>Apply</Button>
-        <Button variant="outline-muted" disabled={busy} onClick={() => resolve(false)}>Dismiss</Button>
+        <Button disabled={busy} onClick={() => resolve(true)}>
+          Apply
+        </Button>
+        <Button variant="outline-muted" disabled={busy} onClick={() => resolve(false)}>
+          Dismiss
+        </Button>
       </div>
     </div>
   );
@@ -409,9 +467,13 @@ function errorMessage(res: { ok: false; error: string }): string {
 
 export default function ScheduledTasksPage() {
   useDocumentTitle("Scheduled Jobs");
-  const { data, error, isLoading, mutate } = useSWR<{ tasks: ScheduledTask[]; models: string[] }>("/api/scheduled-tasks", fetcher, {
-    refreshInterval: 10000,
-  });
+  const { data, error, isLoading, mutate } = useSWR<{ tasks: ScheduledTask[]; models: string[] }>(
+    "/api/scheduled-tasks",
+    fetcher,
+    {
+      refreshInterval: 10000,
+    },
+  );
   const { mutate: mutateKey } = useSWRConfig();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -459,20 +521,39 @@ export default function ScheduledTasksPage() {
         description="Run a workflow or a shell command on a schedule. A workflow's result is sent as a push notification unless the task turns that off."
         action={
           !creating ? (
-            <Button variant="outline-muted" onClick={() => { setCreating(true); setEditingId(null); }}>
+            <Button
+              variant="outline-muted"
+              onClick={() => {
+                setCreating(true);
+                setEditingId(null);
+              }}
+            >
               New Task
             </Button>
           ) : undefined
         }
       />
 
-      <PlanForm onPlanned={() => setNotice("Planning started. When it finishes, a new task appears below, disabled, or an existing one shows a proposed update.")} />
+      <PlanForm
+        onPlanned={() =>
+          setNotice(
+            "Planning started. When it finishes, a new task appears below, disabled, or an existing one shows a proposed update.",
+          )
+        }
+      />
 
       {notice && <StatusText>{notice}</StatusText>}
 
       {creating && (
         <div className="mb-4">
-          <TaskForm initial={EMPTY} models={models} isNew submitLabel="Create" onSubmit={(v) => save("/api/scheduled-tasks", v)} onCancel={() => setCreating(false)} />
+          <TaskForm
+            initial={EMPTY}
+            models={models}
+            isNew
+            submitLabel="Create"
+            onSubmit={(v) => save("/api/scheduled-tasks", v)}
+            onCancel={() => setCreating(false)}
+          />
         </div>
       )}
 
@@ -498,43 +579,74 @@ export default function ScheduledTasksPage() {
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold">
                     {task.title}
-                    {!task.enabled && <span className="ml-2 text-xs font-normal text-muted-foreground">(disabled)</span>}
+                    {!task.enabled && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">(disabled)</span>
+                    )}
                     {task.queued && <span className="ml-2 text-xs font-normal text-muted-foreground">(queued)</span>}
                     {task.builtin && <span className="ml-2 text-xs font-normal text-muted-foreground">(built-in)</span>}
-                    {task.proposedUpdate && <span className="ml-2 text-xs font-normal text-muted-foreground">(update proposed)</span>}
+                    {task.proposedUpdate && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">(update proposed)</span>
+                    )}
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {task.kind} · <code>{task.cron}</code> · overlap: {task.overlap}
-                    {task.kind === "workflow" && <> · {task.steps.map((s) => s.kind).join(" → ")}{!task.notify && " · push off"}</>}
-                    {" "}· next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)} · last success: {formatTime(task.lastSucceededAt)}
+                    {task.kind === "workflow" && (
+                      <>
+                        {" "}
+                        · {task.steps.map((s) => s.kind).join(" → ")}
+                        {!task.notify && " · push off"}
+                      </>
+                    )}{" "}
+                    · next: {formatTime(task.nextRunAt)} · last: {formatTime(task.lastRunAt)} · last success:{" "}
+                    {formatTime(task.lastSucceededAt)}
                     {task.lastExitCode !== null && <> · exit {task.lastExitCode}</>}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  <Button variant="outline-muted" onClick={() => toggle(task)}>{task.enabled ? "Disable" : "Enable"}</Button>
+                  <Button variant="outline-muted" onClick={() => toggle(task)}>
+                    {task.enabled ? "Disable" : "Enable"}
+                  </Button>
                   <RunNowButton task={task} onRun={() => runNow(task)} />
-                  <Button variant="outline-muted" onClick={() => { setEditingId(task.id); setCreating(false); }}>Edit</Button>
-                  {!task.builtin && <Button variant="destructive-sm" onClick={() => handleDelete(task)}>Delete</Button>}
+                  <Button
+                    variant="outline-muted"
+                    onClick={() => {
+                      setEditingId(task.id);
+                      setCreating(false);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                  {!task.builtin && (
+                    <Button variant="destructive-sm" onClick={() => handleDelete(task)}>
+                      Delete
+                    </Button>
+                  )}
                 </div>
               </div>
-              {task.proposedUpdate && <ProposedUpdate task={task} onResolve={(apply) => resolveProposal(task, apply)} />}
+              {task.proposedUpdate && (
+                <ProposedUpdate task={task} onResolve={(apply) => resolveProposal(task, apply)} />
+              )}
               <details className="mt-2">
-                <summary className="cursor-pointer text-xs text-muted-foreground">{task.kind === "command" ? "Command" : "Steps"}</summary>
+                <summary className="cursor-pointer text-xs text-muted-foreground">
+                  {task.kind === "command" ? "Command" : "Steps"}
+                </summary>
                 <div className="mt-2">
                   {task.kind === "command" ? (
-                    <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{task.prompt}</pre>
+                    <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">
+                      {task.prompt}
+                    </pre>
                   ) : (
                     <StepsView steps={task.steps} />
                   )}
                 </div>
-                {task.request && (
-                  <p className="mt-2 text-xs text-muted-foreground">Requested as: {task.request}</p>
-                )}
+                {task.request && <p className="mt-2 text-xs text-muted-foreground">Requested as: {task.request}</p>}
               </details>
               {task.kind === "command" ? (
                 <details className="mt-2">
                   <summary className="cursor-pointer text-xs text-muted-foreground">Last output</summary>
-                  <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{task.lastOutput || "—"}</pre>
+                  <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">
+                    {task.lastOutput || "—"}
+                  </pre>
                 </details>
               ) : (
                 <details className="mt-2">

@@ -68,9 +68,10 @@ Respond with a JSON object matching the schema. Be concise.`;
 }
 
 export function buildReadmeFollowUpPrompt(input: ReadmeFollowUpInput): string {
-  const todoSection = input.todos.length > 0
-    ? input.todos.map((t) => `### ${t.filename}\n\n${t.content}`).join("\n\n")
-    : "(no TODO files)";
+  const todoSection =
+    input.todos.length > 0
+      ? input.todos.map((t) => `### ${t.filename}\n\n${t.content}`).join("\n\n")
+      : "(no TODO files)";
 
   return `# README Follow-up: ${input.workspaceName}
 

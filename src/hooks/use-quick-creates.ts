@@ -11,8 +11,7 @@ const POLL_MS = 1000;
  */
 export function useQuickCreates({ polling }: { polling: boolean }) {
   const { data } = useSWR<QuickCreateProgress[]>("/api/quick-creates", fetcher, {
-    refreshInterval: (latest) =>
-      polling || latest?.some((q) => q.state === "running") ? POLL_MS : 0,
+    refreshInterval: (latest) => (polling || latest?.some((q) => q.state === "running") ? POLL_MS : 0),
   });
   return { quickCreates: data ?? [] };
 }

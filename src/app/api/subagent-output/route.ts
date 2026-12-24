@@ -54,13 +54,11 @@ export async function GET(request: Request) {
           if (st.size <= offset) return;
 
           const readLen = Math.min(st.size - offset, MAX_READ_BYTES);
-          const content = await Bun.file(targetPath).slice(offset, offset + readLen).text();
+          const content = await Bun.file(targetPath)
+            .slice(offset, offset + readLen)
+            .text();
           offset += readLen;
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ content, size: offset })}\n\n`
-            )
-          );
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content, size: offset })}\n\n`));
 
           // Set up fs.watch once the file exists (it may not exist on first call)
           startWatching();
@@ -70,11 +68,7 @@ export async function GET(request: Request) {
             return;
           }
           if (!closed) {
-            controller.enqueue(
-              encoder.encode(
-                `data: ${JSON.stringify({ error: "read failed" })}\n\n`
-              )
-            );
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: "read failed" })}\n\n`));
           }
         }
       }

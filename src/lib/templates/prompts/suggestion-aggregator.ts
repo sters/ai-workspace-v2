@@ -11,18 +11,15 @@ export const SUGGESTION_AGGREGATION_SCHEMA = {
           mergedIds: {
             type: "array",
             items: { type: "string" },
-            description:
-              "IDs of the original suggestions merged into this group. Must contain at least 2 IDs.",
+            description: "IDs of the original suggestions merged into this group. Must contain at least 2 IDs.",
           },
           targetRepository: {
             type: "string",
-            description:
-              "Primary target repository for the merged suggestion.",
+            description: "Primary target repository for the merged suggestion.",
           },
           title: {
             type: "string",
-            description:
-              "Consolidated title for the merged suggestion (max 80 chars).",
+            description: "Consolidated title for the merged suggestion (max 80 chars).",
           },
           description: {
             type: "string",
@@ -33,23 +30,19 @@ export const SUGGESTION_AGGREGATION_SCHEMA = {
         required: ["mergedIds", "targetRepository", "title", "description"],
         additionalProperties: false,
       },
-      description:
-        "Groups of similar suggestions merged into single entries. Only include groups of 2+ suggestions.",
+      description: "Groups of similar suggestions merged into single entries. Only include groups of 2+ suggestions.",
     },
     unchangedIds: {
       type: "array",
       items: { type: "string" },
-      description:
-        "IDs of suggestions that are unique and should remain as-is.",
+      description: "IDs of suggestions that are unique and should remain as-is.",
     },
   },
   required: ["groups", "unchangedIds"],
   additionalProperties: false,
 };
 
-export function buildSuggestionAggregatorPrompt(
-  input: SuggestionAggregatorInput,
-): string {
+export function buildSuggestionAggregatorPrompt(input: SuggestionAggregatorInput): string {
   const items = input.suggestions
     .map(
       (s) =>

@@ -248,9 +248,7 @@ export function repoGuidanceSection(input: {
   if (!input.guidance || input.guidance.trim() === "") return "";
   const what = input.use === "review" ? "how changes to it are reviewed" : "how changes to it are made";
   const record =
-    input.use === "review"
-      ? "a `Repository Guidance` section of the review report"
-      : "the TODO file's Notes section";
+    input.use === "review" ? "a `Repository Guidance` section of the review report" : "the TODO file's Notes section";
   return `
 ${input.heading ?? "##"} Repository Guidance
 

@@ -34,15 +34,11 @@ function stmts(db: Database) {
     `);
   }
   if (!_get) {
-    _get = db.prepare(
-      "SELECT session_id FROM slack_conversation_sessions WHERE thread_key = ?",
-    );
+    _get = db.prepare("SELECT session_id FROM slack_conversation_sessions WHERE thread_key = ?");
   }
   if (!_pruneExpired) {
     // Expired = idle strictly longer than the TTL: last_active < now - ttl.
-    _pruneExpired = db.prepare(
-      "DELETE FROM slack_conversation_sessions WHERE last_active < ?",
-    );
+    _pruneExpired = db.prepare("DELETE FROM slack_conversation_sessions WHERE last_active < ?");
   }
   if (!_delete) {
     _delete = db.prepare("DELETE FROM slack_conversation_sessions WHERE thread_key = ?");
@@ -84,11 +80,7 @@ export function _resetSlackSessionStatements(): void {
 _onDbReset(_resetSlackSessionStatements);
 
 /** Return the live session id for a thread, or undefined if absent/expired. */
-export function getSession(
-  threadKey: string,
-  now: number,
-  ttlMs: number = SESSION_TTL_MS,
-): string | undefined {
+export function getSession(threadKey: string, now: number, ttlMs: number = SESSION_TTL_MS): string | undefined {
   const db = getDb();
   const s = stmts(db);
   s.pruneExpired.run(now - ttlMs);

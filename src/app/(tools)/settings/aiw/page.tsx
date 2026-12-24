@@ -13,10 +13,7 @@ type ConfigData = {
 
 export default function AiwSettingsPage() {
   useDocumentTitle("AIW Settings");
-  const { data, error, isLoading, mutate } = useSWR<ConfigData>(
-    "/api/aiw-settings",
-    fetcher,
-  );
+  const { data, error, isLoading, mutate } = useSWR<ConfigData>("/api/aiw-settings", fetcher);
 
   return (
     <div>
@@ -24,16 +21,12 @@ export default function AiwSettingsPage() {
         title="AIW Settings"
         description={
           <>
-            Edit{" "}
-            <code className="text-xs">.ai-workspace/config.yml</code>.
-            Changes take effect on save.
+            Edit <code className="text-xs">.ai-workspace/config.yml</code>. Changes take effect on save.
           </>
         }
       />
       {isLoading && <StatusText>Loading...</StatusText>}
-      {error && (
-        <StatusText variant="error">Failed to load settings.</StatusText>
-      )}
+      {error && <StatusText variant="error">Failed to load settings.</StatusText>}
       {data && (
         <ConfigEditor
           filePath={data.filePath}

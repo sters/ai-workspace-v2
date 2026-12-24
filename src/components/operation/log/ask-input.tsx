@@ -40,14 +40,18 @@ export function AskInput({
           const ft = freeTexts[q.question] ?? "";
           const hasOptions = q.options.length > 0;
           return (
-            <div key={qi} className={`space-y-2 ${qi > 0 ? "pt-3" : ""} ${qi < questions.length - 1 ? "pb-3" : "pb-2"}`}>
-              <div className="text-sm"><MarkdownRenderer content={q.question} /></div>
+            <div
+              key={qi}
+              className={`space-y-2 ${qi > 0 ? "pt-3" : ""} ${qi < questions.length - 1 ? "pb-3" : "pb-2"}`}
+            >
+              <div className="text-sm">
+                <MarkdownRenderer content={q.question} />
+              </div>
               {hasOptions &&
                 (q.multiSelect ? (
                   <div className="space-y-1.5">
                     {q.options.map((o, oi) => {
-                      const checked =
-                        multiSelected[q.question]?.has(o.label) ?? false;
+                      const checked = multiSelected[q.question]?.has(o.label) ?? false;
                       return (
                         <label
                           key={oi}
@@ -62,11 +66,7 @@ export function AskInput({
                             className="h-4 w-4 rounded border-gray-300"
                           />
                           <span>{o.label}</span>
-                          {o.description && (
-                            <span className="text-xs text-muted-foreground">
-                              — {o.description}
-                            </span>
-                          )}
+                          {o.description && <span className="text-xs text-muted-foreground">— {o.description}</span>}
                         </label>
                       );
                     })}
@@ -116,10 +116,7 @@ export function AskInput({
       </div>
 
       <div className="border-t border-border pt-3 mt-1">
-        <Button
-          onClick={() => handleSubmit()}
-          disabled={!canSubmit}
-        >
+        <Button onClick={() => handleSubmit()} disabled={!canSubmit}>
           Send
         </Button>
       </div>

@@ -1,9 +1,6 @@
 import { repositoryPruneSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";
-import {
-  listRepositoryPruneCandidates,
-  pruneRepositories,
-} from "@/lib/workspace/repository-prune";
+import { listRepositoryPruneCandidates, pruneRepositories } from "@/lib/workspace/repository-prune";
 
 /**
  * Separate from `/api/repositories`, the repository picker's cached list: this

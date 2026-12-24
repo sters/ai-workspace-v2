@@ -1,9 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import {
-  mergeValidations,
-  normalizeVerdict,
-  parseValidationStore,
-} from "@/lib/workspace/pr-validations";
+import { mergeValidations, normalizeVerdict, parseValidationStore } from "@/lib/workspace/pr-validations";
 import type { PrThreadValidation } from "@/types/pull-request";
 
 function validation(overrides: Partial<PrThreadValidation> = {}): PrThreadValidation {
@@ -48,7 +44,7 @@ describe("parseValidationStore", () => {
     // shape; joining on the wrong id would attach a verdict to another thread.
     const raw = JSON.stringify({
       version: 1,
-      validations: { "PRRT_a": validation({ threadId: "PRRT_b" }) },
+      validations: { PRRT_a: validation({ threadId: "PRRT_b" }) },
     });
     expect(parseValidationStore(raw).validations).toEqual({});
   });
@@ -56,7 +52,7 @@ describe("parseValidationStore", () => {
   it("coerces an unknown stored verdict rather than trusting it", () => {
     const raw = JSON.stringify({
       version: 1,
-      validations: { "PRRT_a": { ...validation(), verdict: "definitely" } },
+      validations: { PRRT_a: { ...validation(), verdict: "definitely" } },
     });
     expect(parseValidationStore(raw).validations["PRRT_a"].verdict).toBe("unclear");
   });

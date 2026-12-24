@@ -86,10 +86,7 @@ No lint/test/build commands are declared for this repository under \`## Reposito
 `;
 }
 
-export function buildConstraintReport(
-  repoName: string,
-  results: ConstraintExecResult[],
-): string {
+export function buildConstraintReport(repoName: string, results: ConstraintExecResult[]): string {
   const passed = results.filter((r) => r.passed).length;
   const total = results.length;
   const allPassed = passed === total;
@@ -101,7 +98,8 @@ export function buildConstraintReport(
     const displayStatus = r.timedOut ? "TIMEOUT" : r.status;
     md += `## ${r.label}: ${displayStatus}\n\n`;
     md += `- **Command**: \`${r.command}\`\n`;
-    if (r.ran && r.ran !== r.command) md += `- **Ran**: \`${r.ran.length > RAN_MAX_CHARS ? `${r.ran.slice(0, RAN_MAX_CHARS)}…` : r.ran}\`\n`;
+    if (r.ran && r.ran !== r.command)
+      md += `- **Ran**: \`${r.ran.length > RAN_MAX_CHARS ? `${r.ran.slice(0, RAN_MAX_CHARS)}…` : r.ran}\`\n`;
     md += `- **Exit Code**: ${r.exitCode ?? "N/A (timed out)"}\n`;
     md += `- **Duration**: ${r.durationMs}ms\n`;
 

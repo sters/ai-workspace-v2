@@ -5,9 +5,6 @@ export async function GET() {
     const statuses = await getMcpStatuses();
     return Response.json({ statuses });
   } catch (err) {
-    return Response.json(
-      { statuses: [], error: String(err) },
-      { status: 500 }
-    );
+    return Response.json({ statuses: [], error: String(err) }, { status: 500 });
   }
 }

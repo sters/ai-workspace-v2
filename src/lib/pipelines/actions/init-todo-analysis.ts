@@ -101,9 +101,7 @@ export function buildInitTodoAnalysisPhases(input: InitTodoAnalysisInput): Pipel
           return true;
         }
         for (const { repoName, commands } of started) {
-          ctx.emitStatus(
-            `[${repoName}] Preparing in background: ${commands.map((c) => `\`${c}\``).join(", ")}`,
-          );
+          ctx.emitStatus(`[${repoName}] Preparing in background: ${commands.map((c) => `\`${c}\``).join(", ")}`);
         }
         return true;
       },
@@ -161,9 +159,7 @@ export function buildInitTodoAnalysisPhases(input: InitTodoAnalysisInput): Pipel
         ctx.emitStatus(`Planning TODOs for ${children.length} repositories`);
         const results = await ctx.runChildGroup(children);
         const allSuccess = results.every(Boolean);
-        ctx.emitStatus(
-          `Planning complete: ${results.filter(Boolean).length}/${results.length} succeeded`,
-        );
+        ctx.emitStatus(`Planning complete: ${results.filter(Boolean).length}/${results.length} succeeded`);
         await cleanup();
         return allSuccess;
       },

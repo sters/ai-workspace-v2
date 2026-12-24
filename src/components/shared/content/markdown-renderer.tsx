@@ -6,14 +6,9 @@ import remarkGfm from "remark-gfm";
 
 function ExternalLink(props: ComponentPropsWithoutRef<"a">) {
   const { href, children, ...rest } = props;
-  const isExternal =
-    href && (href.startsWith("http://") || href.startsWith("https://"));
+  const isExternal = href && (href.startsWith("http://") || href.startsWith("https://"));
   return (
-    <a
-      href={href}
-      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      {...rest}
-    >
+    <a href={href} {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})} {...rest}>
       {children}
     </a>
   );

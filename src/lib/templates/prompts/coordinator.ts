@@ -6,9 +6,7 @@ export function getCoordinatorSystemPrompt(): string {
 }
 
 export function buildCoordinatorPrompt(input: CoordinatorInput): string {
-  const todoSections = input.todoFiles
-    .map((f) => `### TODO-${f.repoName}.md\n\n${f.content}`)
-    .join("\n\n---\n\n");
+  const todoSections = input.todoFiles.map((f) => `### TODO-${f.repoName}.md\n\n${f.content}`).join("\n\n---\n\n");
 
   const repoPathSection = input.repoWorktrees?.length
     ? `## Repository Worktree Paths\n\n${input.repoWorktrees.map((r) => `- **${r.repoName}**: \`${r.worktreePath}\``).join("\n")}\n\nUse these paths to read source code when resolving [CROSS-REPO] dependencies.\n`

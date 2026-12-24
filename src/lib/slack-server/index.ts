@@ -100,7 +100,9 @@ export async function startSlackServer(opts: SlackServerOptions): Promise<Runnin
 
     if (command.description.trim() === "") {
       await say({
-        text: `${command.op} requires a description (or post the mention inside a thread so a link can be attached).\n\n` + USAGE,
+        text:
+          `${command.op} requires a description (or post the mention inside a thread so a link can be attached).\n\n` +
+          USAGE,
         thread_ts: threadTs,
       });
       return;
@@ -138,7 +140,13 @@ export async function startSlackServer(opts: SlackServerOptions): Promise<Runnin
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error("[slack-server] dispatch failed:", message);
-      await updateStatus(client, mention.channel, threadTs, statusTs, composeStatus(header, `Sorry, failed to start: ${message}`));
+      await updateStatus(
+        client,
+        mention.channel,
+        threadTs,
+        statusTs,
+        composeStatus(header, `Sorry, failed to start: ${message}`),
+      );
     }
   });
 
@@ -234,9 +242,7 @@ async function runConversationTurn(
   // context so the user can ask things like "summarize this thread". On
   // resume turns the CLI session already holds the context, so we skip the
   // fetch. The bot's own status message is left out by its ts.
-  const placeholderTs = status
-    ? status.ts
-    : await postStatus(client, mention.channel, threadTs, "🤔 Thinking…");
+  const placeholderTs = status ? status.ts : await postStatus(client, mention.channel, threadTs, "🤔 Thinking…");
 
   // While the turn runs, edit the placeholder in place with a snapshot of the
   // assistant's progress so a long investigation reads as a live status line
@@ -252,10 +258,7 @@ async function runConversationTurn(
         text: composeStatus(header, formatProgress(progress)),
       });
     } catch (err) {
-      console.warn(
-        "[slack-server] could not update progress:",
-        err instanceof Error ? err.message : String(err),
-      );
+      console.warn("[slack-server] could not update progress:", err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -264,7 +267,13 @@ async function runConversationTurn(
     reply = await converse(threadTs, message, {
       userId,
       fetchThreadContext: mention.thread_ts
-        ? () => fetchThreadTranscript(client, mention.channel, threadTs, placeholderTs ? [mention.ts, placeholderTs] : [mention.ts])
+        ? () =>
+            fetchThreadTranscript(
+              client,
+              mention.channel,
+              threadTs,
+              placeholderTs ? [mention.ts, placeholderTs] : [mention.ts],
+            )
         : undefined,
       onProgress,
       workspace,
@@ -363,10 +372,7 @@ const PROGRESS_MAX_CHARS = 300;
 function formatProgress(summary: string): string {
   const trimmed = summary.trim();
   if (!trimmed) return "⏳ Still working…";
-  const clipped =
-    trimmed.length > PROGRESS_MAX_CHARS
-      ? trimmed.slice(0, PROGRESS_MAX_CHARS) + "…"
-      : trimmed;
+  const clipped = trimmed.length > PROGRESS_MAX_CHARS ? trimmed.slice(0, PROGRESS_MAX_CHARS) + "…" : trimmed;
   return `⏳ ${clipped}`;
 }
 
@@ -376,11 +382,7 @@ function formatProgress(summary: string): string {
  * Failures (network, channel not accessible, etc.) are logged but do not
  * abort the operation — the user's typed description is used as-is.
  */
-async function maybeAttachThreadLink(
-  client: WebClient,
-  mention: AppMentionEvent,
-  command: Command,
-): Promise<Command> {
+async function maybeAttachThreadLink(client: WebClient, mention: AppMentionEvent, command: Command): Promise<Command> {
   if (!mention.thread_ts) return command;
 
   let permalink: string;

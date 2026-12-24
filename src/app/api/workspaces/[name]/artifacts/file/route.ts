@@ -10,10 +10,7 @@ import { readArtifact, resolveArtifactPath } from "@/lib/workspace/artifacts";
  * refuses anything resolving outside the directory — so a refusal and a missing
  * file are the same 404 here.
  */
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ name: string }> },
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name: rawName } = await params;
   const name = decodeURIComponent(rawName);
   if (name.includes("..") || name.includes("/") || name.includes("\\")) {

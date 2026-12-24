@@ -16,17 +16,14 @@ function reportArchiveError(err: unknown) {
 export function WorkspaceList() {
   const [showAll, setShowAll] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const { workspaces, olderCount, archivedCount, isLoading, error, refresh } =
-    useWorkspaces({
-      recentOnly: !showAll && !showArchived,
-      includeArchived: showArchived,
-    });
+  const { workspaces, olderCount, archivedCount, isLoading, error, refresh } = useWorkspaces({
+    recentOnly: !showAll && !showArchived,
+    includeArchived: showArchived,
+  });
   const { runningWorkspaces, operations } = useRunningOperations();
   const suggestionWorkspaces = usePrSuggestionWorkspaces();
 
-  const askingWorkspaces = new Set(
-    operations.filter((op) => op.hasPendingAsk).map((op) => op.workspace),
-  );
+  const askingWorkspaces = new Set(operations.filter((op) => op.hasPendingAsk).map((op) => op.workspace));
 
   const archive = useArchiveToggle(() => void refresh());
   const handleArchiveToggle = (name: string) => archive.toggle(name).catch(reportArchiveError);
@@ -35,35 +32,22 @@ export function WorkspaceList() {
     return (
       <div className="space-y-3">
         {[...Array(3)].map((_, i) => (
-          <div
-            key={i}
-            className="h-28 animate-pulse rounded-lg border bg-muted"
-          />
+          <div key={i} className="h-28 animate-pulse rounded-lg border bg-muted" />
         ))}
       </div>
     );
   }
 
   if (error) {
-    return (
-      <StatusText variant="error">Failed to load workspaces.</StatusText>
-    );
+    return <StatusText variant="error">Failed to load workspaces.</StatusText>;
   }
 
   if (workspaces.length === 0 && olderCount === 0 && archivedCount === 0) {
-    return (
-      <StatusText>
-        No workspaces yet. Create one from New Workspace.
-      </StatusText>
-    );
+    return <StatusText>No workspaces yet. Create one from New Workspace.</StatusText>;
   }
 
-  const activeWorkspaces = showArchived
-    ? workspaces.filter((ws) => !ws.archived)
-    : workspaces;
-  const archivedWorkspaces = showArchived
-    ? workspaces.filter((ws) => ws.archived)
-    : [];
+  const activeWorkspaces = showArchived ? workspaces.filter((ws) => !ws.archived) : workspaces;
+  const archivedWorkspaces = showArchived ? workspaces.filter((ws) => ws.archived) : [];
 
   return (
     <div className="space-y-3">
@@ -109,9 +93,7 @@ export function WorkspaceList() {
         <>
           <div className="flex items-center gap-2 pt-2">
             <Archive className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium text-muted-foreground">
-              Archived ({archivedWorkspaces.length})
-            </span>
+            <span className="text-sm font-medium text-muted-foreground">Archived ({archivedWorkspaces.length})</span>
             <button
               onClick={() => setShowArchived(false)}
               className="ml-auto text-xs text-muted-foreground hover:text-foreground"

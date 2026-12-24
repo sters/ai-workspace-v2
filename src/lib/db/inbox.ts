@@ -121,13 +121,23 @@ export interface InboxItemInput {
  */
 export function upsertInboxItem(input: InboxItemInput): number {
   const db = getDb();
-  const existing = db.query("SELECT id, section FROM inbox_items WHERE source = ? AND item_key = ?").get(input.source, input.key) as
-    | { id: number; section: string }
-    | null;
+  const existing = db
+    .query("SELECT id, section FROM inbox_items WHERE source = ? AND item_key = ?")
+    .get(input.source, input.key) as { id: number; section: string } | null;
   if (!existing) {
     const result = db
-      .query("INSERT INTO inbox_items (source, item_key, section, workspace, title, url, meta) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run(input.source, input.key, input.section, input.workspace ?? null, input.title, input.url, JSON.stringify(input.meta));
+      .query(
+        "INSERT INTO inbox_items (source, item_key, section, workspace, title, url, meta) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        input.source,
+        input.key,
+        input.section,
+        input.workspace ?? null,
+        input.title,
+        input.url,
+        JSON.stringify(input.meta),
+      );
     return Number(result.lastInsertRowid);
   }
   const rank = (s: string) => INBOX_SECTIONS.indexOf(s as InboxSection);
@@ -142,7 +152,9 @@ export function upsertInboxItem(input: InboxItemInput): number {
 }
 
 export function findInboxItemId(source: InboxSource, key: string): number | null {
-  const row = getDb().query("SELECT id FROM inbox_items WHERE source = ? AND item_key = ?").get(source, key) as { id: number } | null;
+  const row = getDb().query("SELECT id FROM inbox_items WHERE source = ? AND item_key = ?").get(source, key) as {
+    id: number;
+  } | null;
   return row?.id ?? null;
 }
 
@@ -152,7 +164,11 @@ export function getInboxItem(id: number): InboxItem | null {
 }
 
 /** Items newest first; closed ones only with `includeDone`. */
-export function listInboxItems(filter: { workspace?: string; source?: InboxSource; includeDone?: boolean }): InboxItem[] {
+export function listInboxItems(filter: {
+  workspace?: string;
+  source?: InboxSource;
+  includeDone?: boolean;
+}): InboxItem[] {
   const where: string[] = [];
   const args: string[] = [];
   if (filter.workspace !== undefined) {
@@ -164,7 +180,9 @@ export function listInboxItems(filter: { workspace?: string; source?: InboxSourc
     args.push(filter.source);
   }
   const rows = getDb()
-    .query(`SELECT * FROM inbox_items ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY updated_at DESC, id DESC`)
+    .query(
+      `SELECT * FROM inbox_items ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY updated_at DESC, id DESC`,
+    )
     .all(...args) as ItemRow[];
   const items = withEntries(rows);
   return filter.includeDone ? items : items.filter((i) => i.status !== "done");
@@ -246,7 +264,10 @@ export function resolveInboxItem(itemId: number, settledBy: "person" | "dismisse
   const db = getDb();
   db.transaction(() => {
     settleInboxEntries(itemId, { settledBy }, now);
-    db.query("UPDATE inbox_items SET reasons = '[]', reasons_dismissed_at = ? WHERE id = ?").run(now.toISOString(), itemId);
+    db.query("UPDATE inbox_items SET reasons = '[]', reasons_dismissed_at = ? WHERE id = ?").run(
+      now.toISOString(),
+      itemId,
+    );
   })();
 }
 
@@ -270,7 +291,9 @@ export function setInboxItemWorkspace(itemId: number, workspace: string): void {
 }
 
 export function setInboxItemDraft(itemId: number, draft: string | null, operationId: string | null): void {
-  getDb().query("UPDATE inbox_items SET draft = ?, draft_operation_id = ? WHERE id = ?").run(draft, operationId, itemId);
+  getDb()
+    .query("UPDATE inbox_items SET draft = ?, draft_operation_id = ? WHERE id = ?")
+    .run(draft, operationId, itemId);
 }
 
 export function markInboxEntriesInProgress(itemId: number, keys: string[], operationId: string): void {
@@ -289,13 +312,17 @@ export function reopenFailedInboxEntries(failed: (operationId: string) => boolea
   const rows = db
     .query("SELECT DISTINCT operation_id FROM inbox_entries WHERE state = 'in_progress' AND operation_id IS NOT NULL")
     .all() as { operation_id: string }[];
-  const reopen = db.query("UPDATE inbox_entries SET state = 'open', operation_id = NULL WHERE operation_id = ? AND state = 'in_progress'");
+  const reopen = db.query(
+    "UPDATE inbox_entries SET state = 'open', operation_id = NULL WHERE operation_id = ? AND state = 'in_progress'",
+  );
   for (const { operation_id } of rows) if (failed(operation_id)) reopen.run(operation_id);
 }
 
 export function closeWorkspaceInbox(workspace: string, now = new Date()): void {
   const db = getDb();
-  const rows = db.query("SELECT id FROM inbox_items WHERE source = 'pr' AND workspace = ?").all(workspace) as { id: number }[];
+  const rows = db.query("SELECT id FROM inbox_items WHERE source = 'pr' AND workspace = ?").all(workspace) as {
+    id: number;
+  }[];
   for (const { id } of rows) {
     settleInboxEntries(id, { settledBy: "archived" }, now);
     db.query("UPDATE inbox_items SET reasons = '[]' WHERE id = ?").run(id);
@@ -318,34 +345,49 @@ export function pruneInbox(now = new Date()): void {
        WHERE state IN ('open', 'in_progress') AND occurred_at <= ?
          AND item_id IN (SELECT id FROM inbox_items WHERE section IN ('thread', 'broadcast'))`,
     ).run(stamp, staleOpen);
-    db.query("UPDATE inbox_entries SET body = '' WHERE state = 'done' AND body != '' AND updated_at <= ?").run(staleBody);
+    db.query("UPDATE inbox_entries SET body = '' WHERE state = 'done' AND body != '' AND updated_at <= ?").run(
+      staleBody,
+    );
     db.query("DELETE FROM inbox_slack_threads WHERE seen_at <= ?").run(staleBody);
   })();
 }
 
 export function rememberSlackThread(channel: string, threadTs: string, at: string): void {
   getDb()
-    .query("INSERT INTO inbox_slack_threads (channel, thread_ts, seen_at) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET seen_at = excluded.seen_at")
+    .query(
+      "INSERT INTO inbox_slack_threads (channel, thread_ts, seen_at) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET seen_at = excluded.seen_at",
+    )
     .run(channel, threadTs, at);
 }
 
 export function isSlackThreadOfMine(channel: string, threadTs: string): boolean {
-  return getDb().query("SELECT 1 FROM inbox_slack_threads WHERE channel = ? AND thread_ts = ?").get(channel, threadTs) !== null;
+  return (
+    getDb().query("SELECT 1 FROM inbox_slack_threads WHERE channel = ? AND thread_ts = ?").get(channel, threadTs) !==
+    null
+  );
 }
 
 /** Marks the receiver up from `now`, recording the time since its last heartbeat as a gap when it was down. */
 export function startInboxReceiver(source: InboxSource, now = new Date()): void {
   const db = getDb();
-  const row = db.query("SELECT heartbeat_at FROM inbox_receivers WHERE source = ?").get(source) as { heartbeat_at: string } | null;
+  const row = db.query("SELECT heartbeat_at FROM inbox_receivers WHERE source = ?").get(source) as {
+    heartbeat_at: string;
+  } | null;
   if (row && now.getTime() - Date.parse(row.heartbeat_at) > GAP_THRESHOLD_MS) {
-    db.query("INSERT OR IGNORE INTO inbox_gaps (source, started_at, ended_at) VALUES (?, ?, ?)").run(source, row.heartbeat_at, now.toISOString());
+    db.query("INSERT OR IGNORE INTO inbox_gaps (source, started_at, ended_at) VALUES (?, ?, ?)").run(
+      source,
+      row.heartbeat_at,
+      now.toISOString(),
+    );
   }
   recordInboxHeartbeat(source, now);
 }
 
 export function recordInboxHeartbeat(source: InboxSource, now = new Date()): void {
   getDb()
-    .query("INSERT INTO inbox_receivers (source, heartbeat_at) VALUES (?, ?) ON CONFLICT(source) DO UPDATE SET heartbeat_at = excluded.heartbeat_at")
+    .query(
+      "INSERT INTO inbox_receivers (source, heartbeat_at) VALUES (?, ?) ON CONFLICT(source) DO UPDATE SET heartbeat_at = excluded.heartbeat_at",
+    )
     .run(source, now.toISOString());
 }
 

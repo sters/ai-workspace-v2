@@ -21,14 +21,10 @@ export function SettingsEditor({ scope }: { scope: "project" | "local" | "user" 
   return (
     <div>
       {isLoading && <StatusText>Loading...</StatusText>}
-      {error && (
-        <StatusText variant="error">Failed to load settings.</StatusText>
-      )}
+      {error && <StatusText variant="error">Failed to load settings.</StatusText>}
       {entry && (
         <>
-          {entry.error && (
-            <p className="mb-2 text-xs text-destructive">{entry.error}</p>
-          )}
+          {entry.error && <p className="mb-2 text-xs text-destructive">{entry.error}</p>}
           <ConfigEditor
             filePath={entry.filePath}
             exists={entry.exists}

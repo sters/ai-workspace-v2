@@ -7,7 +7,7 @@ function stripAnsi(text: string): string {
   return text.replace(
     // eslint-disable-next-line no-control-regex
     /[\u001B\u009B][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><~]/g,
-    ""
+    "",
   );
 }
 
@@ -31,10 +31,7 @@ async function getServerIndex(serverName: string): Promise<number> {
   return servers.indexOf(serverName);
 }
 
-export function buildMcpAuthPhase(
-  serverName: string,
-  forceReauth: boolean,
-): PipelinePhaseFunction {
+export function buildMcpAuthPhase(serverName: string, forceReauth: boolean): PipelinePhaseFunction {
   return {
     kind: "function",
     label: `Authenticate ${serverName}`,
@@ -71,10 +68,14 @@ export function buildMcpAuthPhase(
 
       listeners.add((data) => emitTerminal(data));
 
-      signal.addEventListener("abort", () => {
-        emitStatus("Operation cancelled, killing CLI process...");
-        proc.kill();
-      }, { once: true });
+      signal.addEventListener(
+        "abort",
+        () => {
+          emitStatus("Operation cancelled, killing CLI process...");
+          proc.kill();
+        },
+        { once: true },
+      );
 
       let exited = false;
       let exitCode: number | null = null;
@@ -151,7 +152,11 @@ export function buildMcpAuthPhase(
           output = await collectOutput(listeners, 2000, 5000);
           const cleanedOutput = stripAnsi(output).toLowerCase();
 
-          if (cleanedOutput.includes("authentication successful") || cleanedOutput.includes("connected") || output.includes("✓")) {
+          if (
+            cleanedOutput.includes("authentication successful") ||
+            cleanedOutput.includes("connected") ||
+            output.includes("✓")
+          ) {
             emitStatus("Authentication successful!");
             proc.terminal.write("/exit");
             await delay(300);

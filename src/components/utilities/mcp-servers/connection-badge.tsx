@@ -7,11 +7,7 @@ const statusMap: Record<string, { label: string; variant: string }> = {
   error: { label: "Error", variant: "error" },
 };
 
-export function ConnectionBadge({
-  connectionStatus,
-}: {
-  connectionStatus?: McpConnectionStatus;
-}) {
+export function ConnectionBadge({ connectionStatus }: { connectionStatus?: McpConnectionStatus }) {
   if (!connectionStatus) return null;
 
   const { status, statusText } = connectionStatus;
@@ -28,7 +24,5 @@ export function ConnectionBadge({
     );
   }
 
-  return (
-    <StatusBadge label={statusText} variant="unknown" shape="square" />
-  );
+  return <StatusBadge label={statusText} variant="unknown" shape="square" />;
 }

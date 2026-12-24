@@ -48,9 +48,9 @@ describe("describeChildExit", () => {
   });
 
   it("prefers the signal over an exit code when both are reported", () => {
-    expect(
-      describeChildExit({ name: "web-server", exitCode: 0, signalCode: "SIGKILL" }),
-    ).toContain("killed by SIGKILL");
+    expect(describeChildExit({ name: "web-server", exitCode: 0, signalCode: "SIGKILL" })).toContain(
+      "killed by SIGKILL",
+    );
   });
 
   it("says so plainly when neither an exit code nor a signal is reported", () => {
@@ -75,9 +75,7 @@ describe("reraiseSignal", () => {
     const kill = vi.fn(() => {
       throw new Error("EPERM");
     });
-    expect(
-      reraiseSignal("SIGTERM", { pid: 1, removeAllListeners: () => {}, kill }),
-    ).toBe(false);
+    expect(reraiseSignal("SIGTERM", { pid: 1, removeAllListeners: () => {}, kill })).toBe(false);
     expect(kill).toHaveBeenCalled();
   });
 });

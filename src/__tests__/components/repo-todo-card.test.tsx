@@ -26,10 +26,7 @@ function makeTodo(overrides: Partial<TodoFile> = {}): TodoFile {
   };
 }
 
-function renderCard(
-  todo: TodoFile = makeTodo(),
-  props: { disabled?: boolean; workspaceBusy?: boolean } = {},
-) {
+function renderCard(todo: TodoFile = makeTodo(), props: { disabled?: boolean; workspaceBusy?: boolean } = {}) {
   return render(
     <RepoTodoCard
       todo={todo}
@@ -69,9 +66,7 @@ describe("RepoTodoCard action row", () => {
 
 describe("RepoTodoCard collapsing", () => {
   const todoWithItems = makeTodo({
-    items: [
-      { text: "first item", status: "pending", indent: 0, children: [] },
-    ],
+    items: [{ text: "first item", status: "pending", indent: 0, children: [] }],
     total: 1,
     pending: 1,
   });
@@ -84,9 +79,7 @@ describe("RepoTodoCard collapsing", () => {
     renderCard(todoWithItems);
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("first item")).not.toBeInTheDocument();
-    expect(
-      screen.queryByPlaceholderText(/Update TODOs for repo-a/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Update TODOs for repo-a/)).not.toBeInTheDocument();
   });
 
   it("keeps the counts and the per-repo actions reachable while collapsed", () => {
@@ -100,9 +93,7 @@ describe("RepoTodoCard collapsing", () => {
     fireEvent.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("first item")).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText(/Update TODOs for repo-a/),
-    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Update TODOs for repo-a/)).toBeInTheDocument();
   });
 
   it("collapses again on a second click", () => {
@@ -141,8 +132,6 @@ describe("RepoTodoCard base-branch merge", () => {
   it("is disabled while any operation runs on the workspace", () => {
     renderCard(todoWithItems, { workspaceBusy: true });
     expand();
-    expect(
-      screen.getByRole("button", { name: /solve pr base branch conflicts/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: /solve pr base branch conflicts/i })).toBeDisabled();
   });
 });

@@ -1,10 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, spyOn } from "bun:test";
-import {
-  mergeConfig,
-  getOperationConfig,
-  _resetConfig,
-  _setConfigFilePath,
-} from "@/lib/config/resolver";
+import { mergeConfig, getOperationConfig, _resetConfig, _setConfigFilePath } from "@/lib/config/resolver";
 import { CONFIG_DEFAULTS } from "@/lib/config/defaults";
 import type { AppConfig } from "@/types/config";
 import fs from "node:fs";
@@ -25,11 +20,7 @@ function writeTempConfig(config: Record<string, unknown>): string {
 describe("mergeConfig", () => {
   // `pick` tests `!== undefined`, so an explicit null is a value, not an absence.
   it("file config can null out chat.model", () => {
-    const result = mergeConfig(
-      CONFIG_DEFAULTS,
-      { chat: { model: null } } as Partial<AppConfig>,
-      {},
-    );
+    const result = mergeConfig(CONFIG_DEFAULTS, { chat: { model: null } } as Partial<AppConfig>, {});
     expect(result.chat.model).toBeNull();
   });
 });
@@ -88,7 +79,11 @@ describe("getOperationConfig", () => {
     _resetConfig();
     _setConfigFilePath(null);
     if (tmpConfigPath) {
-      try { fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true }); } catch { /* ignore */ }
+      try {
+        fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true });
+      } catch {
+        /* ignore */
+      }
       tmpConfigPath = null;
     }
   });

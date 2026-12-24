@@ -38,8 +38,7 @@ export function computeRepoFreshness(input: {
     localHead,
     prUrl: pr?.url ?? null,
     prHeadSha,
-    updatedSinceReview:
-      prHeadSha !== null && lastReviewedSha !== null && prHeadSha !== lastReviewedSha,
+    updatedSinceReview: prHeadSha !== null && lastReviewedSha !== null && prHeadSha !== lastReviewedSha,
     worktreeStale: prHeadSha !== null && localHead !== null && prHeadSha !== localHead,
   };
 }
@@ -70,16 +69,18 @@ export async function loadReviewFreshness(
 
   const prByRepo = new Map(prs.pullRequests.map((pr) => [pr.repoName, pr]));
 
-  const results = await Promise.all(repos.map(async (repo) => {
-    const pr = prByRepo.get(repo.repoName);
-    return computeRepoFreshness({
-      repoName: repo.repoName,
-      localHead: await captureRepoHead(repo.worktreePath),
-      lastReviewedSha: baseline?.heads[repo.repoName] ?? null,
-      lastReviewedAt: baseline?.heads[repo.repoName] ? baseline.timestamp : null,
-      pr: pr ? { url: pr.url, headSha: pr.headSha } : null,
-    });
-  }));
+  const results = await Promise.all(
+    repos.map(async (repo) => {
+      const pr = prByRepo.get(repo.repoName);
+      return computeRepoFreshness({
+        repoName: repo.repoName,
+        localHead: await captureRepoHead(repo.worktreePath),
+        lastReviewedSha: baseline?.heads[repo.repoName] ?? null,
+        lastReviewedAt: baseline?.heads[repo.repoName] ? baseline.timestamp : null,
+        pr: pr ? { url: pr.url, headSha: pr.headSha } : null,
+      });
+    }),
+  );
 
   return {
     repos: results,

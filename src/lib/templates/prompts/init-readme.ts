@@ -33,7 +33,7 @@ export const INIT_ANALYSIS_SCHEMA: Record<string, unknown> = {
         "Full repository paths (e.g. github.com/org/repo) found in description, or empty array. " +
         "When the same repository needs to be worked on with multiple parallel branches " +
         "(e.g., one task split into separate PRs by service or environment), include the path once per branch " +
-        "with a unique `:alias` suffix, e.g. [\"github.com/org/repo:variant-a\", \"github.com/org/repo:variant-b\"]. " +
+        'with a unique `:alias` suffix, e.g. ["github.com/org/repo:variant-a", "github.com/org/repo:variant-b"]. ' +
         "Each `:alias` entry creates a distinct worktree and branch. Do not use `:alias` for genuinely distinct repositories.",
     },
     readmeContent: {

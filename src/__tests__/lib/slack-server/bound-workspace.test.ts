@@ -9,7 +9,14 @@ import { resolveBoundWorkspace } from "@/lib/slack-server/bound-workspace";
 import type { Operation } from "@/types/operation";
 
 function op(id: string, workspace: string, status: Operation["status"]): Operation {
-  return { id, type: "autonomous", workspace, status, startedAt: new Date().toISOString(), children: [] } as unknown as Operation;
+  return {
+    id,
+    type: "autonomous",
+    workspace,
+    status,
+    startedAt: new Date().toISOString(),
+    children: [],
+  } as unknown as Operation;
 }
 
 describe("resolveBoundWorkspace", () => {

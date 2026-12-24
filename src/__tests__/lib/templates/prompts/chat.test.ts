@@ -92,9 +92,7 @@ describe("built opening prompts", () => {
 
   it("composes the review session's paths from its timestamp", () => {
     const prompt = buildReviewChatPrompt(workspaceId, workspacePath, reviewTimestamp);
-    expect(prompt).toContain(
-      `${workspacePath}/artifacts/reviews/${reviewTimestamp}/SUMMARY.md`,
-    );
+    expect(prompt).toContain(`${workspacePath}/artifacts/reviews/${reviewTimestamp}/SUMMARY.md`);
     expect(prompt).toContain(`${workspacePath}/README.md`);
   });
 
@@ -112,7 +110,8 @@ describe("built opening prompts", () => {
   });
 
   it("hands the discussion topic over verbatim, links included", () => {
-    const topic = "1. Review comment at github.com/acme/widgets/src/cache.ts, line 88\nhttps://github.com/acme/widgets/pull/42#discussion_r1";
+    const topic =
+      "1. Review comment at github.com/acme/widgets/src/cache.ts, line 88\nhttps://github.com/acme/widgets/pull/42#discussion_r1";
     const prompt = buildDiscussionChatPrompt(workspaceId, workspacePath, topic);
     expect(prompt).toContain(topic);
     expect(prompt).toContain(`${workspacePath}/README.md`);

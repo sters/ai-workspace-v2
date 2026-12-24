@@ -1,10 +1,6 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
-import {
-  getSession,
-  setSession,
-  deleteSession,
-} from "@/lib/db/slack-sessions";
+import { getSession, setSession, deleteSession } from "@/lib/db/slack-sessions";
 
 describe("db/slack-sessions", () => {
   beforeEach(() => {

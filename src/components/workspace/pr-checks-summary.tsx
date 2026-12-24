@@ -59,7 +59,9 @@ export function PrChecksSummaryView({
   // "No CI configured" is not "everything passed", so it gets its own wording
   // rather than a green badge.
   if (!checks.reported) {
-    return <StatusBadge label="CI: unknown" variant="muted" shape="square" title="GitHub reported no checks for this PR" />;
+    return (
+      <StatusBadge label="CI: unknown" variant="muted" shape="square" title="GitHub reported no checks for this PR" />
+    );
   }
   if (checks.checks.length === 0) {
     return <StatusBadge label="CI: none" variant="muted" shape="square" />;
@@ -82,8 +84,7 @@ export function PrChecksSummaryView({
               // which is not a pass.
               { label: "CI: no result", variant: "muted" };
 
-  const inFlightOrBroken = (state: PrCheckState) =>
-    state === "failure" || state === "running" || state === "queued";
+  const inFlightOrBroken = (state: PrCheckState) => state === "failure" || state === "running" || state === "queued";
   const shown = expanded ? checks.checks : checks.checks.filter((c) => inFlightOrBroken(c.state));
 
   return (
@@ -121,11 +122,7 @@ export function PrChecksSummaryView({
                       aria-label={`Select failing check ${check.name} for triage`}
                     />
                   )}
-                  <StatusBadge
-                    label={STATE_LABEL[check.state]}
-                    variant={STATE_VARIANT[check.state]}
-                    shape="square"
-                  />
+                  <StatusBadge label={STATE_LABEL[check.state]} variant={STATE_VARIANT[check.state]} shape="square" />
                   <span className="truncate">{check.name}</span>
                   {check.url && (
                     <a

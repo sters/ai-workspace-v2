@@ -78,13 +78,11 @@ export const PR_COMMENT_VALIDATION_SCHEMA = {
     },
     interpretation: {
       type: "string",
-      description:
-        "What the reviewer is asking for, restated plainly in one or two sentences.",
+      description: "What the reviewer is asking for, restated plainly in one or two sentences.",
     },
     reasoning: {
       type: "string",
-      description:
-        "How the ask stands against the code as it is now, citing what you read.",
+      description: "How the ask stands against the code as it is now, citing what you read.",
     },
     recommendation: {
       type: "string",

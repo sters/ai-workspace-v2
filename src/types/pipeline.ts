@@ -168,17 +168,10 @@ export interface PipelinePhaseFunction {
   retryDelayMs?: number;
 }
 
-export type PipelinePhase =
-  | PipelinePhaseSingle
-  | PipelinePhaseGroup
-  | PipelinePhaseFunction;
+export type PipelinePhase = PipelinePhaseSingle | PipelinePhaseGroup | PipelinePhaseFunction;
 
 export interface PipelineOptions {
-  onPhaseComplete?: (
-    phaseIndex: number,
-    phase: PipelinePhase,
-    success: boolean,
-  ) => "continue" | "skip" | "abort";
+  onPhaseComplete?: (phaseIndex: number, phase: PipelinePhase, success: boolean) => "continue" | "skip" | "abort";
 }
 
 export interface SetupRepositoryResult extends WorkspaceRepo {

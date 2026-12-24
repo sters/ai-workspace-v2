@@ -116,11 +116,7 @@ import {
   buildFixVerifierPrompt,
   buildCompletionVerifierPrompt,
 } from "@/lib/templates";
-import {
-  captureRepoHead,
-  readPreviousReviewBaseline,
-  writeReviewBaseline,
-} from "@/lib/workspace/review-baseline";
+import { captureRepoHead, readPreviousReviewBaseline, writeReviewBaseline } from "@/lib/workspace/review-baseline";
 
 const mockListWorkspaceRepos = mocked(listWorkspaceRepos);
 const mockParseConstraints = mocked(parseConstraints);
@@ -151,8 +147,16 @@ describe("buildReviewPipeline — completion verifier", () => {
 
   it("runs one verifier per repository, handing it the TODO file only when it has content", async () => {
     mockListWorkspaceRepos.mockReturnValue([
-      { repoName: "empty-todo-repo", repoPath: "owner/empty-todo-repo", worktreePath: "/repos/e/worktrees/test-ws" } as ReturnType<typeof listWorkspaceRepos>[number],
-      { repoName: "active-repo", repoPath: "owner/active-repo", worktreePath: "/repos/a/worktrees/test-ws" } as ReturnType<typeof listWorkspaceRepos>[number],
+      {
+        repoName: "empty-todo-repo",
+        repoPath: "owner/empty-todo-repo",
+        worktreePath: "/repos/e/worktrees/test-ws",
+      } as ReturnType<typeof listWorkspaceRepos>[number],
+      {
+        repoName: "active-repo",
+        repoPath: "owner/active-repo",
+        worktreePath: "/repos/a/worktrees/test-ws",
+      } as ReturnType<typeof listWorkspaceRepos>[number],
     ]);
     mockFileMap.set("/ws/test-ws/TODO-empty-todo-repo.md", "   \n\n  ");
     mockFileMap.set("/ws/test-ws/TODO-active-repo.md", "# TODO\n\n- [ ] do this\n");
@@ -173,17 +177,21 @@ describe("buildReviewPipeline — completion verifier", () => {
 
     const phases = await buildReviewPipeline({ workspace: "test-ws" });
     const verifier = (phases[1] as PipelinePhaseGroup).children.find((c) => c.label === "verify-repo-a")!;
-    verifier.onResultText!(JSON.stringify({
-      requirements: [{ requirement: "Handler exists", kind: "auto", status: "SATISFIED", evidence: "a.ts:1" }],
-      todoItems: [{ item: "add handler", status: "VERIFIED", evidence: "a.ts" }],
-      recommendations: [],
-    }));
+    verifier.onResultText!(
+      JSON.stringify({
+        requirements: [{ requirement: "Handler exists", kind: "auto", status: "SATISFIED", evidence: "a.ts:1" }],
+        todoItems: [{ item: "add handler", status: "VERIFIED", evidence: "a.ts" }],
+        recommendations: [],
+      }),
+    );
     mockBunWrite.mockClear();
 
     const ctx = { emitStatus: vi.fn(), emitResult: vi.fn() } as unknown as PhaseFunctionContext;
     expect(await (phases[2] as PipelinePhaseFunction).fn(ctx)).toBe(true);
 
-    const written = new Map(mockBunWrite.mock.calls.map((c) => [String((c as unknown[])[0]), String((c as unknown[])[1])]));
+    const written = new Map(
+      mockBunWrite.mock.calls.map((c) => [String((c as unknown[])[0]), String((c as unknown[])[1])]),
+    );
     const dir = "/ws/test-ws/artifacts/reviews/2026-04-08T00-00-00";
     expect(written.get(`${dir}/VERIFY-README-owner_repo-a.md`)).toContain("**Satisfaction Rate**: 100% (1 / 1)");
     expect(written.get(`${dir}/VERIFY-TODO-owner_repo-a.md`)).toContain("**Completion Rate**: 100% (1 / 1)");
@@ -201,7 +209,9 @@ describe("buildReviewPipeline — completion verifier", () => {
     const ctx = { emitStatus: vi.fn(), emitResult: vi.fn() } as unknown as PhaseFunctionContext;
     await (phases[2] as PipelinePhaseFunction).fn(ctx);
 
-    const summary = mockBunWrite.mock.calls.map((c) => String((c as unknown[])[1])).find((t) => t.includes("Workspace Review Summary"))!;
+    const summary = mockBunWrite.mock.calls
+      .map((c) => String((c as unknown[])[1]))
+      .find((t) => t.includes("Workspace Review Summary"))!;
     expect(summary).toMatch(/## Failed Reviews[\s\S]*repo-a: the completion verifier returned no result/);
     expect(ctx.emitResult).toHaveBeenCalledWith("Review summary written; no completion verdict for repo-a");
   });
@@ -450,11 +460,9 @@ describe("buildReviewPipeline — constraint timeout aborts remaining commands i
 
     // Status should mention skipping remaining constraints for the timed-out repo.
     const statusMessages = mocked(ctx.emitStatus).mock.calls.map((c) => c[0]);
-    expect(
-      statusMessages.some(
-        (m) => m.includes("repo-a") && /skip/i.test(m) && /timeout|timed out/i.test(m),
-      ),
-    ).toBe(true);
+    expect(statusMessages.some((m) => m.includes("repo-a") && /skip/i.test(m) && /timeout|timed out/i.test(m))).toBe(
+      true,
+    );
   });
 });
 
@@ -489,7 +497,11 @@ describe("buildReviewPipeline — scoped constraint commands", () => {
       baseFiles: ["pkg/a.ts"],
     });
     mockExecConstraintCommand.mockResolvedValue({
-      exitCode: 0, stdout: "", stderr: "", timedOut: false, durationMs: 1,
+      exitCode: 0,
+      stdout: "",
+      stderr: "",
+      timedOut: false,
+      durationMs: 1,
     });
 
     const { results } = await runVerify();
@@ -501,7 +513,11 @@ describe("buildReviewPipeline — scoped constraint commands", () => {
   it("runs the full command when the merge-base cannot be resolved", async () => {
     mockResolveConstraintScope.mockResolvedValue(null);
     mockExecConstraintCommand.mockResolvedValue({
-      exitCode: 0, stdout: "", stderr: "", timedOut: false, durationMs: 1,
+      exitCode: 0,
+      stdout: "",
+      stderr: "",
+      timedOut: false,
+      durationMs: 1,
     });
 
     await runVerify();
@@ -524,7 +540,11 @@ describe("buildReviewPipeline — scoped constraint commands", () => {
       baseFiles: [],
     });
     mockExecConstraintCommand.mockResolvedValue({
-      exitCode: 1, stdout: "", stderr: "x", timedOut: false, durationMs: 1,
+      exitCode: 1,
+      stdout: "",
+      stderr: "x",
+      timedOut: false,
+      durationMs: 1,
     });
 
     const { results } = await runVerify();
@@ -537,7 +557,11 @@ describe("buildReviewPipeline — scoped constraint commands", () => {
       { repoName: "mono", constraints: [{ label: "Lint", command: "make lint" }] },
     ]);
     mockExecConstraintCommand.mockResolvedValue({
-      exitCode: 0, stdout: "", stderr: "", timedOut: false, durationMs: 1,
+      exitCode: 0,
+      stdout: "",
+      stderr: "",
+      timedOut: false,
+      durationMs: 1,
     });
 
     await runVerify();
@@ -581,19 +605,10 @@ describe("buildReviewPipeline — repos without declared constraints", () => {
     expect(await verifyPhase.fn(ctx)).toBe(true);
 
     expect(mockExecConstraintCommand).not.toHaveBeenCalled();
-    expect(mockBuildNoConstraintsReport.mock.calls.map((c) => c[0])).toEqual([
-      "repo-a",
-      "repo-b",
-    ]);
+    expect(mockBuildNoConstraintsReport.mock.calls.map((c) => c[0])).toEqual(["repo-a", "repo-b"]);
     expect(mockBunWrite).toHaveBeenCalledTimes(2);
-    expect(mockBunWrite).toHaveBeenCalledWith(
-      `${reviewDir}/CONSTRAINTS-owner_repo-a.md`,
-      "NOT-DECLARED-REPORT",
-    );
-    expect(mockBunWrite).toHaveBeenCalledWith(
-      `${reviewDir}/CONSTRAINTS-owner_repo-b.md`,
-      "NOT-DECLARED-REPORT",
-    );
+    expect(mockBunWrite).toHaveBeenCalledWith(`${reviewDir}/CONSTRAINTS-owner_repo-a.md`, "NOT-DECLARED-REPORT");
+    expect(mockBunWrite).toHaveBeenCalledWith(`${reviewDir}/CONSTRAINTS-owner_repo-b.md`, "NOT-DECLARED-REPORT");
   });
 
   it("does not report a not-declared repo as a constraint failure", async () => {
@@ -644,9 +659,7 @@ describe("buildReviewPipeline — repos without declared constraints", () => {
     await (phases[0] as PipelinePhaseFunction).fn(ctx);
 
     expect(mockExecConstraintCommand).toHaveBeenCalledTimes(1);
-    expect(mockBuildNoConstraintsReport.mock.calls.map((c) => c[0])).toEqual([
-      "undeclared",
-    ]);
+    expect(mockBuildNoConstraintsReport.mock.calls.map((c) => c[0])).toEqual(["undeclared"]);
     expect(mockBunWrite).toHaveBeenCalledTimes(2);
   });
 });
@@ -674,21 +687,15 @@ describe("buildReviewPipeline — incremental review scope", () => {
 
   it("records this review's heads so the next review has a baseline", async () => {
     await buildReviewPipeline({ workspace: "test-ws" });
-    expect(mockWriteReviewBaseline).toHaveBeenCalledWith(
-      "/ws/test-ws",
-      "2026-04-08T00-00-00",
-      { "repo-a": "head0001" },
-    );
+    expect(mockWriteReviewBaseline).toHaveBeenCalledWith("/ws/test-ws", "2026-04-08T00-00-00", {
+      "repo-a": "head0001",
+    });
   });
 
   it("omits a repo whose HEAD could not be read rather than recording a bogus one", async () => {
     mockCaptureRepoHead.mockReturnValue(null);
     await buildReviewPipeline({ workspace: "test-ws" });
-    expect(mockWriteReviewBaseline).toHaveBeenCalledWith(
-      "/ws/test-ws",
-      "2026-04-08T00-00-00",
-      {},
-    );
+    expect(mockWriteReviewBaseline).toHaveBeenCalledWith("/ws/test-ws", "2026-04-08T00-00-00", {});
   });
 
   it("asks for the diff since the previous baseline for that repo", async () => {
@@ -699,12 +706,7 @@ describe("buildReviewPipeline — incremental review scope", () => {
 
     await buildReviewPipeline({ workspace: "test-ws" });
 
-    expect(mockGetRepoChanges).toHaveBeenCalledWith(
-      "test-ws",
-      "owner/repo-a",
-      "main",
-      "old00001",
-    );
+    expect(mockGetRepoChanges).toHaveBeenCalledWith("test-ws", "owner/repo-a", "main", "old00001");
   });
 
   it("passes no baseline for a repo the previous review did not cover", async () => {
@@ -715,12 +717,7 @@ describe("buildReviewPipeline — incremental review scope", () => {
 
     await buildReviewPipeline({ workspace: "test-ws" });
 
-    expect(mockGetRepoChanges).toHaveBeenCalledWith(
-      "test-ws",
-      "owner/repo-a",
-      "main",
-      undefined,
-    );
+    expect(mockGetRepoChanges).toHaveBeenCalledWith("test-ws", "owner/repo-a", "main", undefined);
   });
 
   it("hands the code reviewer a review scope tagged with the baseline session", async () => {
@@ -765,9 +762,7 @@ describe("buildReviewPipeline — incremental review scope", () => {
 
     await buildReviewPipeline({ workspace: "test-ws" });
 
-    expect(mockBuildCodeReviewerPrompt).toHaveBeenCalledWith(
-      expect.objectContaining({ reviewScope: undefined }),
-    );
+    expect(mockBuildCodeReviewerPrompt).toHaveBeenCalledWith(expect.objectContaining({ reviewScope: undefined }));
   });
 });
 
@@ -969,13 +964,7 @@ describe("buildReviewPipeline — a round with requested fixes keeps every revie
       requestedFixes: ["fix one"],
     });
     const labels = (phases[1] as PipelinePhaseGroup).children.map((c) => c.label);
-    expect(labels).toEqual(
-      expect.arrayContaining([
-        "verify-fixes-repo-a",
-        "verify-repo-a",
-        "review-repo-a",
-      ]),
-    );
+    expect(labels).toEqual(expect.arrayContaining(["verify-fixes-repo-a", "verify-repo-a", "review-repo-a"]));
   });
 
   // An ask like "make lint pass" was marked PARTIAL for want of saved output
@@ -1020,10 +1009,7 @@ describe("buildReviewPipeline — refreshFromRemote", () => {
       refreshFromRemote: true,
     });
 
-    expect(phases.map((p) => ("label" in p ? p.label : p.kind))).toEqual([
-      "Refresh worktrees",
-      "Review",
-    ]);
+    expect(phases.map((p) => ("label" in p ? p.label : p.kind))).toEqual(["Refresh worktrees", "Review"]);
     // The review's diff, scope and baseline are all resolved while it is built,
     // so nothing about it may be built before the refresh has run.
     expect(mocked(prepareReviewDir)).not.toHaveBeenCalled();
@@ -1033,9 +1019,7 @@ describe("buildReviewPipeline — refreshFromRemote", () => {
   it("does not refresh on the plain path", async () => {
     mockListWorkspaceRepos.mockReturnValue([]);
     const phases = await buildReviewPipeline({ workspace: "test-ws" });
-    expect(phases.map((p) => ("label" in p ? p.label : p.kind))).not.toContain(
-      "Refresh worktrees",
-    );
+    expect(phases.map((p) => ("label" in p ? p.label : p.kind))).not.toContain("Refresh worktrees");
   });
 });
 

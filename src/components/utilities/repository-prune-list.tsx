@@ -3,10 +3,7 @@ import { Button } from "@/components/shared/buttons/button";
 import { StatusText } from "@/components/shared/feedback/status-text";
 import { useRepositoryPruneCandidates } from "@/hooks/use-repository-prune-candidates";
 import { postJson } from "@/lib/api";
-import type {
-  RepositoryPruneCandidate,
-  RepositoryPruneOutcome,
-} from "@/types/repository-prune";
+import type { RepositoryPruneCandidate, RepositoryPruneOutcome } from "@/types/repository-prune";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -33,17 +30,13 @@ export function RepositoryPruneList() {
   // than trusted: the clone may have gained a worktree since it was ticked.
   const ticked = useMemo(
     () =>
-      repositories
-        .filter((repo) => selected.includes(repo.repoPath) && isDeletable(repo))
-        .map((repo) => repo.repoPath),
+      repositories.filter((repo) => selected.includes(repo.repoPath) && isDeletable(repo)).map((repo) => repo.repoPath),
     [repositories, selected],
   );
 
   function toggle(repoPath: string) {
     setSelected((current) =>
-      current.includes(repoPath)
-        ? current.filter((p) => p !== repoPath)
-        : [...current, repoPath],
+      current.includes(repoPath) ? current.filter((p) => p !== repoPath) : [...current, repoPath],
     );
   }
 
@@ -57,10 +50,9 @@ export function RepositoryPruneList() {
 
     setFailure("");
     setOutcomes([]);
-    const res = await postJson<{ outcomes: RepositoryPruneOutcome[] }>(
-      "/api/repositories/prune",
-      { repositories: ticked },
-    );
+    const res = await postJson<{ outcomes: RepositoryPruneOutcome[] }>("/api/repositories/prune", {
+      repositories: ticked,
+    });
     if (!res.ok) {
       setFailure(res.error);
       return;
@@ -75,9 +67,7 @@ export function RepositoryPruneList() {
   return (
     <div>
       {isLoading && <StatusText>Loading...</StatusText>}
-      {error && (
-        <StatusText variant="error">Failed to list repositories: {String(error)}</StatusText>
-      )}
+      {error && <StatusText variant="error">Failed to list repositories: {String(error)}</StatusText>}
       {!isLoading && !error && repositories.length === 0 && (
         <StatusText>Nothing has been cloned under repositories/ yet.</StatusText>
       )}
@@ -120,16 +110,12 @@ export function RepositoryPruneList() {
                   </span>
                   {repo.usedBy.length > 0 && (
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      in use by{" "}
-                      {repo.usedBy
-                        .map((usage) => usage.workspace || usage.worktreePath)
-                        .join(", ")}
+                      in use by {repo.usedBy.map((usage) => usage.workspace || usage.worktreePath).join(", ")}
                     </span>
                   )}
                   {repo.usageError && (
                     <span className="mt-0.5 block text-xs text-destructive">
-                      worktrees could not be listed, so nothing confirms it is unused:{" "}
-                      {repo.usageError}
+                      worktrees could not be listed, so nothing confirms it is unused: {repo.usageError}
                     </span>
                   )}
                 </span>
@@ -159,9 +145,7 @@ export function RepositoryPruneList() {
                 {outcome.deleted ? "Deleted" : "Kept"}
               </span>
               <span className="font-mono">{outcome.repoPath}</span>
-              {outcome.reason && (
-                <span className="text-muted-foreground">{outcome.reason}</span>
-              )}
+              {outcome.reason && <span className="text-muted-foreground">{outcome.reason}</span>}
             </div>
           ))}
         </div>

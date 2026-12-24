@@ -15,12 +15,7 @@ import { parseReadmeMeta } from "../parsers/readme";
 import { CHANGES_DIFF_MAX_BYTES } from "../constants";
 import { listWorkspaceRepos } from "./git";
 import { localBaseBranch, remoteBranchExists } from "./helpers";
-import type {
-  ChangedFile,
-  ChangedFileStatus,
-  FileDiff,
-  RepoChangeSet,
-} from "@/types/changes";
+import type { ChangedFile, ChangedFileStatus, FileDiff, RepoChangeSet } from "@/types/changes";
 
 /** An untracked file past this is not read to count its lines. */
 const UNTRACKED_COUNT_MAX_BYTES = 1024 * 1024;
@@ -45,7 +40,7 @@ const NAME_STATUS: Record<string, ChangedFileStatus> = {
 function parseNameStatus(out: string): { path: string; oldPath?: string; status: ChangedFileStatus }[] {
   const tokens = out.split("\0");
   const entries: { path: string; oldPath?: string; status: ChangedFileStatus }[] = [];
-  for (let i = 0; i < tokens.length; ) {
+  for (let i = 0; i < tokens.length;) {
     const code = tokens[i];
     if (!code) break;
     const status = NAME_STATUS[code[0]] ?? "modified";
@@ -67,7 +62,7 @@ function parseNameStatus(out: string): { path: string; oldPath?: string; status:
 function parseNumstat(out: string): Map<string, { additions: number | null; deletions: number | null }> {
   const tokens = out.split("\0");
   const counts = new Map<string, { additions: number | null; deletions: number | null }>();
-  for (let i = 0; i < tokens.length; ) {
+  for (let i = 0; i < tokens.length;) {
     const head = tokens[i];
     if (!head) break;
     const [add, del, inlinePath] = head.split("\t");
@@ -163,9 +158,7 @@ async function findChangedFile(
   const tracked = parseNameStatus(nameStatus.out).find((entry) => entry.path === filePath);
   if (tracked) return tracked;
 
-  const untracked = await git(worktreePath, [
-    "ls-files", "-z", "--others", "--exclude-standard", "--", filePath,
-  ]);
+  const untracked = await git(worktreePath, ["ls-files", "-z", "--others", "--exclude-standard", "--", filePath]);
   if (untracked.code !== 0) return null;
   return untracked.out.split("\0").includes(filePath) ? { path: filePath, status: "untracked" } : null;
 }
@@ -189,14 +182,7 @@ export async function readRepoFileDiff(
     file.status === "untracked"
       ? // Exit 1 is "the files differ", which is always the case against /dev/null.
         await git(worktreePath, ["diff", "--no-index", "--", "/dev/null", file.path])
-      : await git(worktreePath, [
-          "diff",
-          "-M",
-          base.baseSha,
-          "--",
-          ...(file.oldPath ? [file.oldPath] : []),
-          file.path,
-        ]);
+      : await git(worktreePath, ["diff", "-M", base.baseSha, "--", ...(file.oldPath ? [file.oldPath] : []), file.path]);
   if (result.code !== 0 && !(file.status === "untracked" && result.code === 1)) return null;
 
   const truncated = result.out.length > CHANGES_DIFF_MAX_BYTES;
@@ -229,17 +215,19 @@ async function readDeclaredRepositories(workspaceName: string) {
 
 export async function listWorkspaceChanges(workspaceName: string): Promise<RepoChangeSet[]> {
   const declared = await readDeclaredRepositories(workspaceName);
-  return Promise.all((await listWorkspaceRepos(workspaceName)).map(async (repo): Promise<RepoChangeSet> => {
-    const baseBranch = await resolveBaseBranch(declared, repo);
-    const base = { repoPath: repo.repoPath, repoName: repo.repoName, baseBranch };
-    if (!baseBranch) {
-      return { ...base, baseSha: null, files: [], error: "Could not determine the base branch." };
-    }
-    const listing = await listRepoChanges(repo.worktreePath, baseBranch);
-    return "error" in listing
-      ? { ...base, baseSha: null, files: [], error: listing.error }
-      : { ...base, baseSha: listing.baseSha, files: listing.files };
-  }));
+  return Promise.all(
+    (await listWorkspaceRepos(workspaceName)).map(async (repo): Promise<RepoChangeSet> => {
+      const baseBranch = await resolveBaseBranch(declared, repo);
+      const base = { repoPath: repo.repoPath, repoName: repo.repoName, baseBranch };
+      if (!baseBranch) {
+        return { ...base, baseSha: null, files: [], error: "Could not determine the base branch." };
+      }
+      const listing = await listRepoChanges(repo.worktreePath, baseBranch);
+      return "error" in listing
+        ? { ...base, baseSha: null, files: [], error: listing.error }
+        : { ...base, baseSha: listing.baseSha, files: listing.files };
+    }),
+  );
 }
 
 /** `null` when `repoPath` is not one of the workspace's worktrees. */

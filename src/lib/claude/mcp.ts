@@ -19,8 +19,7 @@ import { mcpFileSchema, mcpServerConfigSchema, claudeJsonProjectSchema } from ".
 function computeAuthStatus(config: McpServerConfig): McpAuthStatus {
   const type = config.type ?? "stdio";
   if (type === "sse" || type === "http") {
-    const headers = (config as McpSSEServerConfig | McpHttpServerConfig)
-      .headers;
+    const headers = (config as McpSSEServerConfig | McpHttpServerConfig).headers;
     const keyCount = headers ? Object.keys(headers).length : 0;
     return {
       hasAuth: keyCount > 0,
@@ -38,10 +37,7 @@ function computeAuthStatus(config: McpServerConfig): McpAuthStatus {
   };
 }
 
-async function readMcpServersFromFile(
-  filePath: string,
-  scope: McpServerEntry["scope"]
-): Promise<McpServerEntry[]> {
+async function readMcpServersFromFile(filePath: string, scope: McpServerEntry["scope"]): Promise<McpServerEntry[]> {
   try {
     const content = await Bun.file(filePath).text();
     const fileResult = mcpFileSchema.safeParse(JSON.parse(content));
@@ -62,9 +58,7 @@ async function readLocalMcpServers(): Promise<McpServerEntry[]> {
   // Claude Code stores per-project local MCP servers in
   // ~/.claude.json under projects[projectPath].mcpServers
   try {
-    const content = await Bun.file(
-      path.join(os.homedir(), ".claude.json")
-    ).text();
+    const content = await Bun.file(path.join(os.homedir(), ".claude.json")).text();
     const data = JSON.parse(content);
     const projects = data.projects;
     if (!projects || typeof projects !== "object") return [];
@@ -89,10 +83,7 @@ async function readLocalMcpServers(): Promise<McpServerEntry[]> {
 /** Read MCP server configs from project .mcp.json and local ~/.claude.json. */
 export async function readMcpServers(): Promise<McpServerEntry[]> {
   const [projectServers, localServers] = await Promise.all([
-    readMcpServersFromFile(
-      path.join(getResolvedWorkspaceRoot(), ".mcp.json"),
-      "project"
-    ),
+    readMcpServersFromFile(path.join(getResolvedWorkspaceRoot(), ".mcp.json"), "project"),
     readLocalMcpServers(),
   ]);
   return [...projectServers, ...localServers];
@@ -175,12 +166,7 @@ export function parseMcpToolsFromInitEvent(tools: string[]): McpServerTools[] {
  */
 export async function getMcpTools(): Promise<McpServerTools[]> {
   const proc = spawnClaude({
-    args: [
-      "-p", "-",
-      "--output-format", "stream-json",
-      "--verbose",
-      "--model", CLAUDE_MODELS.HAIKU_5_5,
-    ],
+    args: ["-p", "-", "--output-format", "stream-json", "--verbose", "--model", CLAUDE_MODELS.HAIKU_5_5],
     stdin: "pipe",
   });
 

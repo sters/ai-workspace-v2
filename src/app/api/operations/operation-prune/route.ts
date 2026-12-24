@@ -12,7 +12,11 @@ export async function POST(request: Request) {
 
   try {
     const phases = buildOperationPrunePipeline({ days: d, archivedOnly });
-    const operation = startOperationPipeline("operation-prune", `op-prune-${d}d${archivedOnly ? "-archived" : ""}`, phases);
+    const operation = startOperationPipeline(
+      "operation-prune",
+      `op-prune-${d}d${archivedOnly ? "-archived" : ""}`,
+      phases,
+    );
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

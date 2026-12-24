@@ -86,18 +86,28 @@ export function listScheduledTasks(): ScheduledTask[] {
   return (getDb().query("SELECT * FROM scheduled_tasks ORDER BY id ASC").all() as ScheduledTaskRow[]).map(rowToDomain);
 }
 
-export function insertScheduledTask(input: ScheduledTaskInput, now = new Date(), builtin: string | null = null): ScheduledTask {
+export function insertScheduledTask(
+  input: ScheduledTaskInput,
+  now = new Date(),
+  builtin: string | null = null,
+): ScheduledTask {
   const result = getDb()
-    .query(`
+    .query(
+      `
       INSERT INTO scheduled_tasks (title, request, kind, prompt, steps, cron, overlap, enabled, notify, next_run_at, builtin)
       VALUES ($title, $request, $kind, $prompt, $steps, $cron, $overlap, $enabled, COALESCE($notify, 1), $nextRunAt, $builtin)
-    `)
+    `,
+    )
     .run({ ...params(input, now), $kind: input.kind, $builtin: builtin });
   return getScheduledTask(Number(result.lastInsertRowid))!;
 }
 
 /** Registers aiw's own task under `builtin` the first time; afterwards returns it as people left it. */
-export function ensureBuiltinScheduledTask(builtin: string, input: ScheduledTaskInput, now = new Date()): ScheduledTask {
+export function ensureBuiltinScheduledTask(
+  builtin: string,
+  input: ScheduledTaskInput,
+  now = new Date(),
+): ScheduledTask {
   const row = getDb().query("SELECT * FROM scheduled_tasks WHERE builtin = ?").get(builtin) as ScheduledTaskRow | null;
   return row ? rowToDomain(row) : insertScheduledTask(input, now, builtin);
 }
@@ -105,13 +115,15 @@ export function ensureBuiltinScheduledTask(builtin: string, input: ScheduledTask
 /** Replaces the task's settings and reschedules it from `now`; disabling drops a queued run. */
 export function updateScheduledTask(id: number, input: ScheduledTaskInput, now = new Date()): ScheduledTask | null {
   const result = getDb()
-    .query(`
+    .query(
+      `
       UPDATE scheduled_tasks
       SET title = $title, request = $request, prompt = $prompt, steps = $steps, cron = $cron, overlap = $overlap,
           enabled = $enabled, notify = COALESCE($notify, notify), next_run_at = $nextRunAt, queued = queued * $enabled,
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE id = $id
-    `)
+    `,
+    )
     .run({ ...params(input, now), $id: id });
   return result.changes > 0 ? getScheduledTask(id) : null;
 }
@@ -161,7 +173,9 @@ export function recordCommandResult(id: number, exitCode: number, output: string
 /** Keeps the latest start: a parallel run that started earlier may finish later. */
 export function recordScheduledTaskSuccess(id: number, startedAt: string): void {
   getDb()
-    .query("UPDATE scheduled_tasks SET last_succeeded_at = $at WHERE id = $id AND (last_succeeded_at IS NULL OR last_succeeded_at < $at)")
+    .query(
+      "UPDATE scheduled_tasks SET last_succeeded_at = $at WHERE id = $id AND (last_succeeded_at IS NULL OR last_succeeded_at < $at)",
+    )
     .run({ $id: id, $at: startedAt });
 }
 
@@ -171,13 +185,15 @@ export function updateScheduledTaskState(
   state: { nextRunAt?: string; queued?: boolean; lastRunAt?: string },
 ): void {
   getDb()
-    .query(`
+    .query(
+      `
       UPDATE scheduled_tasks
       SET next_run_at = COALESCE($nextRunAt, next_run_at),
           queued = COALESCE($queued, queued),
           last_run_at = COALESCE($lastRunAt, last_run_at)
       WHERE id = $id
-    `)
+    `,
+    )
     .run({
       $id: id,
       $nextRunAt: state.nextRunAt ?? null,

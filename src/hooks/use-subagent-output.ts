@@ -5,10 +5,7 @@ import type { SubagentOutputState } from "@/types/hooks";
  * Stream sub-agent output file content via SSE.
  * Connects to /api/subagent-output (SSE) when enabled and accumulates chunks.
  */
-export function useSubagentOutput(
-  outputFile: string | undefined,
-  enabled: boolean
-): SubagentOutputState {
+export function useSubagentOutput(outputFile: string | undefined, enabled: boolean): SubagentOutputState {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -42,9 +39,7 @@ export function useSubagentOutput(
       return;
     }
 
-    const es = new EventSource(
-      `/api/subagent-output?path=${encodeURIComponent(outputFile)}`
-    );
+    const es = new EventSource(`/api/subagent-output?path=${encodeURIComponent(outputFile)}`);
     esRef.current = es;
 
     es.onopen = () => {

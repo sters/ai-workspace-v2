@@ -2,10 +2,7 @@ import { getReviewSessions, getReviewDetail, getTodos, getReadme } from "@/lib/w
 import { stripCompletedTodosFromWorkspace } from "@/lib/workspace/todo-cleanup";
 import { listWorkspaceRepos } from "@/lib/workspace/git";
 import { readWorkspaceReadme, renderAcceptanceCriteria } from "@/lib/parsers/readme";
-import {
-  syncReadmeRepositories,
-  discoverConstraintsForNewRepos,
-} from "./actions/ensure-repositories";
+import { syncReadmeRepositories, discoverConstraintsForNewRepos } from "./actions/ensure-repositories";
 import { buildInitTodoAnalysisPhases } from "./actions/init-todo-analysis";
 import { buildInitPipeline } from "./init";
 import { buildExecutePipeline } from "./execute";
@@ -14,17 +11,22 @@ import { buildCreatePrPipeline } from "./create-pr";
 import { buildUpdateTodoPipeline } from "./update-todo";
 import { runSubPhases } from "./actions/run-sub-phases";
 import { resolveWorkspace } from "./actions/resolve-workspace";
-import { buildAutonomousGatePrompt, AUTONOMOUS_GATE_SCHEMA, FINAL_CYCLE_STOP_PREFIX } from "@/lib/templates/prompts/autonomous-gate";
-import { buildReadmeClarityGatePrompt, README_CLARITY_GATE_SCHEMA, README_CLARITY_PHASE_LABEL, README_CLARITY_STOP_PREFIX } from "@/lib/templates/prompts/readme-clarity-gate";
+import {
+  buildAutonomousGatePrompt,
+  AUTONOMOUS_GATE_SCHEMA,
+  FINAL_CYCLE_STOP_PREFIX,
+} from "@/lib/templates/prompts/autonomous-gate";
+import {
+  buildReadmeClarityGatePrompt,
+  README_CLARITY_GATE_SCHEMA,
+  README_CLARITY_PHASE_LABEL,
+  README_CLARITY_STOP_PREFIX,
+} from "@/lib/templates/prompts/readme-clarity-gate";
 import { prepareCriteriaFeasibility } from "./actions/criteria-feasibility";
 import { getWorkspaceDir, getOperationConfig } from "@/lib/config";
 import { executePhaseBudgetMs, ROUTINE_BATCH_COUNT } from "@/lib/pipeline/constants";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
-import {
-  appendKnownFindings,
-  normalizeKnownFindingKind,
-  readKnownFindings,
-} from "@/lib/workspace/known-findings";
+import { appendKnownFindings, normalizeKnownFindingKind, readKnownFindings } from "@/lib/workspace/known-findings";
 import type { KnownFinding } from "@/lib/workspace/known-findings";
 import { isRepoReportFile } from "@/lib/workspace/review-report-names";
 import { selectRepos } from "@/lib/workspace/select-repos";
@@ -36,8 +38,7 @@ import type { WorkspaceRepo } from "@/types/workspace";
 
 const DEFAULT_MAX_LOOPS = 3;
 
-const DEFAULT_UPDATE_TODO_INSTRUCTION =
-  "Update TODO item statuses to reflect current implementation progress.";
+const DEFAULT_UPDATE_TODO_INSTRUCTION = "Update TODO item statuses to reflect current implementation progress.";
 
 /**
  * Wall-clock budgets for the cycle phases.
@@ -122,11 +123,13 @@ function parseDismissedFindings(raw: unknown): KnownFinding[] {
     if (typeof entry !== "object" || entry === null) return [];
     const { summary, reason, kind } = entry as Record<string, unknown>;
     if (typeof summary !== "string" || summary.trim() === "") return [];
-    return [{
-      summary,
-      reason: typeof reason === "string" ? reason : "",
-      kind: normalizeKnownFindingKind(typeof kind === "string" ? kind : undefined),
-    }];
+    return [
+      {
+        summary,
+        reason: typeof reason === "string" ? reason : "",
+        kind: normalizeKnownFindingKind(typeof kind === "string" ? kind : undefined),
+      },
+    ];
   });
 }
 
@@ -154,7 +157,10 @@ export async function buildAutonomousGateChild(
   const todoFiles: { repoName: string; content: string }[] = [];
   for (const todo of await getTodos(workspace)) {
     try {
-      todoFiles.push({ repoName: todo.repoName, content: await Bun.file(path.join(getWorkspaceDir(), workspace, todo.filename)).text() });
+      todoFiles.push({
+        repoName: todo.repoName,
+        content: await Bun.file(path.join(getWorkspaceDir(), workspace, todo.filename)).text(),
+      });
     } catch {
       // skip unreadable TODO files
     }
@@ -195,7 +201,11 @@ export async function buildReadmeClarityChild(ws: string): Promise<GroupChild> {
   const wsPath = path.join(getWorkspaceDir(), ws);
   return {
     label: "README Clarity Gate",
-    prompt: buildReadmeClarityGatePrompt({ workspaceName: ws, readmeContent, acceptanceCriteria: renderAcceptanceCriteria(readmeContent) }),
+    prompt: buildReadmeClarityGatePrompt({
+      workspaceName: ws,
+      readmeContent,
+      acceptanceCriteria: renderAcceptanceCriteria(readmeContent),
+    }),
     jsonSchema: README_CLARITY_GATE_SCHEMA,
     stepType: STEP_TYPES.README_CLARITY_GATE,
     appendSystemPromptFile: await ensureSystemPrompt(wsPath, "readme-clarity-gate"),
@@ -217,14 +227,21 @@ async function runAutonomousGate(
   // throw away the cycle's whole review — the most expensive phase of a cycle —
   // and hand the human a PR containing the run's own leftovers, since nothing
   // downstream reads the review either.
-  const built = await buildAutonomousGateChild(workspace, { loopIteration, maxLoops, previousGateResults, repositories });
+  const built = await buildAutonomousGateChild(workspace, {
+    loopIteration,
+    maxLoops,
+    previousGateResults,
+    repositories,
+  });
   if ("settledReason" in built) return settled(built.settledReason);
   const { child, reviewTimestamp } = built;
 
   let resultText = "";
   const ok = await ctx.runChild(child.label, child.prompt, {
     ...child,
-    onResultText: (text) => { resultText = text; },
+    onResultText: (text) => {
+      resultText = text;
+    },
   });
 
   if (!ok || !resultText) return null;
@@ -340,21 +357,15 @@ export function buildAutonomousPipeline(input: {
           if (res.existingCount > 0) {
             // Workspace has worktrees but README is missing entries — proceed,
             // executor will use what's on disk.
-            ctx.emitStatus(
-              `README has no repository entries, but ${res.existingCount} worktree(s) on disk`,
-            );
+            ctx.emitStatus(`README has no repository entries, but ${res.existingCount} worktree(s) on disk`);
             return true;
           }
-          ctx.emitResult(
-            "README has no repository entries. Add repositories to README.md and retry.",
-          );
+          ctx.emitResult("README has no repository entries. Add repositories to README.md and retry.");
           return false;
         }
 
         if (res.stillMissing.length > 0) {
-          ctx.emitResult(
-            `Failed to set up: ${res.stillMissing.join(", ")}. Check README.md and try again.`,
-          );
+          ctx.emitResult(`Failed to set up: ${res.stillMissing.join(", ")}. Check README.md and try again.`);
           return false;
         }
 
@@ -367,9 +378,7 @@ export function buildAutonomousPipeline(input: {
           // discovery is reported, not fatal — the worktree is what the run
           // needs, and the executor resolves the toolchain itself.
           if (!(await discoverConstraintsForNewRepos(ctx, ws, res.setUpRepos))) {
-            ctx.emitStatus(
-              "Constraint discovery did not complete for every new repository",
-            );
+            ctx.emitStatus("Constraint discovery did not complete for every new repository");
           }
         } else {
           ctx.emitStatus(
@@ -397,9 +406,7 @@ export function buildAutonomousPipeline(input: {
         const wsPath = path.join(getWorkspaceDir(), ws);
         const repos = await listWorkspaceRepos(ws);
         if (repos.length === 0) {
-          ctx.emitResult(
-            "No repositories in workspace — cannot plan TODOs. Run Ensure repositories first.",
-          );
+          ctx.emitResult("No repositories in workspace — cannot plan TODOs. Run Ensure repositories first.");
           return false;
         }
 
@@ -408,9 +415,7 @@ export function buildAutonomousPipeline(input: {
         const missing = repos.filter((r) => !existingTodoRepos.has(r.repoName));
 
         if (missing.length === 0) {
-          ctx.emitStatus(
-            `TODO files present for all ${repos.length} repositor${repos.length === 1 ? "y" : "ies"}`,
-          );
+          ctx.emitStatus(`TODO files present for all ${repos.length} repositor${repos.length === 1 ? "y" : "ies"}`);
           return true;
         }
 
@@ -429,11 +434,12 @@ export function buildAutonomousPipeline(input: {
         const subPhases = buildInitTodoAnalysisPhases({
           wsName: () => ws,
           wsPath: () => wsPath,
-          repos: () => missing.map((r) => ({
-            repoPath: r.repoPath,
-            repoName: r.repoName,
-            worktreePath: r.worktreePath,
-          })),
+          repos: () =>
+            missing.map((r) => ({
+              repoPath: r.repoPath,
+              repoName: r.repoName,
+              worktreePath: r.worktreePath,
+            })),
           taskType: () => taskType,
           interactionLevel,
           commitMessage: "Recover: workspace TODO analysis completed",
@@ -607,12 +613,8 @@ export function buildAutonomousPipeline(input: {
             : "Proceed to PR";
         ctx.emitResult(
           `**Gate decision (cycle ${loopNumber}/${maxLoops})**: ${decisionLabel} — ${gateResult.reason}` +
-            (gateResult.fixableIssues.length > 0
-              ? `\n- ${gateResult.fixableIssues.join("\n- ")}`
-              : "") +
-            (partial
-              ? `\n\nStill unfinished: ${open.join(", ")}. Finished: ${done.join(", ")}.`
-              : ""),
+            (gateResult.fixableIssues.length > 0 ? `\n- ${gateResult.fixableIssues.join("\n- ")}` : "") +
+            (partial ? `\n\nStill unfinished: ${open.join(", ")}. Finished: ${done.join(", ")}.` : ""),
         );
 
         if (gateResult.giveUp) {
@@ -734,7 +736,9 @@ export function buildAutonomousPipeline(input: {
         let resultText = "";
         const clarityChild: GroupChild = {
           ...(await buildReadmeClarityChild(ws)),
-          onResultText: (text) => { resultText = text; },
+          onResultText: (text) => {
+            resultText = text;
+          },
         };
 
         const feasibility = await prepareCriteriaFeasibility(ws);
@@ -766,8 +770,7 @@ export function buildAutonomousPipeline(input: {
           // feasibility verdict is deliberately discarded — it judged criteria
           // that are about to be rewritten, so recording it would seed the
           // ledger with entries about a contract that no longer exists.
-          const missingList =
-            stop.missing.length > 0 ? `\n\nMissing / unclear:\n- ${stop.missing.join("\n- ")}` : "";
+          const missingList = stop.missing.length > 0 ? `\n\nMissing / unclear:\n- ${stop.missing.join("\n- ")}` : "";
           ctx.emitResult(
             `${README_CLARITY_STOP_PREFIX}${stop.reason ? ` ${stop.reason}` : ""}${missingList}\n\n` +
               "No code was changed. Refine the workspace README (Goal / Non-Goal / Acceptance Criteria) — e.g. via an **update-readme** operation — then re-run the autonomous flow.",
@@ -778,11 +781,7 @@ export function buildAutonomousPipeline(input: {
         if (feasibility) {
           await feasibility.apply(ctx, feasibilityOk === true);
         }
-        ctx.appendPhases([
-          buildCycleExecutePhase(1),
-          buildCycleReviewPhase(1),
-          buildCycleGatePhase(1),
-        ]);
+        ctx.appendPhases([buildCycleExecutePhase(1), buildCycleReviewPhase(1), buildCycleGatePhase(1)]);
         return true;
       },
     };

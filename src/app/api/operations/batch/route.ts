@@ -16,25 +16,16 @@ export async function POST(request: Request) {
 
   if (startWith === "init") {
     if (!description || !description.trim()) {
-      return Response.json(
-        { error: "description is required for init batch" },
-        { status: 400 },
-      );
+      return Response.json({ error: "description is required for init batch" }, { status: 400 });
     }
   } else {
     if (!workspace || !workspace.trim()) {
-      return Response.json(
-        { error: "workspace is required for this batch mode" },
-        { status: 400 },
-      );
+      return Response.json({ error: "workspace is required for this batch mode" }, { status: 400 });
     }
     workspace = resolveWorkspaceName(workspace);
     const repos = await listWorkspaceRepos(workspace);
     if (repos.length === 0) {
-      return Response.json(
-        { error: "No repositories found in workspace" },
-        { status: 400 },
-      );
+      return Response.json({ error: "No repositories found in workspace" }, { status: 400 });
     }
   }
 
@@ -49,21 +40,15 @@ export async function POST(request: Request) {
       interactionLevel,
       repo,
     });
-    const operation = startOperationPipeline(
-      "batch",
-      startWith === "init" ? "" : workspace!,
-      phases,
-      undefined,
-      {
-        mode,
-        startWith,
-        ...(description?.trim() && { description: description.trim() }),
-        ...(interactionLevel && { interactionLevel }),
-        ...(instruction && { instruction }),
-        ...(draft != null && { draft: String(draft) }),
-        ...(repo && { repo }),
-      },
-    );
+    const operation = startOperationPipeline("batch", startWith === "init" ? "" : workspace!, phases, undefined, {
+      mode,
+      startWith,
+      ...(description?.trim() && { description: description.trim() }),
+      ...(interactionLevel && { interactionLevel }),
+      ...(instruction && { instruction }),
+      ...(draft != null && { draft: String(draft) }),
+      ...(repo && { repo }),
+    });
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

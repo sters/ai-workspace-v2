@@ -43,10 +43,7 @@ describe("bindRouteHandlers", () => {
 
   it("logs each request with its status", async () => {
     const log = vi.fn();
-    const bound = bindRouteHandlers(
-      { POST: async () => new Response(null, { status: 201 }) },
-      log,
-    );
+    const bound = bindRouteHandlers({ POST: async () => new Response(null, { status: 201 }) }, log);
     const req = Object.assign(new Request("http://x/api/things?q=1", { method: "POST" }), {
       params: {},
     });

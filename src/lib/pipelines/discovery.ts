@@ -132,7 +132,9 @@ export function buildDiscoveryPipeline(): PipelinePhase[] {
           totalSaved += count;
         }
 
-        ctx.emitResult(`Discovered ${totalSaved} workspace candidate${totalSaved !== 1 ? "s" : ""} from ${targets.length} workspace(s). Check the Suggestions List tab.`);
+        ctx.emitResult(
+          `Discovered ${totalSaved} workspace candidate${totalSaved !== 1 ? "s" : ""} from ${targets.length} workspace(s). Check the Suggestions List tab.`,
+        );
         return true;
       },
     },

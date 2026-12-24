@@ -52,13 +52,7 @@ export function CollapsibleOperationLog({
   }, [isDone, events]);
 
   if (!isDone) {
-    return (
-      <OperationLog
-        operationId={operation.id}
-        events={events}
-        isRunning={isRunning}
-      />
-    );
+    return <OperationLog operationId={operation.id} events={events} isRunning={isRunning} />;
   }
 
   const isSuccess = operation.status === "completed";
@@ -77,27 +71,17 @@ export function CollapsibleOperationLog({
         }}
         className="flex w-full items-center gap-2 px-2.5 py-1.5 text-xs cursor-pointer hover:bg-accent/50"
       >
-        <span className="text-muted-foreground">
-          {expanded ? "\u25BC" : "\u25B6"}
-        </span>
+        <span className="text-muted-foreground">{expanded ? "\u25BC" : "\u25B6"}</span>
         <span className={`font-medium ${isSuccess ? "text-green-600" : "text-red-500"}`}>
           {isSuccess ? "\u2713" : "\u2717"}
         </span>
-        <span className="font-medium text-foreground">
-          {isSuccess ? "Operation completed" : "Operation failed"}
-        </span>
-        <span className="text-muted-foreground">
-          ({logEntryCount} events)
-        </span>
+        <span className="font-medium text-foreground">{isSuccess ? "Operation completed" : "Operation failed"}</span>
+        <span className="text-muted-foreground">({logEntryCount} events)</span>
       </div>
 
       {expanded && (
         <div className="border-t p-2">
-          <OperationLog
-            operationId={operation.id}
-            events={events}
-            isRunning={isRunning}
-          />
+          <OperationLog operationId={operation.id} events={events} isRunning={isRunning} />
         </div>
       )}
 

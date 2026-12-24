@@ -10,14 +10,10 @@ import { postJson } from "./client";
 export type AddMcpServerParams = z.input<typeof mcpAddSchema>;
 export type RemoveMcpServerParams = z.input<typeof mcpRemoveSchema>;
 
-export async function addMcpServer(
-  params: AddMcpServerParams,
-): Promise<ApiResult<{ output?: string }>> {
+export async function addMcpServer(params: AddMcpServerParams): Promise<ApiResult<{ output?: string }>> {
   return postJson("/api/mcp-servers/add", params);
 }
 
-export async function removeMcpServer(
-  params: RemoveMcpServerParams,
-): Promise<ApiResult> {
+export async function removeMcpServer(params: RemoveMcpServerParams): Promise<ApiResult> {
   return postJson("/api/mcp-servers/remove", params);
 }

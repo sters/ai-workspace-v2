@@ -10,7 +10,16 @@ const NEXT_NINE = new Date("2026-11-20T09:00:00").toISOString();
 
 function task(overlap: ScheduledTaskOverlap = "skip", enabled = true): ScheduledTask {
   return insertScheduledTask(
-    { title: "t", request: "r", kind: "workflow", prompt: "", steps: [{ kind: "prompt", run: "p" }], cron: "0 9 * * *", overlap, enabled },
+    {
+      title: "t",
+      request: "r",
+      kind: "workflow",
+      prompt: "",
+      steps: [{ kind: "prompt", run: "p" }],
+      cron: "0 9 * * *",
+      overlap,
+      enabled,
+    },
     CREATED,
   );
 }

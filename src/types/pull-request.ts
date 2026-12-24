@@ -59,14 +59,7 @@ export interface PrReviewThread {
  * and `unknown` are not folded into pass or fail, so a summary cannot call a PR green because of
  * them.
  */
-export type PrCheckState =
-  | "success"
-  | "failure"
-  | "running"
-  | "queued"
-  | "skipped"
-  | "cancelled"
-  | "unknown";
+export type PrCheckState = "success" | "failure" | "running" | "queued" | "skipped" | "cancelled" | "unknown";
 
 export interface PrCheck {
   name: string;

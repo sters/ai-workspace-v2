@@ -4,15 +4,7 @@ import { WorkspaceCard } from "@/components/dashboard/workspace-card";
 import type { WorkspaceListItem } from "@/types/workspace";
 
 vi.mock("@/lib/router/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-    className?: string;
-  }) => (
+  default: ({ href, children, ...props }: { href: string; children: React.ReactNode; className?: string }) => (
     <a href={href} {...props}>
       {children}
     </a>

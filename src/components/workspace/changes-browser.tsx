@@ -69,10 +69,7 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
   const { timestamp: latestReview, findings } = useLatestReviewFindings(workspaceName);
   const prThreads = usePrThreads(workspaceName);
   const [refreshingPr, setRefreshingPr] = useState(false);
-  const annotationSources = useMemo(
-    () => ({ findings, prThreads: prThreads.repos }),
-    [findings, prThreads.repos],
-  );
+  const annotationSources = useMemo(() => ({ findings, prThreads: prThreads.repos }), [findings, prThreads.repos]);
   const refreshPrComments = async () => {
     setRefreshingPr(true);
     try {
@@ -169,8 +166,7 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
     };
   }, [scroller, orderedKeys]);
 
-  const highlighted =
-    activeKey ?? (selectedRepo && selectedFile ? fileKey(selectedRepo, selectedFile) : null);
+  const highlighted = activeKey ?? (selectedRepo && selectedFile ? fileKey(selectedRepo, selectedFile) : null);
 
   // The tree follows the list: a marked row scrolled out of the tree is brought
   // back to its middle, while one still on screen leaves the tree where it is.
@@ -248,9 +244,7 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
                 })
               }
               selectedFile={
-                highlighted?.startsWith(`${repo.repoPath}\0`)
-                  ? highlighted.slice(repo.repoPath.length + 1)
-                  : null
+                highlighted?.startsWith(`${repo.repoPath}\0`) ? highlighted.slice(repo.repoPath.length + 1) : null
               }
               onSelect={(filePath) => select(repo.repoPath, filePath)}
             />
@@ -262,8 +256,8 @@ export function ChangesBrowser({ workspaceName }: { workspaceName: string }) {
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <p>
                 Select lines in a diff to comment on them.
-                {latestReview && ` Findings are from the review of ${latestReview}.`} PR comments are
-                as the PR watcher last read them.
+                {latestReview && ` Findings are from the review of ${latestReview}.`} PR comments are as the PR watcher
+                last read them.
               </p>
               <Button variant="outline" onClick={refreshPrComments} disabled={refreshingPr}>
                 <RefreshCw className={cn("h-3.5 w-3.5", refreshingPr && "animate-spin")} />
@@ -410,8 +404,8 @@ function CommentsTray({
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">
-        Talk in chat opens a new session with these as its first message. Make TODOs plans what
-        they ask for into the TODO files and runs autonomous on them.
+        Talk in chat opens a new session with these as its first message. Make TODOs plans what they ask for into the
+        TODO files and runs autonomous on them.
         {uncommented > 0 &&
           ` ${uncommented} ${uncommented === 1 ? "has" : "have"} no comment, which gives a TODO nothing to plan — add one or remove ${uncommented === 1 ? "it" : "them"} first.`}
       </p>
@@ -543,9 +537,7 @@ function FileTree({
             >
               <span className="w-3.5 shrink-0" />
               <StatusMark status={file.status} />
-              <span className={cn("truncate", file.status === "deleted" && "line-through")}>
-                {row.name}
-              </span>
+              <span className={cn("truncate", file.status === "deleted" && "line-through")}>{row.name}</span>
               <LineCounts file={file} />
             </button>
           </li>
@@ -566,10 +558,7 @@ const STATUS_MARKS: Record<ChangedFileStatus, { letter: string; className: strin
 function StatusMark({ status }: { status: ChangedFileStatus }) {
   const mark = STATUS_MARKS[status];
   return (
-    <span
-      className={cn("w-3 shrink-0 text-center font-mono text-xs font-bold", mark.className)}
-      title={mark.label}
-    >
+    <span className={cn("w-3 shrink-0 text-center font-mono text-xs font-bold", mark.className)} title={mark.label}>
       {mark.letter}
     </span>
   );
@@ -659,11 +648,7 @@ function FileDiffSection({
   const Chevron = collapsed ? ChevronRight : ChevronDown;
 
   return (
-    <section
-      ref={sectionRef}
-      aria-label={file.path}
-      className="rounded-lg border bg-card text-card-foreground"
-    >
+    <section ref={sectionRef} aria-label={file.path} className="rounded-lg border bg-card text-card-foreground">
       {/* Sticky, so a long diff still says which file it is. Not inside an
           overflow-hidden box, which would make that box the one it sticks to. */}
       <div
@@ -759,8 +744,8 @@ function FileDiffBody({
     return (
       <div className="p-3">
         <Callout variant="error" className="text-sm">
-          This diff could not be read. The file may have changed back, or been committed away,
-          since the list was loaded.
+          This diff could not be read. The file may have changed back, or been committed away, since the list was
+          loaded.
         </Callout>
       </div>
     );
@@ -810,11 +795,7 @@ function FileDiffBody({
             onCancel={() => setEditingId(null)}
           />
         ) : (
-          <InlineComment
-            comment={c}
-            onEdit={() => setEditingId(c.id)}
-            onDelete={() => onRemoveComment(c.id)}
-          />
+          <InlineComment comment={c} onEdit={() => setEditingId(c.id)} onDelete={() => onRemoveComment(c.id)} />
         ),
     });
   }
@@ -853,8 +834,7 @@ function FileDiffBody({
       {unplaced > 0 && (
         <p className="px-3 py-1.5 text-xs text-muted-foreground">
           {unplaced} comment{unplaced === 1 ? "" : "s"} on this file no longer match
-          {unplaced === 1 ? "es" : ""} the diff, so {unplaced === 1 ? "it is" : "they are"} only in
-          the list above.
+          {unplaced === 1 ? "es" : ""} the diff, so {unplaced === 1 ? "it is" : "they are"} only in the list above.
         </p>
       )}
       {offDiff.length > 0 && (
@@ -864,12 +844,7 @@ function FileDiffBody({
           ))}
         </div>
       )}
-      <UnifiedDiffViewer
-        content={diff.diff}
-        maxHeight={DIFF_MAX_HEIGHT}
-        onSelectLines={setDraft}
-        zones={zones}
-      />
+      <UnifiedDiffViewer content={diff.diff} maxHeight={DIFF_MAX_HEIGHT} onSelectLines={setDraft} zones={zones} />
     </div>
   );
 }
@@ -929,12 +904,7 @@ function InlineComment({
           </Button>
         </div>
       </div>
-      <p
-        className={cn(
-          "whitespace-pre-wrap break-words px-3 py-2 text-sm",
-          !said && "italic text-muted-foreground",
-        )}
-      >
+      <p className={cn("whitespace-pre-wrap break-words px-3 py-2 text-sm", !said && "italic text-muted-foreground")}>
         {said || "No comment — the lines are handed over as they are."}
       </p>
     </div>

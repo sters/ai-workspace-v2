@@ -1,8 +1,5 @@
 import type { Operation, OperationResultSummary } from "@/types/operation";
-import {
-  updateOperationStatus,
-  updateOperationMeta,
-} from "../db";
+import { updateOperationStatus, updateOperationMeta } from "../db";
 import { validateId } from "./constants";
 
 /**
@@ -13,17 +10,10 @@ import { validateId } from "./constants";
  * passed in rather than re-derived: the caller holds it in memory for the
  * listing, and two extractions of the same stream are two things to disagree.
  */
-export function writeOperationLog(
-  operation: Operation,
-  resultSummary?: OperationResultSummary,
-): void {
+export function writeOperationLog(operation: Operation, resultSummary?: OperationResultSummary): void {
   if (!validateId(operation.id)) return;
 
-  updateOperationStatus(
-    operation.id,
-    operation.status,
-    operation.completedAt,
-  );
+  updateOperationStatus(operation.id, operation.status, operation.completedAt);
 
   if (resultSummary || operation.children || operation.phases) {
     updateOperationMeta(operation.id, {

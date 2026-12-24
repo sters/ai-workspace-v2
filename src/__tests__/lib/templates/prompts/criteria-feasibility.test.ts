@@ -1,6 +1,4 @@
-import {
-  buildCriteriaFeasibilityPrompt,
-} from "@/lib/templates/prompts/criteria-feasibility";
+import { buildCriteriaFeasibilityPrompt } from "@/lib/templates/prompts/criteria-feasibility";
 import type { CriteriaFeasibilityInput } from "@/types/prompts";
 
 describe("buildCriteriaFeasibilityPrompt", () => {

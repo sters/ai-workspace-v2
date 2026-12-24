@@ -3,34 +3,29 @@ import { describe, expect, it, vi, beforeEach } from "bun:test";
 import type { WorkspaceListItem } from "@/types/workspace";
 
 vi.mock("@/lib/router/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-    className?: string;
-  }) => (
+  default: ({ href, children, ...props }: { href: string; children: React.ReactNode; className?: string }) => (
     <a href={href} {...props}>
       {children}
     </a>
   ),
 }));
 
-const mockUseWorkspaces = vi.fn<() => {
-  workspaces: WorkspaceListItem[];
-  olderCount: number;
-  archivedCount: number;
-  isLoading: boolean;
-  error: Error | undefined;
-  refresh: () => void;
-}>();
+const mockUseWorkspaces = vi.fn<
+  () => {
+    workspaces: WorkspaceListItem[];
+    olderCount: number;
+    archivedCount: number;
+    isLoading: boolean;
+    error: Error | undefined;
+    refresh: () => void;
+  }
+>();
 vi.mock("@/hooks/use-workspaces", () => ({
   useWorkspaces: () => mockUseWorkspaces(),
 }));
 
-const mockUseRunningOperations = vi.fn<() => { runningWorkspaces: Set<string>; operations: { hasPendingAsk?: boolean; workspace: string }[] }>();
+const mockUseRunningOperations =
+  vi.fn<() => { runningWorkspaces: Set<string>; operations: { hasPendingAsk?: boolean; workspace: string }[] }>();
 vi.mock("@/hooks/use-running-operations", () => ({
   useRunningOperations: () => mockUseRunningOperations(),
 }));
@@ -102,10 +97,7 @@ describe("WorkspaceList", () => {
 
   it("renders workspaces as cards", () => {
     mockUseWorkspaces.mockReturnValue({
-      workspaces: [
-        makeWorkspace("ws-alpha", "Alpha Project"),
-        makeWorkspace("ws-beta", "Beta Project"),
-      ],
+      workspaces: [makeWorkspace("ws-alpha", "Alpha Project"), makeWorkspace("ws-beta", "Beta Project")],
       olderCount: 0,
       archivedCount: 0,
       isLoading: false,

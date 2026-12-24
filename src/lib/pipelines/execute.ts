@@ -159,7 +159,9 @@ function buildResearchPipeline(input: ResearchPipelineInput): PipelinePhase[] {
       const allFiles = await Promise.all(
         mdFiles.map(async (f) => ({
           name: f,
-          content: await Bun.file(path.join(reportDir, f)).text().catch(() => ""),
+          content: await Bun.file(path.join(reportDir, f))
+            .text()
+            .catch(() => ""),
         })),
       );
 
@@ -194,7 +196,13 @@ function buildResearchPipeline(input: ResearchPipelineInput): PipelinePhase[] {
       }
       return ctx.runChild(
         "Follow-up Actions",
-        buildResearchFollowUpPrompt({ workspaceName: workspace, readmeContent: readme, workspacePath: wsPath, reportDir, followUpActions }),
+        buildResearchFollowUpPrompt({
+          workspaceName: workspace,
+          readmeContent: readme,
+          workspacePath: wsPath,
+          reportDir,
+          followUpActions,
+        }),
         {
           addDirs: [wsPath],
           allowedTools: [...writeGrants([wsPath]), AIW_MCP_SERVER],
@@ -208,11 +216,7 @@ function buildResearchPipeline(input: ResearchPipelineInput): PipelinePhase[] {
   return [findingsPhase, integrationPhase, followUpPhase];
 }
 
-async function estimateMaxBatches(
-  repos: WorkspaceRepo[],
-  wsPath: string,
-  batchSize: number,
-): Promise<number> {
+async function estimateMaxBatches(repos: WorkspaceRepo[], wsPath: string, batchSize: number): Promise<number> {
   let max = 1;
   for (const repo of repos) {
     const todoFile = Bun.file(path.join(wsPath, `TODO-${repo.repoName}.md`));
@@ -234,10 +238,7 @@ interface LaneInput {
   batchSize: number;
 }
 
-async function executeRepoLanes(
-  ctx: PhaseFunctionContext,
-  input: LaneInput,
-): Promise<boolean> {
+async function executeRepoLanes(ctx: PhaseFunctionContext, input: LaneInput): Promise<boolean> {
   const { workspace, readmeContent, repos, wsPath, batchSize } = input;
 
   await reportToolchainPrewarm(ctx, workspace, repos);
@@ -297,10 +298,7 @@ interface SingleLaneInput {
   batchSize: number;
 }
 
-async function executeRepoLane(
-  ctx: PhaseFunctionContext,
-  input: SingleLaneInput,
-): Promise<boolean> {
+async function executeRepoLane(ctx: PhaseFunctionContext, input: SingleLaneInput): Promise<boolean> {
   const { workspace, readmeContent, repo, wsPath, batchSize } = input;
 
   const todoFileName = `TODO-${repo.repoName}.md`;
@@ -313,9 +311,7 @@ async function executeRepoLane(
   const batches = batchTodoGroups(groups, batchSize);
 
   if (batches.length === 0) {
-    ctx.emitStatus(
-      `[${repo.repoName}] No actionable TODO items — skipping execute`,
-    );
+    ctx.emitStatus(`[${repo.repoName}] No actionable TODO items — skipping execute`);
     return true;
   }
 
@@ -350,18 +346,14 @@ async function executeRepoLane(
   for (let i = 0; i < totalBatches; i++) {
     // Re-read TODO file before each batch (it may have been updated)
     const currentTodoFile = Bun.file(todoFilePath);
-    const currentTodoContent = (await currentTodoFile.exists())
-      ? await currentTodoFile.text()
-      : "";
+    const currentTodoContent = (await currentTodoFile.exists()) ? await currentTodoFile.text() : "";
 
     const currentItems = parseTodoItems(currentTodoContent);
     const currentGroups = groupTodoItemsWithParents(currentItems);
     const remainingBatches = batchTodoGroups(currentGroups, batchSize);
 
     if (remainingBatches.length === 0) {
-      ctx.emitStatus(
-        `[${repo.repoName}] All items completed after batch ${i}/${totalBatches}`,
-      );
+      ctx.emitStatus(`[${repo.repoName}] All items completed after batch ${i}/${totalBatches}`);
       break;
     }
 
@@ -369,13 +361,9 @@ async function executeRepoLane(
     const batchContent = renderTodoGroupsAsMarkdown(currentBatch);
     const completedItems = currentGroups.filter((g) => g.parent.status === "completed");
     const completedSummary =
-      completedItems.length > 0
-        ? completedItems.map((g) => `- [x] ${g.parent.text}`).join("\n")
-        : undefined;
+      completedItems.length > 0 ? completedItems.map((g) => `- [x] ${g.parent.text}`).join("\n") : undefined;
 
-    ctx.emitStatus(
-      `[${repo.repoName}] Executing batch ${i + 1}/${totalBatches}`,
-    );
+    ctx.emitStatus(`[${repo.repoName}] Executing batch ${i + 1}/${totalBatches}`);
 
     const prompt = buildBatchedExecutorPrompt({
       workspaceName: workspace,
@@ -393,23 +381,18 @@ async function executeRepoLane(
       completedSummary,
     });
 
-    const success = await ctx.runChild(
-      `${repo.repoName} [batch ${i + 1}/${totalBatches}]`,
-      prompt,
-      { addDirs: [wsPath, repo.worktreePath], stepType: STEP_TYPES.EXECUTE, appendSystemPromptFile: await ensureSystemPrompt(wsPath, "executor") },
-    );
+    const success = await ctx.runChild(`${repo.repoName} [batch ${i + 1}/${totalBatches}]`, prompt, {
+      addDirs: [wsPath, repo.worktreePath],
+      stepType: STEP_TYPES.EXECUTE,
+      appendSystemPromptFile: await ensureSystemPrompt(wsPath, "executor"),
+    });
 
     if (!success) {
-      ctx.emitStatus(
-        `[${repo.repoName}] Batch ${i + 1}/${totalBatches} failed`,
-      );
+      ctx.emitStatus(`[${repo.repoName}] Batch ${i + 1}/${totalBatches} failed`);
       return false;
     }
 
-    await commitWorkspaceSnapshot(
-      workspace,
-      `Batch ${i + 1}/${totalBatches} completed for ${repo.repoName}`,
-    );
+    await commitWorkspaceSnapshot(workspace, `Batch ${i + 1}/${totalBatches} completed for ${repo.repoName}`);
   }
 
   return true;

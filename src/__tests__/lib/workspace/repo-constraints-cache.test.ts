@@ -60,7 +60,7 @@ beforeEach(async () => {
   fs.mkdirSync(clone, { recursive: true });
   initRepo(clone);
   commit(clone, {
-    "Makefile": "lint:\n\techo lint\n",
+    Makefile: "lint:\n\techo lint\n",
     "package.json": JSON.stringify(PACKAGE_JSON, null, 2),
     "pnpm-lock.yaml": "lockfileVersion: 9\n",
     "go.mod": "module example.com/web\n\ngo 1.22\n\nrequire example.com/x v1.0.0\n",
@@ -151,9 +151,7 @@ describe("repo constraints cache", { timeout: 30_000 }, () => {
     const plain = await locateRepoConstraintsCache(addWorktree("web"));
     const aliased = await locateRepoConstraintsCache(addWorktree("web___admin"));
     expect(aliased?.file).toBe(plain?.file);
-    expect(plain?.file).toBe(
-      path.join(root, ".ai-workspace", "repo-constraints", "github.com", "acme", "web.md"),
-    );
+    expect(plain?.file).toBe(path.join(root, ".ai-workspace", "repo-constraints", "github.com", "acme", "web.md"));
   });
 
   it("has no entry for a directory that is not a worktree of a managed clone", async () => {
@@ -168,13 +166,8 @@ describe("repo constraints cache", { timeout: 30_000 }, () => {
   it("serves a hand-edited command while the key still matches", async () => {
     const entry = (await locateRepoConstraintsCache(clone))!;
     await writeRepoConstraintsCache(entry, LINT);
-    fs.writeFileSync(
-      entry.file,
-      fs.readFileSync(entry.file, "utf8").replace("make lint", "mise exec -- make lint"),
-    );
-    expect(await readRepoConstraintsCache(entry)).toEqual([
-      { label: "Lint", command: "mise exec -- make lint" },
-    ]);
+    fs.writeFileSync(entry.file, fs.readFileSync(entry.file, "utf8").replace("make lint", "mise exec -- make lint"));
+    expect(await readRepoConstraintsCache(entry)).toEqual([{ label: "Lint", command: "mise exec -- make lint" }]);
   });
 
   it("treats a file without a key, or without commands, as a miss", async () => {

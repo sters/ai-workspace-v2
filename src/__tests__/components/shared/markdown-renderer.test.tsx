@@ -26,10 +26,7 @@ describe("MarkdownRenderer", () => {
 
   it("strips scripts and event handlers from raw HTML", () => {
     const { container } = render(
-      <MarkdownRenderer
-        content={'<img src="x" onerror="alert(1)">\n\n<script>alert(1)</script>'}
-        allowHtml
-      />,
+      <MarkdownRenderer content={'<img src="x" onerror="alert(1)">\n\n<script>alert(1)</script>'} allowHtml />,
     );
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("img")?.getAttribute("onerror")).toBeNull();

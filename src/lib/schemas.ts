@@ -2,7 +2,12 @@ import z from "zod";
 import { parsePrUrl } from "./github-pr-url";
 import { quickWorkspaceName } from "./naming";
 import { getConfig } from "@/lib/config/resolver";
-import { SCHEDULED_TASK_EFFORTS, SCHEDULED_TASK_KINDS, SCHEDULED_TASK_OVERLAPS, SCHEDULED_TASK_STEP_KINDS } from "@/types/scheduled-task";
+import {
+  SCHEDULED_TASK_EFFORTS,
+  SCHEDULED_TASK_KINDS,
+  SCHEDULED_TASK_OVERLAPS,
+  SCHEDULED_TASK_STEP_KINDS,
+} from "@/types/scheduled-task";
 import { SNIPPET_KINDS } from "@/types/snippet";
 
 /** Interaction level enum — shared between client and server. */
@@ -151,10 +156,7 @@ export const prCheckLogsSchema = z.object({
 export const postReviewFindingsSchema = z.object({
   workspace: z.string().min(1, "workspace is required"),
   reviewTimestamp: z.string().min(1, "reviewTimestamp is required"),
-  findingIds: z
-    .array(z.string().min(1))
-    .min(1, "at least one finding is required")
-    .max(50, "too many findings"),
+  findingIds: z.array(z.string().min(1)).min(1, "at least one finding is required").max(50, "too many findings"),
   /** Omitted or false leaves the review pending for a human to submit. */
   submit: z.coerce.boolean().optional(),
 });
@@ -173,9 +175,7 @@ export const deleteSchema = workspaceSchema;
  * reads the string `"false"` the operation forms send as `true`. Defaults to the
  * narrower scope, so a caller that says nothing deletes only what was archived.
  */
-const archivedOnlyFlag = z
-  .union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")])
-  .default(true);
+const archivedOnlyFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true);
 
 export const workspacePruneSchema = z.object({
   days: z.coerce.number().positive().optional(),
@@ -188,9 +188,7 @@ export const operationPruneSchema = z.object({
 });
 
 export const repositoryPruneSchema = z.object({
-  repositories: z
-    .array(z.string().min(1))
-    .min(1, "at least one repository is required"),
+  repositories: z.array(z.string().min(1)).min(1, "at least one repository is required"),
 });
 
 export const operationKillSchema = z.object({
@@ -358,8 +356,10 @@ const scheduledTaskFields = z.object({
 });
 
 function requireBody(task: { kind: string; prompt: string; steps: unknown[] }, ctx: z.RefinementCtx) {
-  if (task.kind === "command" && !task.prompt) ctx.addIssue({ code: "custom", path: ["prompt"], message: "command is required" });
-  if (task.kind === "workflow" && task.steps.length === 0) ctx.addIssue({ code: "custom", path: ["steps"], message: "a workflow needs at least one step" });
+  if (task.kind === "command" && !task.prompt)
+    ctx.addIssue({ code: "custom", path: ["prompt"], message: "command is required" });
+  if (task.kind === "workflow" && task.steps.length === 0)
+    ctx.addIssue({ code: "custom", path: ["steps"], message: "a workflow needs at least one step" });
 }
 
 export const scheduledTaskInputSchema = scheduledTaskFields.superRefine(requireBody);
@@ -423,7 +423,10 @@ export const inboxReactionsSchema = z.object({
 
 export const openerSchema = z.object({
   name: z.string().trim().min(1, "an opener needs a name"),
-  command: z.string().trim().includes("{path}", { message: 'an opener\'s command must contain the "{path}" placeholder' }),
+  command: z
+    .string()
+    .trim()
+    .includes("{path}", { message: 'an opener\'s command must contain the "{path}" placeholder' }),
 });
 
 export const openersSchema = z.object({
@@ -446,7 +449,10 @@ export const addRepositorySchema = z.object({
   repository: z
     .string()
     .trim()
-    .regex(/^[\w.-]+(\/[\w.-]+)+(:[\w.-]+)?$/, "repository must be a path like github.com/org/repo, optionally with :alias"),
+    .regex(
+      /^[\w.-]+(\/[\w.-]+)+(:[\w.-]+)?$/,
+      "repository must be a path like github.com/org/repo, optionally with :alias",
+    ),
   baseBranch: z.string().trim().regex(GIT_REF, "baseBranch must be a branch name").optional(),
   branch: z.string().trim().regex(GIT_REF, "branch must be a branch name").optional(),
 });
@@ -466,5 +472,8 @@ export const repoLessonUpdateSchema = z.object({
 /** Check a workspace's change in the running software. */
 export const verifySchema = z.object({
   workspace: z.string().min(1, "workspace is required"),
-  instruction: z.string().optional().describe("What to check, or how; without one the README's acceptance criteria are checked."),
+  instruction: z
+    .string()
+    .optional()
+    .describe("What to check, or how; without one the README's acceptance criteria are checked."),
 });

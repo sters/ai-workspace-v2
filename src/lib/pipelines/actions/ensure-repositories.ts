@@ -74,19 +74,12 @@ export async function syncReadmeRepositories(
     };
   }
 
-  emitStatus(
-    `Setting up ${missing.length} missing repositor${missing.length === 1 ? "y" : "ies"} from README`,
-  );
+  emitStatus(`Setting up ${missing.length} missing repositor${missing.length === 1 ? "y" : "ies"} from README`);
   for (const repo of missing) {
     if (signal?.aborted) break;
     emitStatus(`Setting up repository: ${repo.path}`);
     try {
-      await setupRepository(
-        workspace,
-        denormalizeRepoPath(repo.path),
-        repo.baseBranch,
-        emitStatus,
-      );
+      await setupRepository(workspace, denormalizeRepoPath(repo.path), repo.baseBranch, emitStatus);
     } catch (err) {
       emitStatus(`Warning: Failed to set up ${repo.path}: ${err}`);
     }

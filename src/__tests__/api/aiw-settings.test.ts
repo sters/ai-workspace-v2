@@ -78,15 +78,8 @@ describe("POST /api/aiw-settings", () => {
     const { status, data } = await callPOST({ content });
     expect(status).toBe(200);
     expect(data.ok).toBe(true);
-    expect(mockMkdir).toHaveBeenCalledWith(
-      expect.stringContaining(".ai-workspace"),
-      { recursive: true },
-    );
-    expect(mockWriteFile).toHaveBeenCalledWith(
-      "/mock-workspace/.ai-workspace/config.yml",
-      content,
-      "utf-8",
-    );
+    expect(mockMkdir).toHaveBeenCalledWith(expect.stringContaining(".ai-workspace"), { recursive: true });
+    expect(mockWriteFile).toHaveBeenCalledWith("/mock-workspace/.ai-workspace/config.yml", content, "utf-8");
     expect(mockResetConfig).toHaveBeenCalled();
   });
 

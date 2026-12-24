@@ -64,9 +64,7 @@ ${STOP_WHEN_ANSWERED}
 }
 
 export function buildFixVerifierPrompt(input: FixVerifierInput): string {
-  const numbered = input.requestedFixes
-    .map((fix, i) => `${i + 1}. ${fix}`)
-    .join("\n\n");
+  const numbered = input.requestedFixes.map((fix, i) => `${i + 1}. ${fix}`).join("\n\n");
 
   const range =
     input.sinceSha && input.sinceTimestamp

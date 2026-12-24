@@ -12,7 +12,9 @@ const plan = { title: " Watch CI ", cron: "0 9 * * 1-5", overlap: "queue", steps
 
 describe("parseScheduledTaskPlan", () => {
   it("takes a well-formed plan, trimmed, as a disabled workflow task carrying the request", () => {
-    expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, kind: "command", prompt: "rm -rf x" }), "watch CI", [])).toEqual({
+    expect(
+      parseScheduledTaskPlan(JSON.stringify({ ...plan, kind: "command", prompt: "rm -rf x" }), "watch CI", []),
+    ).toEqual({
       task: {
         title: "Watch CI",
         cron: "0 9 * * 1-5",
@@ -35,10 +37,18 @@ describe("parseScheduledTaskPlan", () => {
   });
 
   it("takes the recommended model and effort, an empty one meaning the default", () => {
-    const steps = [{ kind: "command", run: "echo hi", model: "", effort: "" }, { ...step, model: "claude-haiku-5-5", effort: "low" }];
+    const steps = [
+      { kind: "command", run: "echo hi", model: "", effort: "" },
+      { ...step, model: "claude-haiku-5-5", effort: "low" },
+    ];
     const parsed = parseScheduledTaskPlan(JSON.stringify({ ...plan, steps }), "r", []);
     expect(parsed).toMatchObject({
-      task: { steps: [{ kind: "command", model: null, effort: null }, { kind: "prompt", model: "claude-haiku-5-5", effort: "low" }] },
+      task: {
+        steps: [
+          { kind: "command", model: null, effort: null },
+          { kind: "prompt", model: "claude-haiku-5-5", effort: "low" },
+        ],
+      },
     });
   });
 
@@ -55,7 +65,9 @@ describe("parseScheduledTaskPlan", () => {
       _resetConfig();
 
       const withModel = (model: string) => JSON.stringify({ ...plan, steps: [{ ...step, model }] });
-      expect(parseScheduledTaskPlan(withModel("claude-opus-5-5"), "r", [])).toMatchObject({ task: { steps: [{ model: "claude-opus-5-5" }] } });
+      expect(parseScheduledTaskPlan(withModel("claude-opus-5-5"), "r", [])).toMatchObject({
+        task: { steps: [{ model: "claude-opus-5-5" }] },
+      });
       expect(parseScheduledTaskPlan(withModel("claude-haiku-5-5"), "r", [])).toEqual({ error: expect.any(String) });
     });
   });
@@ -66,7 +78,9 @@ describe("parseScheduledTaskPlan", () => {
   });
 
   it("plans a new task when the target was not offered", () => {
-    expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, updatesTaskId: 7 }), "r", [existing])).toMatchObject({ updates: null });
+    expect(parseScheduledTaskPlan(JSON.stringify({ ...plan, updatesTaskId: 7 }), "r", [existing])).toMatchObject({
+      updates: null,
+    });
   });
 
   it.each([

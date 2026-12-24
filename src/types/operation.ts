@@ -163,10 +163,7 @@ export interface SetupWorkspaceResult {
 
 export interface OperationContext {
   /** Start a new operation. Handles loading state internally. */
-  start: (
-    type: OperationType,
-    body: Record<string, string>
-  ) => Promise<void>;
+  start: (type: OperationType, body: Record<string, string>) => Promise<void>;
   /** Clear the current operation (in-memory state + localStorage persistence). */
   reset: () => void;
   /** True while an operation is running (or starting). */
@@ -177,4 +174,3 @@ export interface OperationContext {
   workspace?: string;
   status?: OperationStatus;
 }
-

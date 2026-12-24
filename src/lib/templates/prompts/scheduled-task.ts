@@ -26,13 +26,34 @@ export const SCHEDULED_TASK_ALLOWED_TOOLS = [
   "Read",
   "Glob",
   "Grep",
-  ...["issue list", "issue view", "pr list", "pr view", "pr checks", "pr diff", "run list", "run view", "search", "repo view", "release list"].map(
-    (cmd) => `Bash(gh ${cmd}:*)`,
-  ),
+  ...[
+    "issue list",
+    "issue view",
+    "pr list",
+    "pr view",
+    "pr checks",
+    "pr diff",
+    "run list",
+    "run view",
+    "search",
+    "repo view",
+    "release list",
+  ].map((cmd) => `Bash(gh ${cmd}:*)`),
   ...["log", "show", "diff", "status", "ls-remote"].map((cmd) => `Bash(git ${cmd}:*)`),
-  ...["list_workspaces", "get_workspace", "list_operations", "get_operation", "autonomous", "init_only", "update_todo", "execute", "review", "add_repository", "write_artifact", "write_research"].map(
-    (tool) => `${AIW_MCP}${tool}`,
-  ),
+  ...[
+    "list_workspaces",
+    "get_workspace",
+    "list_operations",
+    "get_operation",
+    "autonomous",
+    "init_only",
+    "update_todo",
+    "execute",
+    "review",
+    "add_repository",
+    "write_artifact",
+    "write_research",
+  ].map((tool) => `${AIW_MCP}${tool}`),
 ];
 
 /** What the runner can do and what it may write; the planner writes against the same text. */
@@ -75,7 +96,12 @@ Return JSON matching the schema:
 Write both in the language of the task's instruction.`;
 }
 
-export function buildScheduledTaskRunPrompt(title: string, instruction: string, input: string, lastSucceededAt: string | null): string {
+export function buildScheduledTaskRunPrompt(
+  title: string,
+  instruction: string,
+  input: string,
+  lastSucceededAt: string | null,
+): string {
   return `# Scheduled task: ${title}
 
 ## Instruction

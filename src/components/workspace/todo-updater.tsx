@@ -9,10 +9,7 @@ import { SolveBaseConflictsButton } from "./solve-base-conflicts-button";
 import { useRunningOperations } from "@/hooks/use-running-operations";
 import { useStartAndNavigate } from "@/hooks/use-start-and-navigate";
 
-function findRepoPath(
-  repoName: string,
-  repositories: { alias: string; path: string }[],
-): string | undefined {
+function findRepoPath(repoName: string, repositories: { alias: string; path: string }[]): string | undefined {
   for (const repo of repositories) {
     if (repo.alias === repoName) return repo.path;
     const lastSegment = repo.path.split("/").pop();
@@ -84,7 +81,8 @@ export function TodoUpdater({
           <p className="mb-2 text-sm font-medium">Update workspace TODOs</p>
           {canInterject && (
             <p className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-900 dark:text-amber-200">
-              An operation is currently running. Submitting will interrupt it, update TODOs, then restart autonomous from execute.
+              An operation is currently running. Submitting will interrupt it, update TODOs, then restart autonomous
+              from execute.
             </p>
           )}
           {canInterject ? (
@@ -144,8 +142,8 @@ export function TodoUpdater({
               <div>
                 <h3 className="font-semibold">{repoName}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  No TODO file. Planning it also discovers this repository&apos;s
-                  lint / test / build commands, then the run implements and reviews it.
+                  No TODO file. Planning it also discovers this repository&apos;s lint / test / build commands, then the
+                  run implements and reviews it.
                 </p>
               </div>
               <Button

@@ -100,11 +100,10 @@ describe("batch pipeline runSubPhases", () => {
       const ctx = createMockCtx();
       await updatePhase.fn(ctx);
 
-      expect(ctx.runChild).toHaveBeenCalledWith(
-        "Update TODOs",
-        "test-prompt",
-        { cwd: "/custom/cwd", addDirs: ["/ws/test-ws"] },
-      );
+      expect(ctx.runChild).toHaveBeenCalledWith("Update TODOs", "test-prompt", {
+        cwd: "/custom/cwd",
+        addDirs: ["/ws/test-ws"],
+      });
     });
   });
 

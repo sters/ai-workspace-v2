@@ -80,11 +80,7 @@ export function SplitButton({
 
   return (
     <div ref={ref} className="relative inline-flex">
-      <button
-        onClick={wrappedOnClick}
-        disabled={disabled || pending}
-        className={mainClass}
-      >
+      <button onClick={wrappedOnClick} disabled={disabled || pending} className={mainClass}>
         {label}
       </button>
       <button
@@ -95,18 +91,8 @@ export function SplitButton({
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        <svg
-          className="h-3.5 w-3.5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 9l-7 7-7-7"
-          />
+        <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
       {open && (
@@ -118,7 +104,9 @@ export function SplitButton({
           {items.map((item, index) => (
             <button
               key={index}
-              ref={(el) => { menuItemsRef.current[index] = el; }}
+              ref={(el) => {
+                menuItemsRef.current[index] = el;
+              }}
               role="menuitem"
               disabled={itemDisabled(item)}
               onClick={() => {

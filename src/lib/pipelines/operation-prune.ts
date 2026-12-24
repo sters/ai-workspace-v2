@@ -33,13 +33,9 @@ export function buildOperationPrunePipeline({ days, archivedOnly }: OperationPru
         for (const log of all) {
           const daysUntilStale = days - log.ageDays;
           if (isTarget(log.workspace, log.isStale)) {
-            ctx.emitStatus(
-              `  [STALE]  ${log.workspace}/${log.type}  (${log.ageDays}d old, started: ${log.startedAt})`,
-            );
+            ctx.emitStatus(`  [STALE]  ${log.workspace}/${log.type}  (${log.ageDays}d old, started: ${log.startedAt})`);
           } else if (log.isStale) {
-            ctx.emitStatus(
-              `  [KEEP]   ${log.workspace}/${log.type}  (${log.ageDays}d old, workspace not archived)`,
-            );
+            ctx.emitStatus(`  [KEEP]   ${log.workspace}/${log.type}  (${log.ageDays}d old, workspace not archived)`);
           } else {
             ctx.emitStatus(
               `  [KEEP]   ${log.workspace}/${log.type}  (${log.ageDays}d old, ${daysUntilStale}d until stale)`,
@@ -58,9 +54,7 @@ export function buildOperationPrunePipeline({ days, archivedOnly }: OperationPru
           return true;
         }
 
-        const staleList = stale
-          .map((log) => `${log.workspace}/${log.type} (${log.ageDays}d old)`)
-          .join("\n");
+        const staleList = stale.map((log) => `${log.workspace}/${log.type} (${log.ageDays}d old)`).join("\n");
         const answers = await ctx.emitAsk([
           {
             question: `Delete ${stale.length} old operation log(s)?\n\n${staleList}`,

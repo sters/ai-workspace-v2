@@ -39,9 +39,7 @@ describe("summarizeProgress", () => {
   });
 
   it("returns the model's one-line summary", async () => {
-    runClaudeMock.mockReturnValue(
-      fakeProc({ resultText: "  Reading the auth logs.  ", events: [complete()] }),
-    );
+    runClaudeMock.mockReturnValue(fakeProc({ resultText: "  Reading the auth logs.  ", events: [complete()] }));
 
     const summary = await summarizeProgress("I am now grepping the logs…", "haiku");
 

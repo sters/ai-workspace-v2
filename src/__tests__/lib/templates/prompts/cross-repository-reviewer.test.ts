@@ -1,6 +1,4 @@
-import {
-  buildCrossRepositoryReviewerPrompt,
-} from "@/lib/templates/prompts/cross-repository-reviewer";
+import { buildCrossRepositoryReviewerPrompt } from "@/lib/templates/prompts/cross-repository-reviewer";
 import type { CrossRepositoryReviewerInput, ReviewScope } from "@/types/prompts";
 
 describe("buildCrossRepositoryReviewerPrompt", () => {
@@ -37,9 +35,7 @@ describe("buildCrossRepositoryReviewerPrompt", () => {
   });
 
   it("omits the known-findings section when the ledger is absent", () => {
-    expect(buildCrossRepositoryReviewerPrompt(baseInput)).not.toContain(
-      "Known / Accepted Findings",
-    );
+    expect(buildCrossRepositoryReviewerPrompt(baseInput)).not.toContain("Known / Accepted Findings");
   });
 
   // The first review of a branch has no baseline for any repo: the whole set of
@@ -135,10 +131,7 @@ describe("buildCrossRepositoryReviewerPrompt", () => {
     it("treats a repo with no scope as fully in scope, not as unchanged", () => {
       const prompt = buildCrossRepositoryReviewerPrompt({
         ...baseInput,
-        repos: [
-          { ...baseInput.repos[0], reviewScope: apiScope },
-          { ...baseInput.repos[1] },
-        ],
+        repos: [{ ...baseInput.repos[0], reviewScope: apiScope }, { ...baseInput.repos[1] }],
       });
       expect(prompt).toContain("no usable baseline");
       expect(prompt).not.toMatch(/no repository has changed/i);

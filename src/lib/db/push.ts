@@ -36,10 +36,7 @@ interface PushRow {
   auth: string;
 }
 
-export function addPushSubscription(sub: {
-  endpoint: string;
-  keys: { p256dh: string; auth: string };
-}): void {
+export function addPushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }): void {
   const db = getDb();
   const s = stmts(db);
   s.upsert.run({

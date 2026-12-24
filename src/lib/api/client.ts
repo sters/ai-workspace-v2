@@ -2,9 +2,7 @@
  * Shared fetch helpers for client-side API calls.
  */
 
-export type ApiResult<T = unknown> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
+export type ApiResult<T = unknown> = { ok: true; data: T } | { ok: false; error: string };
 
 /** SWR-compatible fetcher that returns parsed JSON. */
 export const fetcher = (url: string) =>

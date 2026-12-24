@@ -14,13 +14,11 @@ export const SUGGESTION_PRUNE_SCHEMA = {
           },
           resolved: {
             type: "boolean",
-            description:
-              "True if the suggestion has already been addressed in the repository.",
+            description: "True if the suggestion has already been addressed in the repository.",
           },
           reason: {
             type: "string",
-            description:
-              "Brief explanation of why the suggestion is or is not resolved (max 200 chars).",
+            description: "Brief explanation of why the suggestion is or is not resolved (max 200 chars).",
           },
         },
         required: ["id", "resolved", "reason"],
@@ -32,14 +30,9 @@ export const SUGGESTION_PRUNE_SCHEMA = {
   additionalProperties: false,
 };
 
-export function buildSuggestionPrunerPrompt(
-  input: SuggestionPrunerInput,
-): string {
+export function buildSuggestionPrunerPrompt(input: SuggestionPrunerInput): string {
   const items = input.suggestions
-    .map(
-      (s) =>
-        `- **ID:** \`${s.id}\`\n  **Title:** ${s.title}\n  **Description:** ${s.description}`,
-    )
+    .map((s) => `- **ID:** \`${s.id}\`\n  **Title:** ${s.title}\n  **Description:** ${s.description}`)
     .join("\n\n");
 
   return `# Check If Suggestions Are Already Resolved

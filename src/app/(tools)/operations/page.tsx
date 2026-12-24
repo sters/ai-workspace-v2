@@ -37,7 +37,15 @@ const OUTCOME_OPTIONS = [
   { value: "failed", label: "Failed" },
 ];
 
-function Filters({ value, types, onChange }: { value: URLSearchParams; types: string[]; onChange: (key: FilterKey, v: string[] | null) => void }) {
+function Filters({
+  value,
+  types,
+  onChange,
+}: {
+  value: URLSearchParams;
+  types: string[];
+  onChange: (key: FilterKey, v: string[] | null) => void;
+}) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <CheckboxDropdown
@@ -89,20 +97,18 @@ export default function OperationsPage() {
   const { data, error, isLoading, mutate } = useSWR<OperationListItem[]>(
     `/api/operations?status=running${filtering ? `&${filterQuery}` : ""}`,
     fetcher,
-    { refreshInterval: 10000 }
+    { refreshInterval: 10000 },
   );
 
   const { data: completedData, mutate: mutateCompleted } = useSWR<OperationListItem[]>(
     `/api/operations?status=completed&limit=${COMPLETED_LIMIT}${filtering ? `&${filterQuery}` : ""}`,
     fetcher,
-    { refreshInterval: 30000 }
+    { refreshInterval: 30000 },
   );
 
-  const { data: chatSessions, mutate: mutateChatSessions } = useSWR<ChatSessionInfo[]>(
-    "/api/chat-sessions",
-    fetcher,
-    { refreshInterval: 10000 }
-  );
+  const { data: chatSessions, mutate: mutateChatSessions } = useSWR<ChatSessionInfo[]>("/api/chat-sessions", fetcher, {
+    refreshInterval: 10000,
+  });
 
   const running = data ?? [];
   const completed = completedData ?? [];
@@ -114,7 +120,7 @@ export default function OperationsPage() {
       mutate();
       mutateCompleted();
     },
-    [mutate, mutateCompleted]
+    [mutate, mutateCompleted],
   );
 
   const killChat = useCallback(
@@ -122,7 +128,7 @@ export default function OperationsPage() {
       await killChatSession(sessionId);
       mutateChatSessions();
     },
-    [mutateChatSessions]
+    [mutateChatSessions],
   );
 
   const refresh = useCallback(() => {
@@ -130,36 +136,23 @@ export default function OperationsPage() {
     mutateCompleted();
   }, [mutate, mutateCompleted]);
 
-  const nothing =
-    !isLoading &&
-    !error &&
-    running.length === 0 &&
-    completed.length === 0 &&
-    activeChats.length === 0;
+  const nothing = !isLoading && !error && running.length === 0 && completed.length === 0 && activeChats.length === 0;
 
   return (
     <div>
-      <PageHeader
-        title="Operations"
-        onRefresh={refresh}
-      />
+      <PageHeader title="Operations" onRefresh={refresh} />
 
       <Filters value={filter} types={types ?? []} onChange={setFilter} />
 
       {isLoading && <StatusText>Loading...</StatusText>}
-      {error && (
-        <StatusText variant="error">Failed to fetch operations.</StatusText>
-      )}
+      {error && <StatusText variant="error">Failed to fetch operations.</StatusText>}
 
       {nothing && <StatusText>{filtering ? "No operations match the filter." : "No operations."}</StatusText>}
 
       {running.length > 0 && (
         <div className="grid gap-3">
           {running.map((op) => (
-            <Card
-              key={op.id}
-              className="flex items-center justify-between"
-            >
+            <Card key={op.id} className="flex items-center justify-between">
               <OperationSummary operation={op} now={now} />
               <div className="flex shrink-0 items-center gap-2">
                 <Link href={viewHref(op)} className={buttonVariants("outline-muted")}>
@@ -180,15 +173,12 @@ export default function OperationsPage() {
           <h2 className="mb-3 text-lg font-semibold">Recent Operations</h2>
           <div className="grid gap-3">
             {completed.map((op) => (
-              <Card
-                key={op.id}
-                className="flex items-center justify-between"
-              >
+              <Card key={op.id} className="flex items-center justify-between">
                 <OperationSummary operation={op} now={now} />
                 <div className="flex shrink-0 items-center gap-2">
                   <Link href={viewHref(op)} className={buttonVariants("outline-muted")}>
-                  View
-                </Link>
+                    View
+                  </Link>
                 </div>
               </Card>
             ))}
@@ -202,16 +192,11 @@ export default function OperationsPage() {
           <h2 className="mb-3 text-lg font-semibold">Active Chat Sessions</h2>
           <div className="grid gap-3">
             {activeChats.map((chat) => (
-              <Card
-                key={chat.id}
-                className="flex items-center justify-between"
-              >
+              <Card key={chat.id} className="flex items-center justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">chat</span>
-                    <span className="text-sm text-muted-foreground">
-                      {chat.workspaceId}
-                    </span>
+                    <span className="text-sm text-muted-foreground">{chat.workspaceId}</span>
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
                     Started {new Date(chat.startedAt).toLocaleString()}

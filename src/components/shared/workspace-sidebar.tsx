@@ -98,8 +98,7 @@ function WorkspaceRow({
   hasSuggestions?: boolean;
   archived?: boolean;
 }) {
-  const { name, title, overallProgress, totalCompleted, totalItems } =
-    workspace;
+  const { name, title, overallProgress, totalCompleted, totalItems } = workspace;
   const base = `/workspace/${encodeURIComponent(name)}`;
   const operationHref = operationId
     ? `${base}/operations?operationId=${encodeURIComponent(operationId)}`
@@ -115,18 +114,11 @@ function WorkspaceRow({
     <div
       className={cn(
         "relative border-l-2 px-2 py-1.5 transition-colors hover:bg-accent/60",
-        active
-          ? "border-primary bg-accent"
-          : "border-transparent hover:border-border",
+        active ? "border-primary bg-accent" : "border-transparent hover:border-border",
         archived && "opacity-60",
       )}
     >
-      <Link
-        href={base}
-        aria-label={title}
-        aria-current={active ? "page" : undefined}
-        className="absolute inset-0"
-      />
+      <Link href={base} aria-label={title} aria-current={active ? "page" : undefined} className="absolute inset-0" />
       <div className="pointer-events-none relative flex items-center gap-1.5">
         {hasSuggestions && (
           <Indicator
@@ -169,30 +161,16 @@ function WorkspaceRow({
             href={`${base}/chat/interactive`}
             label={CHAT_LABELS[chatActivity]}
             icon={Terminal}
-            className={
-              chatActivity === "busy"
-                ? "animate-pulse text-blue-500"
-                : "text-muted-foreground"
-            }
+            className={chatActivity === "busy" ? "animate-pulse text-blue-500" : "text-muted-foreground"}
           />
         )}
-        <span
-          className={cn(
-            "min-w-0 flex-1 truncate text-sm",
-            active ? "font-semibold" : "font-medium",
-          )}
-        >
-          {title}
-        </span>
+        <span className={cn("min-w-0 flex-1 truncate text-sm", active ? "font-semibold" : "font-medium")}>{title}</span>
         <div
           className="h-1 w-8 shrink-0 overflow-hidden rounded-full bg-secondary"
           title={`${totalCompleted}/${totalItems} items`}
         >
           <div
-            className={cn(
-              "h-full rounded-full",
-              overallProgress === 100 ? "bg-green-500" : "bg-blue-500",
-            )}
+            className={cn("h-full rounded-full", overallProgress === 100 ? "bg-green-500" : "bg-blue-500")}
             style={{ width: `${overallProgress}%` }}
           />
         </div>
@@ -202,9 +180,7 @@ function WorkspaceRow({
         // paths are named after. Omitted when it *is* the title, since
         // `listWorkspaces` falls back to the directory name for a README with
         // no heading.
-        <div className="pointer-events-none relative truncate text-[10px] text-muted-foreground">
-          {name}
-        </div>
+        <div className="pointer-events-none relative truncate text-[10px] text-muted-foreground">{name}</div>
       )}
     </div>
   );
@@ -214,11 +190,10 @@ export function WorkspaceSidebar() {
   const pathname = usePathname();
   const [showAll, setShowAll] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const { workspaces, olderCount, archivedCount, isLoading, error } =
-    useWorkspaces({
-      recentOnly: !showAll && !showArchived,
-      includeArchived: showArchived,
-    });
+  const { workspaces, olderCount, archivedCount, isLoading, error } = useWorkspaces({
+    recentOnly: !showAll && !showArchived,
+    includeArchived: showArchived,
+  });
   const { runningWorkspaces, operations } = useRunningOperations();
   const { chatActivity } = useChatSessions();
   const { usageLimitStops } = useUsageLimitStops();
@@ -236,12 +211,8 @@ export function WorkspaceSidebar() {
   }
   const active = activeWorkspaceName(pathname);
 
-  const activeWorkspaces = showArchived
-    ? workspaces.filter((ws) => !ws.archived)
-    : workspaces;
-  const archivedWorkspaces = showArchived
-    ? workspaces.filter((ws) => ws.archived)
-    : [];
+  const activeWorkspaces = showArchived ? workspaces.filter((ws) => !ws.archived) : workspaces;
+  const archivedWorkspaces = showArchived ? workspaces.filter((ws) => ws.archived) : [];
 
   const renderRow = (ws: WorkspaceListItem, archived?: boolean) => (
     <WorkspaceRow
@@ -262,10 +233,7 @@ export function WorkspaceSidebar() {
     <aside className="w-60 shrink-0 border-r bg-card">
       <div className="sticky top-0 flex h-screen flex-col">
         <div className="border-b px-3 py-4">
-          <Link
-            href="/"
-            className="text-sm font-semibold hover:text-muted-foreground"
-          >
+          <Link href="/" className="text-sm font-semibold hover:text-muted-foreground">
             Workspaces
           </Link>
         </div>
@@ -278,15 +246,9 @@ export function WorkspaceSidebar() {
               ))}
             </div>
           ) : error ? (
-            <p className="p-2 text-xs text-destructive">
-              Failed to load workspaces.
-            </p>
-          ) : workspaces.length === 0 &&
-            olderCount === 0 &&
-            archivedCount === 0 ? (
-            <p className="p-2 text-xs text-muted-foreground">
-              No workspaces yet.
-            </p>
+            <p className="p-2 text-xs text-destructive">Failed to load workspaces.</p>
+          ) : workspaces.length === 0 && olderCount === 0 && archivedCount === 0 ? (
+            <p className="p-2 text-xs text-muted-foreground">No workspaces yet.</p>
           ) : (
             <>
               {activeWorkspaces.map((ws) => renderRow(ws))}
@@ -315,9 +277,7 @@ export function WorkspaceSidebar() {
                 <>
                   <div className="flex items-center gap-1.5 px-2 pt-3 pb-1">
                     <Archive className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Archived
-                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">Archived</span>
                     <button
                       onClick={() => setShowArchived(false)}
                       className="ml-auto text-xs text-muted-foreground hover:text-foreground"

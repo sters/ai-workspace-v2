@@ -7,11 +7,15 @@ describe("formatSlackMentions", () => {
     expect(formatSlackMentions("<@U1> and <@U9>", names)).toBe("@alice and @U9");
     expect(formatSlackMentions("<@U1|al> see <#C1|general> and <#C2>", names)).toBe("@al see #general and #C2");
     expect(formatSlackMentions("<!here> <!channel> <!everyone|everyone>", names)).toBe("@here @channel @everyone");
-    expect(formatSlackMentions("<!subteam^S1|@foo-bar> <!subteam^S2|team> <!subteam^S3>", names)).toBe("@foo-bar @team @group");
+    expect(formatSlackMentions("<!subteam^S1|@foo-bar> <!subteam^S2|team> <!subteam^S3>", names)).toBe(
+      "@foo-bar @team @group",
+    );
   });
 
   it("leaves links alone", () => {
-    expect(formatSlackMentions("see <https://example.com/a|the doc>", () => undefined)).toBe("see <https://example.com/a|the doc>");
+    expect(formatSlackMentions("see <https://example.com/a|the doc>", () => undefined)).toBe(
+      "see <https://example.com/a|the doc>",
+    );
   });
 });
 
@@ -23,7 +27,9 @@ describe("slackMentionedUsers", () => {
 
 describe("slackTextParts", () => {
   it("splits out links, formats the rest and decodes Slack's escapes", () => {
-    expect(slackTextParts("<!here> read <https://example.com/a?b=1&amp;c=2|the doc> &lt;now&gt; <mailto:a@example.com>")).toEqual([
+    expect(
+      slackTextParts("<!here> read <https://example.com/a?b=1&amp;c=2|the doc> &lt;now&gt; <mailto:a@example.com>"),
+    ).toEqual([
       { text: "@here read " },
       { href: "https://example.com/a?b=1&c=2", label: "the doc" },
       { text: " <now> " },

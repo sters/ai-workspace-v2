@@ -20,10 +20,7 @@ export default function WorkspaceOverviewPage() {
             workspacePath={workspace.path}
             repositories={workspace.meta.repositories}
           />
-          <ReadmeUpdater
-            workspaceName={name}
-            workspacePath={workspace.path}
-          />
+          <ReadmeUpdater workspaceName={name} workspacePath={workspace.path} />
         </>
       )}
       <ReadmeViewer content={readme} />

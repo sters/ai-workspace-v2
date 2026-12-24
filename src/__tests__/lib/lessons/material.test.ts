@@ -36,13 +36,20 @@ describe("lessonMaterialHash", () => {
     isOutdated: false,
     path: "a.ts",
     line: 1,
-    comments: [{ url: `https://example.com/${id}`, author: "alice", body: "Fix this", createdAt: "2026-01-01T00:00:00Z" }],
+    comments: [
+      { url: `https://example.com/${id}`, author: "alice", body: "Fix this", createdAt: "2026-01-01T00:00:00Z" },
+    ],
     ...over,
   });
   const material = (pr: Partial<WorkspacePullRequest>): LessonMaterial => ({
     repoKey: "github.com/acme/widgets",
     repoName: "widgets",
-    pr: { url: "https://example.com/pull/1", state: "MERGED", threads: [thread("a"), thread("b")], ...pr } as WorkspacePullRequest,
+    pr: {
+      url: "https://example.com/pull/1",
+      state: "MERGED",
+      threads: [thread("a"), thread("b")],
+      ...pr,
+    } as WorkspacePullRequest,
     closedByArchive: false,
     events: [],
     humanCommits: [],

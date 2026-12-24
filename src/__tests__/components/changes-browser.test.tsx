@@ -52,10 +52,7 @@ vi.mock("@/components/shared/content/unified-diff-viewer", () => ({
     zones?: { key: string; fromLine: number; toLine: number; content: React.ReactNode }[];
   }) => (
     <div>
-      <button
-        type="button"
-        onClick={() => onSelectLines?.({ oldRange: [4, 4], newRange: [4, 5], text: "-a\n+b\n+c" })}
-      >
+      <button type="button" onClick={() => onSelectLines?.({ oldRange: [4, 4], newRange: [4, 5], text: "-a\n+b\n+c" })}>
         select lines
       </button>
       {zones?.map((z) => (
@@ -284,8 +281,20 @@ describe("ChangesBrowser", () => {
           repoName: "web",
           threads: [
             {
-              id: "PRRT_1", kind: "review-thread", isResolved: false, isOutdated: false, path: "src/app.ts", line: 5,
-              comments: [{ url: "https://github.com/acme/web/pull/1#discussion_r1", author: "alice", body: "Why c?", createdAt: "" }],
+              id: "PRRT_1",
+              kind: "review-thread",
+              isResolved: false,
+              isOutdated: false,
+              path: "src/app.ts",
+              line: 5,
+              comments: [
+                {
+                  url: "https://github.com/acme/web/pull/1#discussion_r1",
+                  author: "alice",
+                  body: "Why c?",
+                  createdAt: "",
+                },
+              ],
             },
           ],
         },

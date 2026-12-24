@@ -49,9 +49,7 @@ export function quoteDiff(text: string): string {
 export function buildCommentsTopic(comments: ChangeComment[]): string {
   const parts = comments.map((c, i) => {
     const said = c.comment.trim();
-    return [`${i + 1}. ${locateComment(c)}`, quoteDiff(c.text), ...(said ? [`My comment: ${said}`] : [])].join(
-      "\n",
-    );
+    return [`${i + 1}. ${locateComment(c)}`, quoteDiff(c.text), ...(said ? [`My comment: ${said}`] : [])].join("\n");
   });
   return [
     "About these parts of this workspace's changes (each worktree diffed against its base branch; paths are relative to the workspace directory):",
@@ -96,9 +94,7 @@ function storageKey(workspaceId: string): string {
 function isChangeComment(value: unknown): value is ChangeComment {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
-  return ["id", "repoPath", "repoName", "filePath", "text", "comment"].every(
-    (key) => typeof v[key] === "string",
-  );
+  return ["id", "repoPath", "repoName", "filePath", "text", "comment"].every((key) => typeof v[key] === "string");
 }
 
 /** The comments survive switching tabs, not closing the browser tab. */

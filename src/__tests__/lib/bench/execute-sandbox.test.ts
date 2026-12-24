@@ -53,7 +53,14 @@ describe("execute bench sandbox", () => {
 
   it("reports the attempt's commits and a patch that includes files it left uncommitted or untracked", async () => {
     const sandbox = path.join(tmp, "sandbox");
-    const wt = await prepareSandbox({ sourceWorktree: worktree, startSha: firstSha, branch: "bench-a", sandboxWsPath: sandbox, repoPath: "repo", files: {} });
+    const wt = await prepareSandbox({
+      sourceWorktree: worktree,
+      startSha: firstSha,
+      branch: "bench-a",
+      sandboxWsPath: sandbox,
+      repoPath: "repo",
+      files: {},
+    });
     await writeFile(path.join(wt, "a.txt"), "changed\n");
     await git(wt, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qam", "attempt commit");
     await writeFile(path.join(wt, "new.txt"), "untracked\n");
@@ -69,7 +76,14 @@ describe("execute bench sandbox", () => {
 
   it("removes the sandbox's worktree and branch from the clone", async () => {
     const sandbox = path.join(tmp, "sandbox");
-    const wt = await prepareSandbox({ sourceWorktree: worktree, startSha: firstSha, branch: "bench-a", sandboxWsPath: sandbox, repoPath: "repo", files: {} });
+    const wt = await prepareSandbox({
+      sourceWorktree: worktree,
+      startSha: firstSha,
+      branch: "bench-a",
+      sandboxWsPath: sandbox,
+      repoPath: "repo",
+      files: {},
+    });
     await writeFile(path.join(wt, "dirty.txt"), "x\n");
 
     await removeSandbox(worktree, wt, "bench-a");

@@ -51,18 +51,13 @@ describe("stripCompletedTodosFromWorkspace", () => {
 
   it("writes back TODO files with completed items removed", async () => {
     mockFileExists.mockResolvedValue(true);
-    mockFileText
-      .mockResolvedValueOnce("- [x] Done\n- [ ] Pending")
-      .mockResolvedValueOnce("- [ ] Only pending");
+    mockFileText.mockResolvedValueOnce("- [x] Done\n- [ ] Pending").mockResolvedValueOnce("- [ ] Only pending");
 
     const modified = await stripCompletedTodosFromWorkspace("test-ws");
 
     expect(modified).toEqual(["TODO-repo-a.md"]);
     expect(mockBunWrite).toHaveBeenCalledTimes(1);
-    expect(mockBunWrite).toHaveBeenCalledWith(
-      "/ws/test-ws/TODO-repo-a.md",
-      "- [ ] Pending",
-    );
+    expect(mockBunWrite).toHaveBeenCalledWith("/ws/test-ws/TODO-repo-a.md", "- [ ] Pending");
   });
 
   it("skips missing TODO files", async () => {
@@ -92,10 +87,7 @@ describe("stripCompletedTodosFromWorkspace", () => {
 
     expect(mockFileText).toHaveBeenCalledTimes(1);
     expect(modified).toEqual(["TODO-repo-b.md"]);
-    expect(mockBunWrite).toHaveBeenCalledWith(
-      "/ws/test-ws/TODO-repo-b.md",
-      "- [ ] Pending",
-    );
+    expect(mockBunWrite).toHaveBeenCalledWith("/ws/test-ws/TODO-repo-b.md", "- [ ] Pending");
   });
 
   it("narrows to the repositories an autonomous cycle still works on", async () => {

@@ -1,12 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "./connection";
-import type {
-  DistilledLesson,
-  LessonEvidence,
-  LessonSection,
-  LessonStatus,
-  RepoLesson,
-} from "@/types/repo-lessons";
+import type { DistilledLesson, LessonEvidence, LessonSection, LessonStatus, RepoLesson } from "@/types/repo-lessons";
 
 interface LessonRow {
   id: string;
@@ -63,7 +57,15 @@ export function insertLesson(input: {
       `INSERT INTO repo_lessons (id, repo_key, section, text, status, evidence_json, replaces_json, source_workspace)
        VALUES (?, ?, ?, ?, 'candidate', ?, ?, ?)`,
     )
-    .run(id, input.repoKey, input.section, input.text, JSON.stringify(input.evidence), JSON.stringify(input.replaces ?? []), input.sourceWorkspace);
+    .run(
+      id,
+      input.repoKey,
+      input.section,
+      input.text,
+      JSON.stringify(input.evidence),
+      JSON.stringify(input.replaces ?? []),
+      input.sourceWorkspace,
+    );
   return id;
 }
 
@@ -112,7 +114,9 @@ export function setLessonStatus(id: string, status: LessonStatus): RepoLesson | 
 
 /** Rewriting a lesson answers its challenges, so they are cleared with it. */
 export function updateLessonText(id: string, text: string): RepoLesson | null {
-  getDb().query(`UPDATE repo_lessons SET text = ?, challenges_json = '[]', updated_at = ${NOW} WHERE id = ?`).run(text, id);
+  getDb()
+    .query(`UPDATE repo_lessons SET text = ?, challenges_json = '[]', updated_at = ${NOW} WHERE id = ?`)
+    .run(text, id);
   return getLesson(id);
 }
 
@@ -238,7 +242,11 @@ export interface LessonFinding {
 }
 
 /** Record a workspace's review findings for one repository, so later workspaces can see what recurs. */
-export function recordLessonFindings(repoKey: string, workspace: string, findings: { summary: string; kind: string }[]): void {
+export function recordLessonFindings(
+  repoKey: string,
+  workspace: string,
+  findings: { summary: string; kind: string }[],
+): void {
   const db = getDb();
   const insert = db.query(
     "INSERT OR IGNORE INTO lesson_findings (repo_key, workspace, summary, kind) VALUES (?, ?, ?, ?)",

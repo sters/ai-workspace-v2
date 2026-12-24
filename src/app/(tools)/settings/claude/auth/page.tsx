@@ -43,11 +43,7 @@ export default function ClaudeAuthPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Claude Auth"
-        description="Runs claude auth login."
-        onRefresh={() => mutate()}
-      />
+      <PageHeader title="Claude Auth" description="Runs claude auth login." onRefresh={() => mutate()} />
 
       <FetchStatus
         isLoading={isLoading}
@@ -60,15 +56,8 @@ export default function ClaudeAuthPage() {
       {status && !status.error && (
         <Card className="mb-4">
           <div className="flex items-center gap-2">
-            <StatusBadge
-              label={loggedIn ? "Logged in" : "Not logged in"}
-              variant={loggedIn ? "connected" : "error"}
-            />
-            {loggedIn && status.email && (
-              <span className="text-sm text-muted-foreground">
-                ({status.email})
-              </span>
-            )}
+            <StatusBadge label={loggedIn ? "Logged in" : "Not logged in"} variant={loggedIn ? "connected" : "error"} />
+            {loggedIn && status.email && <span className="text-sm text-muted-foreground">({status.email})</span>}
           </div>
           <div className="mt-2 space-y-0.5 text-xs text-muted-foreground">
             <AuthDetail label="Method" value={status.authMethod} />
@@ -78,16 +67,9 @@ export default function ClaudeAuthPage() {
         </Card>
       )}
 
-      <ClaudeOperation
-        storageKey="utility:claude-auth"
-        vertical
-        onRunningChange={() => mutate()}
-      >
+      <ClaudeOperation storageKey="utility:claude-auth" vertical onRunningChange={() => mutate()}>
         {({ start, isRunning }) => (
-          <Button
-            onClick={() => start("claude-login", {})}
-            disabled={isRunning || isLoading}
-          >
+          <Button onClick={() => start("claude-login", {})} disabled={isRunning || isLoading}>
             {loggedIn ? "Relogin" : "Login"}
           </Button>
         )}

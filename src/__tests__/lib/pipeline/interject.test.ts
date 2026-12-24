@@ -82,7 +82,15 @@ describe("killAndAwait", () => {
   it("kills every operation running on the workspace", async () => {
     mockFindRunningOpsByWorkspace.mockReturnValue([
       { operation: { id: "op-1", type: "execute", workspace: "ws-a", status: "running", inputs: { repo: "widgets" } } },
-      { operation: { id: "auto-1", type: "autonomous", workspace: "ws-a", status: "running", inputs: { repo: "gadgets" } } },
+      {
+        operation: {
+          id: "auto-1",
+          type: "autonomous",
+          workspace: "ws-a",
+          status: "running",
+          inputs: { repo: "gadgets" },
+        },
+      },
     ]);
     const result = await killAndAwait("ws-a");
     expect(mockKillOperation.mock.calls).toEqual([["op-1"], ["auto-1"]]);
@@ -215,12 +223,8 @@ describe("scheduleUpdateTodo", () => {
     listener!({ type: "complete", data: JSON.stringify({ exitCode: 0 }) });
     await flushPromises();
     expect(mockBuildUpdateTodoPipeline).toHaveBeenCalledWith({ workspace: "ws-a", instruction: "re-plan" });
-    expect(mockStartOperationPipeline).toHaveBeenCalledWith(
-      "update-todo",
-      "ws-a",
-      expect.anything(),
-      undefined,
-      { instruction: "re-plan" },
-    );
+    expect(mockStartOperationPipeline).toHaveBeenCalledWith("update-todo", "ws-a", expect.anything(), undefined, {
+      instruction: "re-plan",
+    });
   });
 });

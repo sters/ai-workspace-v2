@@ -17,10 +17,7 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
-import {
-  setSidebarCollapsed,
-  useSidebarCollapsed,
-} from "@/hooks/use-sidebar-collapsed";
+import { setSidebarCollapsed, useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import useSWR from "swr";
 import { cn } from "@/lib/utils";
 import { fetcher } from "@/lib/api";
@@ -47,9 +44,7 @@ const NAV_SECTIONS: NavSection[] = [
     href: "/new",
     icon: FolderPlus,
     match: ["/suggestions"],
-    children: [
-      { label: "Suggestions", href: "/suggestions" },
-    ],
+    children: [{ label: "Suggestions", href: "/suggestions" }],
   },
   { label: "Operations", href: "/operations", icon: Activity },
   { label: "Scheduled Jobs", href: "/scheduled-jobs", icon: CalendarClock },
@@ -160,9 +155,7 @@ export function AppSidebar() {
                       aria-expanded={section.children ? open : undefined}
                       className={cn(
                         "block rounded-md p-2 hover:bg-accent",
-                        active
-                          ? "bg-accent text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
+                        active ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
                       )}
                     >
                       <Icon className="h-4 w-4" />
@@ -176,21 +169,15 @@ export function AppSidebar() {
                       // the flyout before the pointer arrives.
                       <div className="absolute left-full top-0 z-50 pl-1">
                         <div className="max-h-[calc(100vh-1rem)] w-52 overflow-y-auto rounded-md border bg-card py-1 shadow-md">
-                          <div className="px-3 py-1 text-xs font-semibold text-muted-foreground">
-                            {section.label}
-                          </div>
+                          <div className="px-3 py-1 text-xs font-semibold text-muted-foreground">{section.label}</div>
                           {section.children?.map((item) => (
                             <Link
                               key={item.href}
                               href={item.href}
-                              aria-current={
-                                isUnder(pathname, item.href) ? "page" : undefined
-                              }
+                              aria-current={isUnder(pathname, item.href) ? "page" : undefined}
                               className={cn(
                                 "block px-3 py-1.5 text-xs hover:bg-accent hover:text-foreground",
-                                isUnder(pathname, item.href)
-                                  ? "bg-accent text-foreground"
-                                  : "text-muted-foreground",
+                                isUnder(pathname, item.href) ? "bg-accent text-foreground" : "text-muted-foreground",
                               )}
                             >
                               {item.label}
@@ -227,9 +214,7 @@ export function AppSidebar() {
                 <div key={section.href}>
                   <Link
                     href={section.href}
-                    aria-current={
-                      isSectionActive(pathname, section) ? "page" : undefined
-                    }
+                    aria-current={isSectionActive(pathname, section) ? "page" : undefined}
                     className={cn(
                       "block rounded-md px-3 py-2 text-sm hover:bg-accent",
                       isSectionActive(pathname, section) && "bg-accent",
@@ -237,7 +222,9 @@ export function AppSidebar() {
                   >
                     {section.label}
                     {countFor(section) > 0 && (
-                      <span className="ml-2 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{countFor(section)}</span>
+                      <span className="ml-2 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+                        {countFor(section)}
+                      </span>
                     )}
                   </Link>
                   {section.children && (
@@ -246,14 +233,10 @@ export function AppSidebar() {
                         <Link
                           key={item.href}
                           href={item.href}
-                          aria-current={
-                            isUnder(pathname, item.href) ? "page" : undefined
-                          }
+                          aria-current={isUnder(pathname, item.href) ? "page" : undefined}
                           className={cn(
                             "block rounded-md px-3 py-1.5 text-xs hover:bg-accent hover:text-foreground",
-                            isUnder(pathname, item.href)
-                              ? "bg-accent text-foreground"
-                              : "text-muted-foreground",
+                            isUnder(pathname, item.href) ? "bg-accent text-foreground" : "text-muted-foreground",
                           )}
                         >
                           {item.label}
@@ -266,9 +249,7 @@ export function AppSidebar() {
             </nav>
             <div className="border-t p-3">
               <PushToggle />
-              <div className="mt-2 text-xs text-muted-foreground">
-                {clientConfig?.gitHash}
-              </div>
+              <div className="mt-2 text-xs text-muted-foreground">{clientConfig?.gitHash}</div>
             </div>
           </>
         )}

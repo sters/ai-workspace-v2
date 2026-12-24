@@ -1,10 +1,7 @@
 import { PR_CACHE_TTL_MS } from "@/lib/workspace/pr-cache";
 import { loadReviewFreshness } from "@/lib/workspace/review-freshness";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ name: string }> }
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ name: string }> }) {
   try {
     const { name: rawName } = await params;
     const name = decodeURIComponent(rawName);

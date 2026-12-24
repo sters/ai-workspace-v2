@@ -4,11 +4,9 @@ import { SWR_REFRESH_INTERVAL } from "@/lib/constants";
 import { fetcher } from "@/lib/api";
 
 export function useSuggestions() {
-  const { data, error, isLoading, mutate } = useSWR<WorkspaceSuggestion[]>(
-    "/api/suggestions",
-    fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL },
-  );
+  const { data, error, isLoading, mutate } = useSWR<WorkspaceSuggestion[]>("/api/suggestions", fetcher, {
+    refreshInterval: SWR_REFRESH_INTERVAL,
+  });
 
   return {
     suggestions: data ?? [],

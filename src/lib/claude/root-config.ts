@@ -17,10 +17,7 @@ export async function rootConfigArgs(cwd: string): Promise<string[]> {
   if (path.resolve(cwd) === path.resolve(root)) return [];
   const mcp = path.join(root, ".mcp.json");
   const [settings, hasMcp] = await Promise.all([rootSettingsFile(root), pathExists(mcp)]);
-  return [
-    ...(hasMcp ? ["--mcp-config", mcp] : []),
-    ...(settings ? ["--settings", settings] : []),
-  ];
+  return [...(hasMcp ? ["--mcp-config", mcp] : []), ...(settings ? ["--settings", settings] : [])];
 }
 
 /** The CLI reads only the last `--settings`, so a root with both files gets them merged into one. */

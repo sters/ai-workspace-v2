@@ -1,8 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import {
-  buildUpdaterPrompt,
-  getUpdaterSystemPrompt,
-} from "@/lib/templates/prompts/updater";
+import { buildUpdaterPrompt, getUpdaterSystemPrompt } from "@/lib/templates/prompts/updater";
 import { PR_REVIEW_THREADS_HEADING } from "@/lib/parsers/todo";
 import type { UpdaterInput } from "@/types/prompts";
 

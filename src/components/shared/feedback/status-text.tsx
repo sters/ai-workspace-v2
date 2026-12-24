@@ -11,13 +11,7 @@ export function StatusText({
   children: ReactNode;
 }) {
   return (
-    <p
-      className={cn(
-        "text-sm",
-        variant === "error" ? "text-destructive" : "text-muted-foreground",
-        className
-      )}
-    >
+    <p className={cn("text-sm", variant === "error" ? "text-destructive" : "text-muted-foreground", className)}>
       {children}
     </p>
   );

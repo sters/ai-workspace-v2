@@ -5,7 +5,13 @@
 // other prompt is denied, as plain `-p` would.
 
 import type { Subprocess } from "bun";
-import type { ClaudeProcess, RunClaudeOptions, SpawnClaudeOptions, SpawnClaudeTerminalOptions, StreamEvent } from "@/types/claude";
+import type {
+  ClaudeProcess,
+  RunClaudeOptions,
+  SpawnClaudeOptions,
+  SpawnClaudeTerminalOptions,
+  StreamEvent,
+} from "@/types/claude";
 import type { TerminalSubprocess } from "@/types/pty";
 import { getResolvedWorkspaceRoot, getConfig } from "../config";
 import type { OperationEvent } from "@/types/operation";
@@ -52,9 +58,7 @@ export function _resetCliPath(): void {
 }
 
 /** Build a clean env object with CLAUDECODE cleared and optional extras merged. */
-export function getClaudeEnv(
-  extra?: Record<string, string | undefined>,
-): Record<string, string | undefined> {
+export function getClaudeEnv(extra?: Record<string, string | undefined>): Record<string, string | undefined> {
   return getCleanEnv({ CLAUDECODE: undefined, ...extra });
 }
 
@@ -160,11 +164,7 @@ export interface ClaudeProcessWithTracking extends ClaudeProcess {
   onProcessSpawned: (callback: (proc: Subprocess) => void) => void;
 }
 
-export function runClaude(
-  operationId: string,
-  prompt: string,
-  options?: RunClaudeOptions,
-): ClaudeProcessWithTracking {
+export function runClaude(operationId: string, prompt: string, options?: RunClaudeOptions): ClaudeProcessWithTracking {
   const handlers: ((event: OperationEvent) => void)[] = [];
   const earlyEvents: OperationEvent[] = [];
 
@@ -183,7 +183,10 @@ export function runClaude(
     }
   };
 
-  log(operationId, `starting CLI query — cwd=${options?.cwd ?? getResolvedWorkspaceRoot()}, model=${options?.model ?? "default"}, effort=${options?.effort ?? "default"}, prompt=${prompt.length}chars`);
+  log(
+    operationId,
+    `starting CLI query — cwd=${options?.cwd ?? getResolvedWorkspaceRoot()}, model=${options?.model ?? "default"}, effort=${options?.effort ?? "default"}, prompt=${prompt.length}chars`,
+  );
 
   // Accumulated result text from StructuredOutput tool_use or the "result" event
   let resultText: string | undefined;
@@ -204,15 +207,18 @@ export function runClaude(
     const toolArgs = options?.noTools
       ? ["--tools", "", "--disallowedTools", "mcp__*"]
       : [
-          "--allowedTools", [...new Set([...grants, ...SEARCH_TOOLS])].join(","),
+          "--allowedTools",
+          [...new Set([...grants, ...SEARCH_TOOLS])].join(","),
           ...(options?.disallowedTools?.length ? ["--disallowedTools", options.disallowedTools.join(",")] : []),
         ];
 
     const cliArgs = [
       "-p",
       ...rootArgs,
-      "--input-format", "stream-json",
-      "--output-format", "stream-json",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
       ...(options?.skipAskUserQuestion ? [] : ["--permission-prompt-tool", "stdio"]),
       ...(options?.aiwMcp ? aiwMcpConfigArgs() : []),
       "--verbose",
@@ -255,7 +261,11 @@ export function runClaude(
       }
     };
     const closeStdin = () => {
-      try { proc.stdin?.end(); } catch { /* already closed */ }
+      try {
+        proc.stdin?.end();
+      } catch {
+        /* already closed */
+      }
     };
     let resultExitTimer: ReturnType<typeof setTimeout> | undefined;
     let stoppedExitCode = undefined as number | undefined;
@@ -314,7 +324,12 @@ export function runClaude(
             }
 
             // Capture result text from the result event (unless StructuredOutput already set it)
-            if (parsed.type === "result" && parsed.subtype === "success" && typeof parsed.result === "string" && !hasStructuredOutput) {
+            if (
+              parsed.type === "result" &&
+              parsed.subtype === "success" &&
+              typeof parsed.result === "string" &&
+              !hasStructuredOutput
+            ) {
               resultText = parsed.result;
             }
 
@@ -322,7 +337,8 @@ export function runClaude(
             if (parsed.type === "assistant" && parsed.message?.content) {
               for (const block of parsed.message.content) {
                 // Longer notes between tool calls arrive as thinking blocks; reasoning itself comes back empty.
-                const said = block.type === "text" ? block.text : block.type === "thinking" ? block.thinking : undefined;
+                const said =
+                  block.type === "text" ? block.text : block.type === "thinking" ? block.thinking : undefined;
                 if (typeof said === "string" && said.trim()) assistantTextParts.push(said);
                 // Capture structured output from --json-schema responses
                 if (block.type === "tool_use" && block.name === "StructuredOutput" && block.input) {
@@ -399,12 +415,14 @@ export function runClaude(
       // If the process doesn't exit in time, send SIGKILL and return exit code 1.
       const exitCode = await Promise.race([
         proc.exited,
-        new Promise<number>((_, reject) =>
-          setTimeout(() => reject(new Error("Process exit timeout")), 30000),
-        ),
+        new Promise<number>((_, reject) => setTimeout(() => reject(new Error("Process exit timeout")), 30000)),
       ]).catch(() => {
         log(operationId, "process exit timeout, sending SIGKILL");
-        try { proc.kill(9); } catch { /* already exited */ }
+        try {
+          proc.kill(9);
+        } catch {
+          /* already exited */
+        }
         return 1;
       });
       clearTimeout(resultExitTimer);
@@ -427,9 +445,17 @@ export function runClaude(
   /** AskUserQuestion waits for `submitAnswer`; any other tool the settings did not allow is refused. */
   function handleControlRequest(message: StreamEvent) {
     const requestId = String(message.request_id ?? "");
-    const request = (message.request ?? {}) as { subtype?: string; tool_name?: string; tool_use_id?: string; input?: Record<string, unknown> };
+    const request = (message.request ?? {}) as {
+      subtype?: string;
+      tool_name?: string;
+      tool_use_id?: string;
+      input?: Record<string, unknown>;
+    };
     if (request.subtype !== "can_use_tool") {
-      send({ type: "control_response", response: { subtype: "error", request_id: requestId, error: `Unsupported control request: ${request.subtype}` } });
+      send({
+        type: "control_response",
+        response: { subtype: "error", request_id: requestId, error: `Unsupported control request: ${request.subtype}` },
+      });
       return;
     }
     if (request.tool_name === "AskUserQuestion" && request.tool_use_id) {
@@ -455,7 +481,10 @@ export function runClaude(
         if (killed) fail("Stopped before the CLI started");
         else spawnAndStream(prompt, options.resumeSessionId, rootArgs);
       },
-      (err) => fail(`Could not prepare the workspace root's Claude config: ${err instanceof Error ? err.message : String(err)}`),
+      (err) =>
+        fail(
+          `Could not prepare the workspace root's Claude config: ${err instanceof Error ? err.message : String(err)}`,
+        ),
     );
   }
 
@@ -476,7 +505,11 @@ export function runClaude(
         // SIGKILL fallback after 5 seconds if the process doesn't exit
         const procRef = currentProc;
         setTimeout(() => {
-          try { procRef.kill(9); } catch { /* already exited */ }
+          try {
+            procRef.kill(9);
+          } catch {
+            /* already exited */
+          }
         }, 5000);
       }
     },

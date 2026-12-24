@@ -15,6 +15,7 @@ export async function GET(request: Request) {
   const since = days > 0 ? new Date(Date.now() - days * DAY_MS).toISOString() : "";
   const basis = params.get("basis");
   const runs = listClaudeRuns(since);
-  const priced = basis === "cli" ? runs : runs.map((r) => ({ ...r, costUsd: priceRun(r, basis === "5m" ? "5m" : "1h") }));
+  const priced =
+    basis === "cli" ? runs : runs.map((r) => ({ ...r, costUsd: priceRun(r, basis === "5m" ? "5m" : "1h") }));
   return Response.json(summarizeClaudeRuns(priced));
 }

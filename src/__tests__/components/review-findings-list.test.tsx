@@ -185,10 +185,7 @@ describe("ReviewFindingsList", () => {
     it("offers to select everything postable, counted", () => {
       setData([
         repo({
-          findings: [
-            finding({ id: "w", severity: "warning" }),
-            finding({ id: "s", severity: "suggestion" }),
-          ],
+          findings: [finding({ id: "w", severity: "warning" }), finding({ id: "s", severity: "suggestion" })],
         }),
       ]);
       renderList();
@@ -207,10 +204,7 @@ describe("ReviewFindingsList", () => {
     it("counts neither a posted finding nor a repository without a PR", () => {
       setData([
         repo({
-          findings: [
-            finding({ id: "open", severity: "suggestion" }),
-            finding({ id: "done", posted: true }),
-          ],
+          findings: [finding({ id: "open", severity: "suggestion" }), finding({ id: "done", posted: true })],
         }),
         repo({ repoName: "gadgets", pr: null, findings: [finding({ id: "no-pr" })] }),
       ]);

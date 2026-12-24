@@ -20,9 +20,7 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
         suggestions = listActiveSuggestions();
 
         if (suggestions.length < 2) {
-          ctx.emitResult(
-            `Only ${suggestions.length} suggestion(s) found. Need at least 2 to aggregate.`,
-          );
+          ctx.emitResult(`Only ${suggestions.length} suggestion(s) found. Need at least 2 to aggregate.`);
           return true;
         }
 
@@ -43,9 +41,7 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
         let grandTotalInserted = 0;
 
         for (let iteration = 1; iteration <= MAX_AGGREGATE_ITERATIONS; iteration++) {
-          ctx.emitStatus(
-            `[Iteration ${iteration}] Analyzing ${suggestions.length} suggestions with Claude...`,
-          );
+          ctx.emitStatus(`[Iteration ${iteration}] Analyzing ${suggestions.length} suggestions with Claude...`);
 
           const prompt = buildSuggestionAggregatorPrompt({
             suggestions: suggestions.map((s) => ({
@@ -68,15 +64,11 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
           });
 
           if (!success) {
-            ctx.emitResult(
-              `[Iteration ${iteration}] Claude child process failed.`,
-            );
+            ctx.emitResult(`[Iteration ${iteration}] Claude child process failed.`);
             return false;
           }
           if (!resultText) {
-            ctx.emitResult(
-              `[Iteration ${iteration}] Claude completed but no structured output was captured.`,
-            );
+            ctx.emitResult(`[Iteration ${iteration}] Claude completed but no structured output was captured.`);
             return false;
           }
 
@@ -84,9 +76,7 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
           try {
             parsed = JSON.parse(resultText);
           } catch {
-            ctx.emitResult(
-              `[Iteration ${iteration}] Failed to parse Claude response as JSON.`,
-            );
+            ctx.emitResult(`[Iteration ${iteration}] Failed to parse Claude response as JSON.`);
             return false;
           }
 
@@ -96,15 +86,11 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
           for (const group of parsed.groups) {
             for (const id of group.mergedIds) {
               if (!originalIds.has(id)) {
-                ctx.emitResult(
-                  `[Iteration ${iteration}] Unknown suggestion ID "${id}" in response.`,
-                );
+                ctx.emitResult(`[Iteration ${iteration}] Unknown suggestion ID "${id}" in response.`);
                 return false;
               }
               if (seenIds.has(id)) {
-                ctx.emitResult(
-                  `[Iteration ${iteration}] Duplicate ID "${id}" in response.`,
-                );
+                ctx.emitResult(`[Iteration ${iteration}] Duplicate ID "${id}" in response.`);
                 return false;
               }
               seenIds.add(id);
@@ -114,14 +100,10 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
             if (originalIds.has(id)) seenIds.add(id);
           }
 
-          const mergeGroups = parsed.groups.filter(
-            (g) => g.mergedIds.length >= 2,
-          );
+          const mergeGroups = parsed.groups.filter((g) => g.mergedIds.length >= 2);
 
           if (mergeGroups.length === 0) {
-            ctx.emitStatus(
-              `[Iteration ${iteration}] No further merges found. Converged.`,
-            );
+            ctx.emitStatus(`[Iteration ${iteration}] No further merges found. Converged.`);
             break;
           }
 
@@ -134,8 +116,7 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
               .map((id) => suggestionMap.get(id)!)
               .sort(
                 (a: WorkspaceSuggestion, b: WorkspaceSuggestion) =>
-                  new Date(b.createdAt).getTime() -
-                  new Date(a.createdAt).getTime(),
+                  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
               );
             const mostRecent = originals[0];
 
@@ -154,9 +135,7 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
             });
             iterInserted++;
 
-            ctx.emitStatus(
-              `[Iteration ${iteration}] Merged ${group.mergedIds.length} → "${group.title}"`,
-            );
+            ctx.emitStatus(`[Iteration ${iteration}] Merged ${group.mergedIds.length} → "${group.title}"`);
           }
 
           grandTotalDismissed += iterDismissed;
@@ -174,9 +153,7 @@ export function buildAggregateSuggestionsPipeline(): PipelinePhase[] {
         }
 
         if (grandTotalDismissed === 0) {
-          ctx.emitResult(
-            "No similar suggestions found. All suggestions are unique.",
-          );
+          ctx.emitResult("No similar suggestions found. All suggestions are unique.");
         } else {
           const remaining = listActiveSuggestions().length;
           ctx.emitResult(

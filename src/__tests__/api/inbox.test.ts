@@ -9,7 +9,11 @@ import { parseInboxDraft } from "@/lib/pipelines/draft-inbox-reply";
 
 const postSlackReply = vi.hoisted(() => vi.fn());
 const addSlackReaction = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/inbox/slack-api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/inbox/slack-api")>()), postSlackReply, addSlackReaction }));
+vi.mock("@/lib/inbox/slack-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/inbox/slack-api")>()),
+  postSlackReply,
+  addSlackReaction,
+}));
 
 const { GET } = await import("@/app/api/inbox/route");
 const { POST: resolve } = await import("@/app/api/inbox/resolve/route");
@@ -20,12 +24,37 @@ const reactions = await import("@/app/api/inbox/reactions/route");
 function post(handler: (r: Request) => Promise<Response>, payload: unknown) {
   return handler(new Request("http://localhost/", { method: "POST", body: JSON.stringify(payload) }));
 }
-const list = async (query = "") => (await (await GET(new Request(`http://localhost/api/inbox${query}`))).json());
+const list = async (query = "") => await (await GET(new Request(`http://localhost/api/inbox${query}`))).json();
 
 function slackItem() {
-  const id = upsertInboxItem({ source: "slack", key: "C1:100.0", section: "personal", title: "#general", url: null, meta: { channel: "C1", channelType: "channel" } });
-  addInboxEntry(id, { key: "100.0", author: "U2", authorName: "alice", body: "can you look?", url: null, occurredAt: new Date(100_000).toISOString(), state: "open", settledBy: null });
-  addInboxEntry(id, { key: "300.0", author: "U2", authorName: "alice", body: "and this", url: null, occurredAt: new Date(300_000).toISOString(), state: "open", settledBy: null });
+  const id = upsertInboxItem({
+    source: "slack",
+    key: "C1:100.0",
+    section: "personal",
+    title: "#general",
+    url: null,
+    meta: { channel: "C1", channelType: "channel" },
+  });
+  addInboxEntry(id, {
+    key: "100.0",
+    author: "U2",
+    authorName: "alice",
+    body: "can you look?",
+    url: null,
+    occurredAt: new Date(100_000).toISOString(),
+    state: "open",
+    settledBy: null,
+  });
+  addInboxEntry(id, {
+    key: "300.0",
+    author: "U2",
+    authorName: "alice",
+    body: "and this",
+    url: null,
+    occurredAt: new Date(300_000).toISOString(),
+    state: "open",
+    settledBy: null,
+  });
   return id;
 }
 
@@ -103,7 +132,8 @@ describe("/api/inbox/reactions", () => {
   });
 
   it("replaces the list, trimming colons and refusing a name Slack cannot have", async () => {
-    const put = (names: unknown) => reactions.PUT(new Request("http://localhost/", { method: "PUT", body: JSON.stringify({ reactions: names }) }));
+    const put = (names: unknown) =>
+      reactions.PUT(new Request("http://localhost/", { method: "PUT", body: JSON.stringify({ reactions: names }) }));
     expect((await put([":tada:", " pray "])).status).toBe(200);
     expect((await (await reactions.GET()).json()).reactions).toEqual(["tada", "pray"]);
     expect((await put(["two words"])).status).toBe(400);

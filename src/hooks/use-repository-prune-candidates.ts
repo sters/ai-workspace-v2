@@ -13,11 +13,9 @@ interface RepositoryPruneResponse {
  * up — which the Delete button's own refresh covers.
  */
 export function useRepositoryPruneCandidates() {
-  const { data, error, isLoading, mutate } = useSWR<RepositoryPruneResponse>(
-    "/api/repositories/prune",
-    fetcher,
-    { revalidateOnFocus: false },
-  );
+  const { data, error, isLoading, mutate } = useSWR<RepositoryPruneResponse>("/api/repositories/prune", fetcher, {
+    revalidateOnFocus: false,
+  });
 
   return {
     repositories: data?.repositories ?? [],

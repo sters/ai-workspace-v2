@@ -101,11 +101,7 @@ export function scheduleAutonomousRekick(
 }
 
 /** After the source operation completes successfully, start a standalone update-todo. */
-export function scheduleUpdateTodo(
-  sourceOperationId: string,
-  workspace: string,
-  instruction: string,
-): void {
+export function scheduleUpdateTodo(sourceOperationId: string, workspace: string, instruction: string): void {
   onSuccess(sourceOperationId, `update-todo for workspace ${workspace}`, async () => {
     const phases = await buildUpdateTodoPipeline({ workspace, instruction });
     startOperationPipeline("update-todo", workspace, phases, undefined, { instruction });

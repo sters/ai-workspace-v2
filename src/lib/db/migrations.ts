@@ -273,13 +273,32 @@ const migrations: Migration[] = [
         ORDER BY e.id
       `);
       for (const row of events.iterate() as Iterable<{
-        operation_id: string; type: string; workspace: string; phase_label: string | null;
-        child_label: string | null; data: string; timestamp: string;
+        operation_id: string;
+        type: string;
+        workspace: string;
+        phase_label: string | null;
+        child_label: string | null;
+        data: string;
+        timestamp: string;
       }>) {
         const u = parseRunUsage(row.data);
         if (!u) continue;
-        insert.run(row.operation_id, row.type, row.workspace, row.phase_label, row.child_label, u.model,
-          u.costUsd, u.durationMs, u.numTurns, u.inputTokens, u.cacheCreationTokens, u.cacheReadTokens, u.outputTokens, row.timestamp);
+        insert.run(
+          row.operation_id,
+          row.type,
+          row.workspace,
+          row.phase_label,
+          row.child_label,
+          u.model,
+          u.costUsd,
+          u.durationMs,
+          u.numTurns,
+          u.inputTokens,
+          u.cacheCreationTokens,
+          u.cacheReadTokens,
+          u.outputTokens,
+          row.timestamp,
+        );
       }
     },
   },
@@ -456,7 +475,9 @@ const migrations: Migration[] = [
     version: 25,
     up: (db) => {
       const columns = new Set(
-        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map((c) => c.name),
+        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map(
+          (c) => c.name,
+        ),
       );
       for (const [name, type] of [
         ["kind", "TEXT NOT NULL DEFAULT 'prompt'"],
@@ -498,7 +519,9 @@ const migrations: Migration[] = [
     version: 28,
     up: (db) => {
       const columns = new Set(
-        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map((c) => c.name),
+        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map(
+          (c) => c.name,
+        ),
       );
       for (const name of ["model", "effort"]) {
         if (!columns.has(name)) db.exec(`ALTER TABLE scheduled_tasks ADD COLUMN ${name} TEXT`);
@@ -619,11 +642,18 @@ const migrations: Migration[] = [
     version: 34,
     up: (db) => {
       const columns = new Set(
-        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map((c) => c.name),
+        (db.query("SELECT name FROM pragma_table_info('scheduled_tasks')").all() as { name: string }[]).map(
+          (c) => c.name,
+        ),
       );
       if (columns.has("steps")) return;
       db.exec("ALTER TABLE scheduled_tasks ADD COLUMN steps TEXT NOT NULL DEFAULT '[]'");
-      const step = (prompt: string, model: string | null, effort: string | null) => ({ kind: "prompt", run: prompt, model, effort });
+      const step = (prompt: string, model: string | null, effort: string | null) => ({
+        kind: "prompt",
+        run: prompt,
+        model,
+        effort,
+      });
       const rows = db.query("SELECT id, kind, prompt, model, effort, proposed_update FROM scheduled_tasks").all() as {
         id: number;
         kind: string;
@@ -632,12 +662,18 @@ const migrations: Migration[] = [
         effort: string | null;
         proposed_update: string | null;
       }[];
-      const update = db.query("UPDATE scheduled_tasks SET kind = 'workflow', prompt = '', steps = ?, proposed_update = ? WHERE id = ?");
+      const update = db.query(
+        "UPDATE scheduled_tasks SET kind = 'workflow', prompt = '', steps = ?, proposed_update = ? WHERE id = ?",
+      );
       for (const row of rows) {
         if (row.kind !== "prompt") continue;
         let proposal: string | null = null;
         if (row.proposed_update) {
-          const { prompt, model, effort, ...rest } = JSON.parse(row.proposed_update) as { prompt: string; model?: string | null; effort?: string | null };
+          const { prompt, model, effort, ...rest } = JSON.parse(row.proposed_update) as {
+            prompt: string;
+            model?: string | null;
+            effort?: string | null;
+          };
           proposal = JSON.stringify({ ...rest, steps: [step(prompt, model ?? null, effort ?? null)] });
         }
         update.run(JSON.stringify([step(row.prompt, row.model, row.effort)]), proposal, row.id);
@@ -698,15 +734,11 @@ const migrations: Migration[] = [
 const LATEST_VERSION = migrations[migrations.length - 1].version;
 
 export function runMigrations(db: Database): void {
-  const tableExists = db
-    .query("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'")
-    .get();
+  const tableExists = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get();
 
   let currentVersion = 0;
   if (tableExists) {
-    const row = db
-      .query("SELECT MAX(version) as v FROM schema_migrations")
-      .get() as { v: number | null } | null;
+    const row = db.query("SELECT MAX(version) as v FROM schema_migrations").get() as { v: number | null } | null;
     currentVersion = row?.v ?? 0;
   }
 
@@ -720,9 +752,7 @@ export function runMigrations(db: Database): void {
       migration.up(db);
 
       // For v1, schema_migrations table is created by the migration itself
-      db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(
-        migration.version,
-      );
+      db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(migration.version);
     })();
   }
 }

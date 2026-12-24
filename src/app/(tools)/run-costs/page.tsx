@@ -18,9 +18,21 @@ const RANGES = [
 ];
 
 const BASES = [
-  { basis: "1h", label: "List price, 1h cache", title: "Tokens at list rates, cache writes at 2x input: a subscription within its limits" },
-  { basis: "5m", label: "List price, 5m cache", title: "Tokens at list rates, cache writes at 1.25x input: an API key, or usage past a subscription's limits" },
-  { basis: "cli", label: "CLI reported", title: "The CLI's own figure, which can price a model at another model's rates" },
+  {
+    basis: "1h",
+    label: "List price, 1h cache",
+    title: "Tokens at list rates, cache writes at 2x input: a subscription within its limits",
+  },
+  {
+    basis: "5m",
+    label: "List price, 5m cache",
+    title: "Tokens at list rates, cache writes at 1.25x input: an API key, or usage past a subscription's limits",
+  },
+  {
+    basis: "cli",
+    label: "CLI reported",
+    title: "The CLI's own figure, which can price a model at another model's rates",
+  },
 ];
 
 export default function RunCostsPage() {
@@ -45,7 +57,12 @@ export default function RunCostsPage() {
         ))}
         <span className="mx-1 self-center text-muted-foreground">|</span>
         {BASES.map((b) => (
-          <Button key={b.basis} title={b.title} variant={b.basis === basis ? "primary" : "outline-muted"} onClick={() => setBasis(b.basis)}>
+          <Button
+            key={b.basis}
+            title={b.title}
+            variant={b.basis === basis ? "primary" : "outline-muted"}
+            onClick={() => setBasis(b.basis)}
+          >
             {b.label}
           </Button>
         ))}
@@ -58,7 +75,8 @@ export default function RunCostsPage() {
       {data && data.runs > 0 && (
         <div className="grid gap-4">
           <div className="text-sm text-muted-foreground">
-            {usd(total)} over {data.runs} runs in {data.operations} operations ({usd(total / data.operations)} per operation)
+            {usd(total)} over {data.runs} runs in {data.operations} operations ({usd(total / data.operations)} per
+            operation)
           </div>
           <CostGroupTable
             title="By date"

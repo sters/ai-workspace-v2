@@ -1,17 +1,7 @@
 import { describe, it, expect } from "bun:test";
-import {
-  trimBuffer,
-  gcSessions,
-  BUFFER_HIGH,
-  BUFFER_LOW,
-  GC_MAX_AGE_MS,
-  GC_MAX_EXITED,
-} from "@/lib/chat-server";
+import { trimBuffer, gcSessions, BUFFER_HIGH, BUFFER_LOW, GC_MAX_AGE_MS, GC_MAX_EXITED } from "@/lib/chat-server";
 
-function makeSession(
-  id: string,
-  overrides: { exited?: boolean; exitedAt?: number | null } = {},
-) {
+function makeSession(id: string, overrides: { exited?: boolean; exitedAt?: number | null } = {}) {
   return {
     id,
     workspaceId: "test",
@@ -68,10 +58,7 @@ describe("gcSessions", () => {
     const total = GC_MAX_EXITED + 5;
     for (let i = 0; i < total; i++) {
       const id = `s-${i}`;
-      sessions.set(
-        id,
-        makeSession(id, { exited: true, exitedAt: now - (total - i) * 1000 }),
-      );
+      sessions.set(id, makeSession(id, { exited: true, exitedAt: now - (total - i) * 1000 }));
     }
 
     const removed = gcSessions(sessions, now);
@@ -93,18 +80,12 @@ describe("gcSessions", () => {
 
     for (let i = 0; i < 3; i++) {
       const id = `old-${i}`;
-      sessions.set(
-        id,
-        makeSession(id, { exited: true, exitedAt: now - GC_MAX_AGE_MS - (i + 1) * 1000 }),
-      );
+      sessions.set(id, makeSession(id, { exited: true, exitedAt: now - GC_MAX_AGE_MS - (i + 1) * 1000 }));
     }
 
     for (let i = 0; i < GC_MAX_EXITED; i++) {
       const id = `recent-${i}`;
-      sessions.set(
-        id,
-        makeSession(id, { exited: true, exitedAt: now - (i + 1) * 1000 }),
-      );
+      sessions.set(id, makeSession(id, { exited: true, exitedAt: now - (i + 1) * 1000 }));
     }
 
     const removed = gcSessions(sessions, now);

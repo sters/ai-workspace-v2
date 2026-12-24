@@ -12,12 +12,7 @@ import type { Dirent, Stats } from "node:fs";
 import { open, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { ARTIFACT_MAX_BYTES } from "@/lib/constants";
-import type {
-  ArtifactEntry,
-  ArtifactFileContent,
-  ArtifactKind,
-  ArtifactListing,
-} from "@/types/artifact";
+import type { ArtifactEntry, ArtifactFileContent, ArtifactKind, ArtifactListing } from "@/types/artifact";
 
 export const ARTIFACTS_DIR_NAME = "artifacts";
 
@@ -108,13 +103,7 @@ export async function listArtifacts(
     const visible = dirents
       .filter((d) => !SKIPPED_NAMES.has(d.name) && !d.isSymbolicLink())
       .filter((d) => d.isDirectory() || d.isFile())
-      .sort((a, b) =>
-        a.isDirectory() === b.isDirectory()
-          ? a.name.localeCompare(b.name)
-          : a.isDirectory()
-            ? -1
-            : 1,
-      );
+      .sort((a, b) => (a.isDirectory() === b.isDirectory() ? a.name.localeCompare(b.name) : a.isDirectory() ? -1 : 1));
 
     for (const dirent of visible) {
       if (entries.length >= maxEntries) {

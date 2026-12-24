@@ -38,12 +38,15 @@ excludeFiles = ["src/__tests__/**", "src/test-setup.ts"]
   { object = "Bun", property = "sleepSync", message = "Blocks the event loop; use await Bun.sleep()." },
   { property = "scanSync", message = "Blocks the event loop; use globScan from @/lib/fs." },
 ]
-"@typescript-eslint/no-restricted-imports" = ["error", { paths = [
-  { name = "node:child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
-  { name = "child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
-  { name = "node:fs", allowImportNames = ["watch"], allowTypeImports = true, message = "Blocks the event loop; use node:fs/promises (or pathExists / globScan from @/lib/fs)." },
-  { name = "fs", message = "Blocks the event loop; use node:fs/promises (or pathExists / globScan from @/lib/fs)." },
-] }]
+"@typescript-eslint/no-restricted-imports" = [
+  "error",
+  { paths = [
+    { name = "node:child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+    { name = "child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+    { name = "node:fs", allowImportNames = ["watch"], allowTypeImports = true, message = "Blocks the event loop; use node:fs/promises (or pathExists / globScan from @/lib/fs)." },
+    { name = "fs", message = "Blocks the event loop; use node:fs/promises (or pathExists / globScan from @/lib/fs)." },
+  ] },
+]
 
 # One-time process initialization, read once and cached for the life of the
 # process. Their callers (`getConfig()`, `getDb()`, `getCliPath()`, …) are
@@ -66,7 +69,10 @@ files = [
   { object = "Bun", property = "spawnSync", message = "Blocks the event loop; use runProcess from @/lib/process/run." },
   { object = "Bun", property = "sleepSync", message = "Blocks the event loop; use await Bun.sleep()." },
 ]
-"@typescript-eslint/no-restricted-imports" = ["error", { paths = [
-  { name = "node:child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
-  { name = "child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
-] }]
+"@typescript-eslint/no-restricted-imports" = [
+  "error",
+  { paths = [
+    { name = "node:child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+    { name = "child_process", importNames = ["spawnSync", "execSync", "execFileSync"], message = "Blocks the event loop; use runProcess from @/lib/process/run." },
+  ] },
+]

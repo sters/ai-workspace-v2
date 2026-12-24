@@ -31,7 +31,10 @@ export function StartChatButton({
       onClick={() => onStart(typed || undefined)}
       items={[
         ...(onResumeLatest ? [{ label: "Resume latest session", onClick: onResumeLatest }] : []),
-        ...(data?.prompts ?? []).map((p) => ({ label: p.title, onClick: () => onStart(typed ? `${p.content}\n\n${typed}` : p.content) })),
+        ...(data?.prompts ?? []).map((p) => ({
+          label: p.title,
+          onClick: () => onStart(typed ? `${p.content}\n\n${typed}` : p.content),
+        })),
         { label: "Manage start prompts…", onClick: () => router.push("/settings/snippet/chat") },
       ]}
     />

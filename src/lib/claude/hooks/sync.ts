@@ -10,12 +10,7 @@ import { chmod, mkdir, readdir, unlink } from "node:fs/promises";
 import path from "node:path";
 import { getConfig, getResolvedWorkspaceRoot } from "../../config";
 import { getSettingsFilePath, writeSettings } from "../settings";
-import {
-  BLOCK_DANGEROUS_BASH_SH,
-  MANAGED_COMMAND_MARKER,
-  MANAGED_SCRIPT_NAMES,
-  SESSION_START_GIT_SH,
-} from "./scripts";
+import { BLOCK_DANGEROUS_BASH_SH, MANAGED_COMMAND_MARKER, MANAGED_SCRIPT_NAMES, SESSION_START_GIT_SH } from "./scripts";
 
 interface HookHandler {
   type: string;
@@ -66,9 +61,7 @@ const SESSION_START_GROUP = (hooksDir: string): HookGroup => ({
 });
 
 function isManagedGroup(group: HookGroup): boolean {
-  return group.hooks.some(
-    (h) => typeof h.command === "string" && h.command.includes(MANAGED_COMMAND_MARKER),
-  );
+  return group.hooks.some((h) => typeof h.command === "string" && h.command.includes(MANAGED_COMMAND_MARKER));
 }
 
 function stripManagedFromEvent(groups: HookGroup[] | undefined): HookGroup[] {
@@ -129,7 +122,10 @@ async function pruneStaleManagedScripts(dir: string): Promise<void> {
     return;
   }
   for (const name of entries) {
-    if (name.startsWith("aiw-") && !keep.has(name as (typeof MANAGED_SCRIPT_NAMES)[keyof typeof MANAGED_SCRIPT_NAMES])) {
+    if (
+      name.startsWith("aiw-") &&
+      !keep.has(name as (typeof MANAGED_SCRIPT_NAMES)[keyof typeof MANAGED_SCRIPT_NAMES])
+    ) {
       await unlink(path.join(dir, name)).catch(() => {});
     }
   }

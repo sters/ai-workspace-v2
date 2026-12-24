@@ -7,22 +7,11 @@ import { SolveBaseConflictsButton } from "./solve-base-conflicts-button";
 import { Card } from "../shared/containers/card";
 import { ProgressBar } from "../shared/feedback/progress-bar";
 import { Button } from "../shared/buttons/button";
-import {
-  DropdownMenu,
-  type DropdownItem,
-} from "../shared/menus/dropdown-menu";
+import { DropdownMenu, type DropdownItem } from "../shared/menus/dropdown-menu";
 import { showToast } from "../shared/feedback/toast";
 import { openWith } from "@/lib/api";
 import { useOpeners } from "@/hooks/use-openers";
-import {
-  Bot,
-  Play,
-  ClipboardCheck,
-  GitPullRequest,
-  FolderOpen,
-  ChevronDown,
-  ChevronRight,
-} from "lucide-react";
+import { Bot, Play, ClipboardCheck, GitPullRequest, FolderOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 export function RepoTodoCard({
@@ -56,10 +45,7 @@ export function RepoTodoCard({
       try {
         await openWith(workspacePath, opener.name, repoPath);
       } catch (err) {
-        showToast(
-          err instanceof Error ? err.message : `Failed to launch ${opener.name}`,
-          "error",
-        );
+        showToast(err instanceof Error ? err.message : `Failed to launch ${opener.name}`, "error");
       }
     },
   }));
@@ -160,14 +146,8 @@ export function RepoTodoCard({
           <span>
             {todo.completed}/{todo.total} done
           </span>
-          {todo.blocked > 0 && (
-            <span className="text-red-500">{todo.blocked} blocked</span>
-          )}
-          {todo.inProgress > 0 && (
-            <span className="text-amber-500">
-              {todo.inProgress} in progress
-            </span>
-          )}
+          {todo.blocked > 0 && <span className="text-red-500">{todo.blocked} blocked</span>}
+          {todo.inProgress > 0 && <span className="text-amber-500">{todo.inProgress} in progress</span>}
         </div>
       </div>
       {/* Stays visible while collapsed: one line, and progress is what a
@@ -213,12 +193,8 @@ export function RepoTodoCard({
 
           <div className="space-y-3">
             {todo.sections.length > 0
-              ? todo.sections.map((section, i) => (
-                  <SectionBlock key={i} section={section} />
-                ))
-              : todo.items.map((item, i) => (
-                  <TodoItemRow key={i} item={item} />
-                ))}
+              ? todo.sections.map((section, i) => <SectionBlock key={i} section={section} />)
+              : todo.items.map((item, i) => <TodoItemRow key={i} item={item} />)}
           </div>
         </div>
       )}

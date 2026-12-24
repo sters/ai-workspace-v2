@@ -37,9 +37,7 @@ export default function SuggestionsPage() {
   const [startNote, setStartNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [query, setQuery] = useState("");
   const handleAggregate = useCallback(() => {
-    startAggregate("aggregate-suggestions", {}).then(() =>
-      router.push("/suggestions/aggregate"),
-    );
+    startAggregate("aggregate-suggestions", {}).then(() => router.push("/suggestions/aggregate"));
   }, [startAggregate, router]);
 
   async function handleDismiss(id: string) {
@@ -50,10 +48,7 @@ export default function SuggestionsPage() {
   function handleStart(suggestionId: string, type: OperationType, body: Record<string, string>) {
     setStarting(true);
     setStartNote(null);
-    Promise.all([
-      start(type, body),
-      postJson("/api/suggestions/dismiss", { id: suggestionId }),
-    ])
+    Promise.all([start(type, body), postJson("/api/suggestions/dismiss", { id: suggestionId })])
       .then(([op]) => {
         // The card it came from is dismissed by now, so this line is the only
         // sign the run exists until the sidebar picks it up.
@@ -102,9 +97,7 @@ export default function SuggestionsPage() {
         {startNote && (
           <p
             className={
-              startNote.kind === "ok"
-                ? "text-sm text-muted-foreground"
-                : "text-sm text-red-600 dark:text-red-400"
+              startNote.kind === "ok" ? "text-sm text-muted-foreground" : "text-sm text-red-600 dark:text-red-400"
             }
             role={startNote.kind === "error" ? "alert" : undefined}
           >
@@ -133,9 +126,7 @@ export default function SuggestionsPage() {
           />
         </div>
 
-        {isLoading && (
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        )}
+        {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
 
         {!isLoading && suggestions.length === 0 && (
           <p className="text-sm text-muted-foreground">
@@ -144,9 +135,7 @@ export default function SuggestionsPage() {
         )}
 
         {!isLoading && suggestions.length > 0 && filtered.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            No suggestions match &quot;{query}&quot;.
-          </p>
+          <p className="text-sm text-muted-foreground">No suggestions match &quot;{query}&quot;.</p>
         )}
 
         <div className="space-y-4">
@@ -157,30 +146,19 @@ export default function SuggestionsPage() {
               return acc;
             }, {}),
           ).map(([repo, items]) => (
-            <CollapsibleSection
-              key={repo}
-              title={repo}
-              badge={`(${items.length})`}
-            >
+            <CollapsibleSection key={repo} title={repo} badge={`(${items.length})`}>
               <div className="space-y-2">
                 {items.map((s) => (
-                  <div
-                    key={s.id}
-                    className="rounded-lg border bg-card p-4"
-                  >
+                  <div key={s.id} className="rounded-lg border bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <h3 className="text-sm font-medium">{s.title}</h3>
                         <p className="mt-1 text-xs text-muted-foreground">
                           from {s.sourceWorkspace}
                           <span className="mx-1.5">·</span>
-                          <span title={new Date(s.createdAt).toLocaleString()}>
-                            {formatRelativeTime(s.createdAt)}
-                          </span>
+                          <span title={new Date(s.createdAt).toLocaleString()}>{formatRelativeTime(s.createdAt)}</span>
                         </p>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                          {s.description}
-                        </p>
+                        <p className="mt-2 text-sm text-muted-foreground">{s.description}</p>
                       </div>
                       <button
                         onClick={() => handleDismiss(s.id)}

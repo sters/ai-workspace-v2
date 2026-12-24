@@ -14,18 +14,21 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   const router = useRouter();
   const pathname = usePathname();
 
-  const updateURL = useCallback((q: string | null, mode: SearchMode) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (q && mode) {
-      params.set("q", q);
-      params.set("mode", mode);
-    } else {
-      params.delete("q");
-      params.delete("mode");
-    }
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [searchParams, router, pathname]);
+  const updateURL = useCallback(
+    (q: string | null, mode: SearchMode) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (q && mode) {
+        params.set("q", q);
+        params.set("mode", mode);
+      } else {
+        params.delete("q");
+        params.delete("mode");
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [searchParams, router, pathname],
+  );
   const initialQ = searchParams.get("q") ?? "";
   const initialMode = (searchParams.get("mode") as SearchMode) || null;
 
@@ -36,8 +39,7 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   const [quickLoading, setQuickLoading] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
 
-  const { operation, events, isRunning, start, cancel, reset } =
-    useOperation("dashboard-search");
+  const { operation, events, isRunning, start, cancel, reset } = useOperation("dashboard-search");
 
   const initialRunRef = useRef(false);
   useEffect(() => {
@@ -47,7 +49,7 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
       runQuickSearchWith(initialQ);
     }
     // Deep search from URL: don't auto-start (it's expensive), just restore the query
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const deepData = useMemo<DeepSearchResponse | null>(() => {
@@ -95,26 +97,29 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
     return null;
   }, [activeMode, isRunning, events, operation?.status, deepData]);
 
-  const runQuickSearchWith = useCallback(async (q: string) => {
-    setActiveMode("quick");
-    setQuickLoading(true);
-    setQuickError(null);
-    setQuickData(null);
-    updateURL(q, "quick");
+  const runQuickSearchWith = useCallback(
+    async (q: string) => {
+      setActiveMode("quick");
+      setQuickLoading(true);
+      setQuickError(null);
+      setQuickData(null);
+      updateURL(q, "quick");
 
-    try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-      if (!res.ok) {
-        throw new Error(await res.text());
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) {
+          throw new Error(await res.text());
+        }
+        const data: QuickSearchResponse = await res.json();
+        setQuickData(data);
+      } catch (err) {
+        setQuickError(err instanceof Error ? err.message : "Search failed");
+      } finally {
+        setQuickLoading(false);
       }
-      const data: QuickSearchResponse = await res.json();
-      setQuickData(data);
-    } catch (err) {
-      setQuickError(err instanceof Error ? err.message : "Search failed");
-    } finally {
-      setQuickLoading(false);
-    }
-  }, [updateURL]);
+    },
+    [updateURL],
+  );
 
   const runQuickSearch = useCallback(async () => {
     const q = query.trim();
@@ -150,11 +155,12 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
     [runQuickSearch],
   );
 
-  const hasResults = activeMode === "quick"
-    ? quickData || quickLoading || quickError
-    : activeMode === "deep"
-      ? operation || isRunning
-      : false;
+  const hasResults =
+    activeMode === "quick"
+      ? quickData || quickLoading || quickError
+      : activeMode === "deep"
+        ? operation || isRunning
+        : false;
 
   useEffect(() => {
     onSearchActiveChange?.(!!hasResults);
@@ -190,13 +196,7 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
         )}
       </div>
 
-      {activeMode === "quick" && (
-        <QuickSearchResults
-          data={quickData}
-          isLoading={quickLoading}
-          error={quickError}
-        />
-      )}
+      {activeMode === "quick" && <QuickSearchResults data={quickData} isLoading={quickLoading} error={quickError} />}
 
       {activeMode === "deep" && (
         <>
@@ -209,12 +209,7 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
               </Button>
             </div>
           )}
-          {!isRunning && (
-            <DeepSearchResults
-              data={deepData}
-              error={deepError}
-            />
-          )}
+          {!isRunning && <DeepSearchResults data={deepData} error={deepError} />}
         </>
       )}
     </div>

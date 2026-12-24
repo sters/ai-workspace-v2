@@ -1,22 +1,19 @@
 import { describe, it, expect } from "bun:test";
-import {
-  excerptFailureLog,
-  MAX_LOG_CHARS,
-  MAX_LOG_LINES,
-  parseCheckRunRef,
-} from "@/lib/workspace/pr-check-logs";
+import { excerptFailureLog, MAX_LOG_CHARS, MAX_LOG_LINES, parseCheckRunRef } from "@/lib/workspace/pr-check-logs";
 
 describe("parseCheckRunRef", () => {
   it("reads the job id out of a GitHub Actions check url", () => {
-    expect(
-      parseCheckRunRef("https://github.com/acme/widgets/actions/runs/123/job/456"),
-    ).toEqual({ kind: "job", id: "456" });
+    expect(parseCheckRunRef("https://github.com/acme/widgets/actions/runs/123/job/456")).toEqual({
+      kind: "job",
+      id: "456",
+    });
   });
 
   it("keeps working on an enterprise host", () => {
-    expect(
-      parseCheckRunRef("https://git.acme.internal/acme/widgets/actions/runs/1/job/2"),
-    ).toEqual({ kind: "job", id: "2" });
+    expect(parseCheckRunRef("https://git.acme.internal/acme/widgets/actions/runs/1/job/2")).toEqual({
+      kind: "job",
+      id: "2",
+    });
   });
 
   it("falls back to the run when the url names no job", () => {
@@ -27,9 +24,10 @@ describe("parseCheckRunRef", () => {
   });
 
   it("ignores a fragment or query after the job id", () => {
-    expect(
-      parseCheckRunRef("https://github.com/a/b/actions/runs/1/job/2?check_suite_focus=true"),
-    ).toEqual({ kind: "job", id: "2" });
+    expect(parseCheckRunRef("https://github.com/a/b/actions/runs/1/job/2?check_suite_focus=true")).toEqual({
+      kind: "job",
+      id: "2",
+    });
   });
 
   // An external CI's log lives on that CI, so there is nothing `gh` can fetch —
@@ -53,9 +51,7 @@ describe("excerptFailureLog", () => {
   });
 
   it("leaves a line that carries no prefix alone", () => {
-    expect(excerptFailureLog("error: undefined variable x").text).toBe(
-      "error: undefined variable x",
-    );
+    expect(excerptFailureLog("error: undefined variable x").text).toBe("error: undefined variable x");
   });
 
   it("keeps the tail rather than the head, and says it truncated", () => {

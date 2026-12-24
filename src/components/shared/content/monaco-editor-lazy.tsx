@@ -6,26 +6,19 @@ export type MonacoEditorLazyProps = EditorProps & {
   onEditorReady?: (editor: editor.IStandaloneCodeEditor) => void;
 };
 
-export function MonacoEditorLazy({
-  onEditorReady,
-  options,
-  onMount,
-  ...rest
-}: MonacoEditorLazyProps) {
+export function MonacoEditorLazy({ onEditorReady, options, onMount, ...rest }: MonacoEditorLazyProps) {
   const handleMount: OnMount = useCallback(
     (editor, monaco) => {
       onEditorReady?.(editor);
       onMount?.(editor, monaco);
     },
-    [onEditorReady, onMount]
+    [onEditorReady, onMount],
   );
 
   return (
     <Editor
       loading={
-        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-          Loading editor...
-        </div>
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading editor...</div>
       }
       theme="vs-dark"
       options={{

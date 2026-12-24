@@ -4,13 +4,7 @@
  */
 
 /** Exact env keys that should not be inherited by children. */
-const SERVER_ENV_KEYS = [
-  "PORT",
-  "TURBOPACK",
-  "NODE",
-  "NODE_ENV",
-  "NODE_OPTIONS",
-] as const;
+const SERVER_ENV_KEYS = ["PORT", "TURBOPACK", "NODE", "NODE_ENV", "NODE_OPTIONS"] as const;
 
 /**
  * Key prefixes to strip (e.g. NEXT_*, npm_*). `AIW_` covers the server's own
@@ -19,9 +13,7 @@ const SERVER_ENV_KEYS = [
  */
 const SERVER_ENV_PREFIXES = ["NEXT_", "__NEXT_", "npm_", "AIW_"] as const;
 
-export function getCleanEnv(
-  extra?: Record<string, string | undefined>,
-): Record<string, string | undefined> {
+export function getCleanEnv(extra?: Record<string, string | undefined>): Record<string, string | undefined> {
   const env = { ...process.env, ...extra };
   const extraKeys = extra ?? {};
   for (const key of SERVER_ENV_KEYS) {

@@ -3,11 +3,7 @@ import { operations, findRunningOpsByWorkspace } from "@/lib/pipeline/store";
 import type { ManagedOperation } from "@/lib/pipeline/types";
 import type { Operation } from "@/types/operation";
 
-function makeManaged(
-  id: string,
-  workspace: string,
-  status: Operation["status"],
-): ManagedOperation {
+function makeManaged(id: string, workspace: string, status: Operation["status"]): ManagedOperation {
   return {
     operation: {
       id,

@@ -1,8 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import {
-  parseValidationResult,
-  validatePrCommentsBudgetMs,
-} from "@/lib/pipelines/validate-pr-comments";
+import { parseValidationResult, validatePrCommentsBudgetMs } from "@/lib/pipelines/validate-pr-comments";
 import type { PrReviewThread } from "@/types/pull-request";
 
 const thread: PrReviewThread = {

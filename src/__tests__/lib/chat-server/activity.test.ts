@@ -35,9 +35,7 @@ describe("readTurnProgress", () => {
   });
 
   it("reads the cleared marker as no turn in flight", () => {
-    expect(readTurnProgress(`⏺ Done.${TURN_END}`, { inFlight: true, pending: "" }).inFlight).toBe(
-      false,
-    );
+    expect(readTurnProgress(`⏺ Done.${TURN_END}`, { inFlight: true, pending: "" }).inFlight).toBe(false);
   });
 
   it("keeps the last of several markers in one chunk", () => {
@@ -63,10 +61,7 @@ describe("readTurnProgress", () => {
 describe("isSessionBusy", () => {
   it("is busy while a turn is in flight and the PTY is still drawing", () => {
     expect(
-      isSessionBusy(
-        { lastOutputAt: NOW - CHAT_BUSY_IDLE_MS + 1, progress: { inFlight: true, pending: "" } },
-        NOW,
-      ),
+      isSessionBusy({ lastOutputAt: NOW - CHAT_BUSY_IDLE_MS + 1, progress: { inFlight: true, pending: "" } }, NOW),
     ).toBe(true);
   });
 
@@ -74,26 +69,19 @@ describe("isSessionBusy", () => {
     // Claude blocked on a permission prompt leaves the progress marker set: it
     // has a turn open, and is waiting for the human inside it.
     expect(
-      isSessionBusy(
-        { lastOutputAt: NOW - CHAT_BUSY_IDLE_MS, progress: { inFlight: true, pending: "" } },
-        NOW,
-      ),
+      isSessionBusy({ lastOutputAt: NOW - CHAT_BUSY_IDLE_MS, progress: { inFlight: true, pending: "" } }, NOW),
     ).toBe(false);
   });
 
   it("is not busy when no turn is in flight, however recently the PTY wrote", () => {
     // Keystroke echo, a SIGWINCH repaint and a focus report are all PTY output
     // with nothing working behind them.
-    expect(
-      isSessionBusy({ lastOutputAt: NOW, progress: { inFlight: false, pending: "" } }, NOW),
-    ).toBe(false);
+    expect(isSessionBusy({ lastOutputAt: NOW, progress: { inFlight: false, pending: "" } }, NOW)).toBe(false);
   });
 
   it("falls back to silence alone while the turn state is unknown", () => {
     expect(isSessionBusy({ lastOutputAt: NOW, progress: UNKNOWN_TURN_PROGRESS }, NOW)).toBe(true);
-    expect(
-      isSessionBusy({ lastOutputAt: NOW - CHAT_BUSY_IDLE_MS, progress: UNKNOWN_TURN_PROGRESS }, NOW),
-    ).toBe(false);
+    expect(isSessionBusy({ lastOutputAt: NOW - CHAT_BUSY_IDLE_MS, progress: UNKNOWN_TURN_PROGRESS }, NOW)).toBe(false);
   });
 
   it("falls back to silence alone for a session with no turn state at all", () => {

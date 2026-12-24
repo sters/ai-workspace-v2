@@ -34,10 +34,9 @@ export function useSSE(operationId: string | null) {
       abortRef.current = controller;
 
       try {
-        const res = await fetch(
-          `/api/events?operationId=${encodeURIComponent(operationId)}`,
-          { signal: controller.signal }
-        );
+        const res = await fetch(`/api/events?operationId=${encodeURIComponent(operationId)}`, {
+          signal: controller.signal,
+        });
 
         if (res.status === 404) {
           setNotFound(true);

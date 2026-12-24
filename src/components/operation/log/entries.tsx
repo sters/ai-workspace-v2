@@ -18,19 +18,14 @@ export function EntryRow({ entry }: { entry: LogEntry }) {
     case "tool_call":
       return (
         <div className="flex items-start gap-2 font-mono text-xs text-muted-foreground">
-          <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-semibold">
-            {entry.toolName}
-          </span>
+          <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-semibold">{entry.toolName}</span>
           <span className="truncate">{entry.summary}</span>
         </div>
       );
     case "tool_result":
       if (!entry.content) return null;
       return (
-        <CollapsibleRow
-          content={entry.content}
-          className={entry.isError ? "text-red-400" : "text-muted-foreground"}
-        />
+        <CollapsibleRow content={entry.content} className={entry.isError ? "text-red-400" : "text-muted-foreground"} />
       );
     case "ask":
       return (
@@ -53,31 +48,17 @@ export function EntryRow({ entry }: { entry: LogEntry }) {
         </Callout>
       );
     case "result":
-      return (
-        <ResultBox
-          content={entry.content}
-          cost={entry.cost}
-          duration={entry.duration}
-        />
-      );
+      return <ResultBox content={entry.content} cost={entry.cost} duration={entry.duration} />;
     case "system":
       return (
-        <div className="whitespace-pre-wrap wrap-break-word text-xs text-muted-foreground italic">
-          {entry.content}
-        </div>
+        <div className="whitespace-pre-wrap wrap-break-word text-xs text-muted-foreground italic">{entry.content}</div>
       );
     case "error":
-      return (
-        <div className="whitespace-pre-wrap text-red-500">
-          {entry.content}
-        </div>
-      );
+      return <div className="whitespace-pre-wrap text-red-500">{entry.content}</div>;
     case "complete": {
       const ok = entry.exitCode === 0;
       return (
-        <div
-          className={`text-xs font-medium ${ok ? "text-green-600" : "text-red-500"}`}
-        >
+        <div className={`text-xs font-medium ${ok ? "text-green-600" : "text-red-500"}`}>
           Process exited ({entry.exitCode})
         </div>
       );
@@ -85,25 +66,14 @@ export function EntryRow({ entry }: { entry: LogEntry }) {
     case "tool_progress":
       return (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono font-semibold">
-            {entry.toolName}
-          </span>
+          <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono font-semibold">{entry.toolName}</span>
           <span>{entry.elapsed.toFixed(0)}s elapsed</span>
         </div>
       );
     case "permission_denial":
-      return (
-        <PermissionDenialRow
-          toolName={entry.toolName}
-          summary={entry.summary}
-        />
-      );
+      return <PermissionDenialRow toolName={entry.toolName} summary={entry.summary} />;
     case "raw":
-      return (
-        <div className="whitespace-pre-wrap font-mono text-xs text-muted-foreground">
-          {entry.content}
-        </div>
-      );
+      return <div className="whitespace-pre-wrap font-mono text-xs text-muted-foreground">{entry.content}</div>;
   }
 }
 
@@ -122,32 +92,20 @@ export function ThinkingRow({ content }: { content: string }) {
         <span>{expanded ? "\u25BC" : "\u25B6"}</span>
         <span>Thinking</span>
       </Button>
-      {expanded && (
-        <div className="mt-1 whitespace-pre-wrap">{content}</div>
-      )}
-      {!expanded && isLong && (
-        <div className="mt-1 truncate opacity-60">{preview}</div>
-      )}
+      {expanded && <div className="mt-1 whitespace-pre-wrap">{content}</div>}
+      {!expanded && isLong && <div className="mt-1 truncate opacity-60">{preview}</div>}
     </div>
   );
 }
 
 const TOOL_RESULT_MAX_LINES = 10;
 
-export function CollapsibleRow({
-  content,
-  className,
-}: {
-  content: string;
-  className: string;
-}) {
+export function CollapsibleRow({ content, className }: { content: string; className: string }) {
   const lines = content.split("\n");
   const [expanded, setExpanded] = useState(false);
   const preview = lines[0]?.slice(0, 80) || "";
   const truncated =
-    lines.length > TOOL_RESULT_MAX_LINES
-      ? lines.slice(0, TOOL_RESULT_MAX_LINES).join("\n") + "\n\u2026"
-      : content;
+    lines.length > TOOL_RESULT_MAX_LINES ? lines.slice(0, TOOL_RESULT_MAX_LINES).join("\n") + "\n\u2026" : content;
 
   return (
     <div className={`font-mono text-xs ${className}`}>
@@ -161,37 +119,21 @@ export function CollapsibleRow({
           {preview}
           {(lines[0]?.length ?? 0) > 80 ? "\u2026" : ""}
         </span>
-        <span className="shrink-0 text-muted-foreground">
-          ({lines.length} lines)
-        </span>
+        <span className="shrink-0 text-muted-foreground">({lines.length} lines)</span>
       </Button>
       {expanded && (
-        <div className="mt-1 max-h-96 overflow-auto whitespace-pre rounded border bg-muted/30 p-2">
-          {truncated}
-        </div>
+        <div className="mt-1 max-h-96 overflow-auto whitespace-pre rounded border bg-muted/30 p-2">{truncated}</div>
       )}
     </div>
   );
 }
 
-function PermissionDenialRow({
-  toolName,
-  summary,
-}: {
-  toolName: string;
-  summary: string;
-}) {
+function PermissionDenialRow({ toolName, summary }: { toolName: string; summary: string }) {
   return (
     <Callout variant="warning" className="rounded-md">
       <div className="min-w-0">
-        <p className="text-sm font-medium">
-          Permission denied: {toolName}
-        </p>
-        {summary && (
-          <p className="truncate font-mono text-xs text-muted-foreground">
-            {summary}
-          </p>
-        )}
+        <p className="text-sm font-medium">Permission denied: {toolName}</p>
+        {summary && <p className="truncate font-mono text-xs text-muted-foreground">{summary}</p>}
       </div>
     </Callout>
   );

@@ -7,7 +7,9 @@ const mockReleaseInterject = vi.fn();
 const mockKillAndAwait = vi.fn();
 const mockScheduleAutonomousRekick = vi.fn();
 class ConcurrencyLimitError extends Error {
-  constructor(n: number) { super(`limit ${n}`); }
+  constructor(n: number) {
+    super(`limit ${n}`);
+  }
 }
 
 vi.mock("@/lib/pipeline", () => ({
@@ -80,15 +82,9 @@ describe("POST /api/operations/update-todo (interject)", () => {
 
     expect(mockAcquireInterject).toHaveBeenCalledWith("ws-a");
     expect(mockKillAndAwait).toHaveBeenCalledWith("ws-a");
-    expect(mockBuildUpdateTodoPipeline).toHaveBeenCalledWith(
-      expect.objectContaining({ interject: true }),
-    );
+    expect(mockBuildUpdateTodoPipeline).toHaveBeenCalledWith(expect.objectContaining({ interject: true }));
     expect(mockStartOperationPipeline).toHaveBeenCalledTimes(1);
-    expect(mockScheduleAutonomousRekick).toHaveBeenCalledWith(
-      "new-op",
-      "ws-a",
-      { description: "task", maxLoops: "3" },
-    );
+    expect(mockScheduleAutonomousRekick).toHaveBeenCalledWith("new-op", "ws-a", { description: "task", maxLoops: "3" });
     expect(mockReleaseInterject).toHaveBeenCalledWith("ws-a");
   });
 
@@ -131,9 +127,7 @@ describe("POST /api/operations/update-todo (interject)", () => {
     expect(mockKillAndAwait).not.toHaveBeenCalled();
     expect(mockScheduleAutonomousRekick).not.toHaveBeenCalled();
     expect(mockStartOperationPipeline).toHaveBeenCalledTimes(1);
-    expect(mockBuildUpdateTodoPipeline).toHaveBeenCalledWith(
-      expect.not.objectContaining({ interject: true }),
-    );
+    expect(mockBuildUpdateTodoPipeline).toHaveBeenCalledWith(expect.not.objectContaining({ interject: true }));
   });
 
   it("releaseInterject is called even when buildUpdateTodoPipeline throws", async () => {

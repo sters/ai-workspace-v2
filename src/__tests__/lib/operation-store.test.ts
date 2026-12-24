@@ -53,11 +53,7 @@ describe("operation-store", () => {
   describe("writeOperationLog + readOperationLog roundtrip", () => {
     it("writes and reads back an operation with events", () => {
       const op = makeOperation(ID1);
-      const events = [
-        makeEvent(ID1, "status"),
-        makeEvent(ID1, "output"),
-        makeEvent(ID1, "complete"),
-      ];
+      const events = [makeEvent(ID1, "status"), makeEvent(ID1, "output"), makeEvent(ID1, "complete")];
 
       writeViaDb(op, events);
       const result = readOperationLog(ID1);

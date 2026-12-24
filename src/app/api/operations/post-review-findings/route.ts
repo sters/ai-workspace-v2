@@ -26,17 +26,11 @@ export async function POST(request: Request) {
       findingIds,
       submit,
     });
-    const operation = startOperationPipeline(
-      "post-review-findings",
-      workspace,
-      phases,
-      undefined,
-      {
-        reviewTimestamp,
-        findingCount: String(findingIds.length),
-        submit: String(submit),
-      },
-    );
+    const operation = startOperationPipeline("post-review-findings", workspace, phases, undefined, {
+      reviewTimestamp,
+      findingCount: String(findingIds.length),
+      submit: String(submit),
+    });
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

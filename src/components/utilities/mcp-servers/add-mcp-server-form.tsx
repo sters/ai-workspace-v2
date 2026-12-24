@@ -54,9 +54,7 @@ export function AddMcpServerForm({ onAdded }: { onAdded: () => void }) {
       <h2 className="mb-3 text-sm font-semibold">Add MCP Server</h2>
       <div className="flex items-end gap-2">
         <div className="shrink-0">
-          <label className="mb-1 block text-xs text-muted-foreground">
-            Scope
-          </label>
+          <label className="mb-1 block text-xs text-muted-foreground">Scope</label>
           <select
             value={scope}
             onChange={(e) => setScope(e.target.value as "project" | "local")}
@@ -67,9 +65,7 @@ export function AddMcpServerForm({ onAdded }: { onAdded: () => void }) {
           </select>
         </div>
         <div className="shrink-0">
-          <label className="mb-1 block text-xs text-muted-foreground">
-            Transport
-          </label>
+          <label className="mb-1 block text-xs text-muted-foreground">Transport</label>
           <select
             value={transport}
             onChange={(e) => setTransport(e.target.value as "stdio" | "sse" | "http")}
@@ -81,9 +77,7 @@ export function AddMcpServerForm({ onAdded }: { onAdded: () => void }) {
           </select>
         </div>
         <div className="w-40 shrink-0">
-          <label className="mb-1 block text-xs text-muted-foreground">
-            Name
-          </label>
+          <label className="mb-1 block text-xs text-muted-foreground">Name</label>
           <Input
             type="text"
             value={name}
@@ -93,9 +87,7 @@ export function AddMcpServerForm({ onAdded }: { onAdded: () => void }) {
           />
         </div>
         <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-xs text-muted-foreground">
-            URL / Command
-          </label>
+          <label className="mb-1 block text-xs text-muted-foreground">URL / Command</label>
           <Input
             type="text"
             value={url}
@@ -117,9 +109,7 @@ export function AddMcpServerForm({ onAdded }: { onAdded: () => void }) {
         </Button>
       </div>
       {result && (
-        <p
-          className={`mt-2 text-xs ${result.type === "error" ? "text-red-600" : "text-emerald-600"}`}
-        >
+        <p className={`mt-2 text-xs ${result.type === "error" ? "text-red-600" : "text-emerald-600"}`}>
           {result.message}
         </p>
       )}

@@ -129,8 +129,7 @@ export const FINDING_GROUNDING_SCHEMA = {
     },
     reason: {
       type: "string",
-      description:
-        "Why it is not being posted, or how the claim was confirmed. One or two sentences.",
+      description: "Why it is not being posted, or how the claim was confirmed. One or two sentences.",
     },
     evidence: {
       type: "array",

@@ -33,13 +33,12 @@ describe("TODO templates — item count discipline", () => {
     expect(section.match(/^- \[ \]/gm) ?? []).toHaveLength(1);
   });
 
-  it.each([
-    TODO_FEATURE_TEMPLATE,
-    TODO_BUGFIX_TEMPLATE,
-    TODO_RESEARCH_TEMPLATE,
-  ])("marks the Initialize doc list as prose rather than a checklist", (template) => {
-    const section = template.split("## Initialize")[1]?.split("\n## ")[0] ?? "";
-    expect(section).toContain("NOT a checklist");
-    expect(section.match(/^- \[ \]/gm)).toBeNull();
-  });
+  it.each([TODO_FEATURE_TEMPLATE, TODO_BUGFIX_TEMPLATE, TODO_RESEARCH_TEMPLATE])(
+    "marks the Initialize doc list as prose rather than a checklist",
+    (template) => {
+      const section = template.split("## Initialize")[1]?.split("\n## ")[0] ?? "";
+      expect(section).toContain("NOT a checklist");
+      expect(section.match(/^- \[ \]/gm)).toBeNull();
+    },
+  );
 });

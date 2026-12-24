@@ -38,7 +38,10 @@ export async function runChildWaitingOutUsageLimit(
     const resumeAtMs = Date.now() + waitMs;
     const resumeAt = new Date(resumeAtMs).toLocaleString();
     if (waits >= MAX_WAITS || waitMs > MAX_WAIT_MS) {
-      emitStatus(managed, `Usage limit reached — not waiting for the reset at ${resumeAt}`, { childLabel, ...phaseExtra });
+      emitStatus(managed, `Usage limit reached — not waiting for the reset at ${resumeAt}`, {
+        childLabel,
+        ...phaseExtra,
+      });
       return result;
     }
 

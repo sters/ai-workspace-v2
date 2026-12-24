@@ -66,9 +66,7 @@ describe("buildUpdateTodoPipeline", () => {
       await buildUpdateTodoPipeline({ workspace: "test-ws", instruction: "add tests", repo: "repo-b" });
 
       expect(mockBuildUpdaterPrompt).toHaveBeenCalledTimes(1);
-      expect(mockBuildUpdaterPrompt).toHaveBeenCalledWith(
-        expect.objectContaining({ repoName: "repo-b" }),
-      );
+      expect(mockBuildUpdaterPrompt).toHaveBeenCalledWith(expect.objectContaining({ repoName: "repo-b" }));
     });
 
     it("processes all repos when repo parameter is omitted", async () => {

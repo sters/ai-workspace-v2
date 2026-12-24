@@ -1,11 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
-import type {
-  WorkspaceSummary,
-  ReviewSession,
-  ReviewFileRef,
-  HistoryEntry,
-} from "@/types/workspace";
+import type { WorkspaceSummary, ReviewSession, ReviewFileRef, HistoryEntry } from "@/types/workspace";
 import type { ArtifactFileContent, ArtifactListing } from "@/types/artifact";
 import type { FileDiff, WorkspaceChanges } from "@/types/changes";
 import type {
@@ -24,7 +19,7 @@ export function useWorkspace(name: string) {
   const { data, error, isLoading, mutate } = useSWR<WorkspaceSummary>(
     name ? `/api/workspaces/${encodeURIComponent(name)}` : null,
     fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL }
+    { refreshInterval: SWR_REFRESH_INTERVAL },
   );
 
   return { workspace: data, isLoading, error, refresh: mutate };
@@ -56,7 +51,7 @@ export function useReviews(name: string) {
   const { data, error, isLoading } = useSWR<ReviewSession[]>(
     name ? `/api/workspaces/${encodeURIComponent(name)}/reviews` : null,
     fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL }
+    { refreshInterval: SWR_REFRESH_INTERVAL },
   );
 
   return { reviews: data ?? [], isLoading, error };
@@ -175,10 +170,7 @@ export function usePullRequests(name: string) {
  * review — the tab has a Refresh button for the rest.
  */
 export function useReviewFindings(name: string, timestamp: string | null) {
-  const url =
-    name && timestamp
-      ? `/api/workspaces/${encodeURIComponent(name)}/reviews/${timestamp}/findings`
-      : null;
+  const url = name && timestamp ? `/api/workspaces/${encodeURIComponent(name)}/reviews/${timestamp}/findings` : null;
   const { data, error, isLoading, mutate } = useSWR<ReviewFindingsResult>(url, fetcher, {
     revalidateOnFocus: false,
   });
@@ -205,10 +197,7 @@ export function useReviewFreshness(name: string) {
     revalidateOnFocus: false,
   });
 
-  const refresh = useCallback(
-    () => (url ? mutate(fetcher(`${url}?refresh=1`)) : mutate()),
-    [url, mutate],
-  );
+  const refresh = useCallback(() => (url ? mutate(fetcher(`${url}?refresh=1`)) : mutate()), [url, mutate]);
 
   return {
     repos: data?.repos ?? [],
@@ -222,21 +211,16 @@ export function useReviewFreshness(name: string) {
 export function useHistory(name: string) {
   const { data, error, isLoading, mutate } = useSWR<{ entries: HistoryEntry[]; hasMore: boolean }>(
     name ? `/api/workspaces/${encodeURIComponent(name)}/history` : null,
-    fetcher
+    fetcher,
   );
 
   const loadMore = useCallback(async () => {
     if (!data || !data.hasMore) return;
     const skip = data.entries.length;
-    const res = await fetch(
-      `/api/workspaces/${encodeURIComponent(name)}/history?skip=${skip}`
-    );
+    const res = await fetch(`/api/workspaces/${encodeURIComponent(name)}/history?skip=${skip}`);
     if (!res.ok) return;
     const page: { entries: HistoryEntry[]; hasMore: boolean } = await res.json();
-    await mutate(
-      { entries: [...data.entries, ...page.entries], hasMore: page.hasMore },
-      { revalidate: false }
-    );
+    await mutate({ entries: [...data.entries, ...page.entries], hasMore: page.hasMore }, { revalidate: false });
   }, [data, name, mutate]);
 
   return {
@@ -252,7 +236,7 @@ export function useResearchReport(name: string) {
   const { data, error, isLoading } = useSWR<{ summary: string; files: { name: string; content: string }[] }>(
     name ? `/api/workspaces/${encodeURIComponent(name)}/research` : null,
     fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL }
+    { refreshInterval: SWR_REFRESH_INTERVAL },
   );
 
   return {
@@ -267,7 +251,7 @@ export function useArtifacts(name: string) {
   const { data, error, isLoading, mutate } = useSWR<ArtifactListing>(
     name ? `/api/workspaces/${encodeURIComponent(name)}/artifacts` : null,
     fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL }
+    { refreshInterval: SWR_REFRESH_INTERVAL },
   );
 
   return {
@@ -289,7 +273,7 @@ export function useArtifactFile(name: string, filePath: string | null) {
       ? `/api/workspaces/${encodeURIComponent(name)}/artifacts/file?path=${encodeURIComponent(filePath)}`
       : null,
     fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL }
+    { refreshInterval: SWR_REFRESH_INTERVAL },
   );
 
   return { file: data, isLoading, error };
@@ -377,10 +361,8 @@ export function useWorkspaceChangeDiff(
  */
 export function useReviewDetail(name: string, timestamp: string | null) {
   const { data, error, isLoading } = useSWR<{ summary: string; files: ReviewFileRef[] }>(
-    name && timestamp
-      ? `/api/workspaces/${encodeURIComponent(name)}/reviews/${timestamp}`
-      : null,
-    fetcher
+    name && timestamp ? `/api/workspaces/${encodeURIComponent(name)}/reviews/${timestamp}` : null,
+    fetcher,
   );
 
   return {
@@ -390,5 +372,3 @@ export function useReviewDetail(name: string, timestamp: string | null) {
     error,
   };
 }
-
-

@@ -21,7 +21,6 @@ beforeEach(() => {
 });
 
 describe("GET /api/mcp-servers/tools", () => {
-
   it("returns empty tools array on error", async () => {
     mockGetMcpTools.mockRejectedValue(new Error("spawn failed"));
 

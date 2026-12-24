@@ -91,7 +91,13 @@ describe("createSlackWorkspace", () => {
       String(url).endsWith("/api/repositories")
         ? jsonResponse({ error: "boom" }, 500)
         : init?.method === "POST"
-          ? jsonResponse({ workspace: "w", workspacePath: "/w", repositories: [], problems: [], start: { kind: "none" } })
+          ? jsonResponse({
+              workspace: "w",
+              workspacePath: "/w",
+              repositories: [],
+              problems: [],
+              start: { kind: "none" },
+            })
           : jsonResponse({}, 404),
     );
 

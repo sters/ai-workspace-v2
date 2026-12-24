@@ -16,7 +16,14 @@ vi.mock("@/lib/db", () => ({
 const { buildOperationPrunePipeline } = await import("@/lib/pipelines/operation-prune");
 
 function log(operationId: string, workspace: string, isStale: boolean) {
-  return { operationId, workspace, type: "execute", startedAt: "2026-09-01T00:00:00Z", ageDays: isStale ? 30 : 1, isStale };
+  return {
+    operationId,
+    workspace,
+    type: "execute",
+    startedAt: "2026-09-01T00:00:00Z",
+    ageDays: isStale ? 30 : 1,
+    isStale,
+  };
 }
 
 function fakeContext() {

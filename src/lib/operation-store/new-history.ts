@@ -11,9 +11,7 @@ const NEW_ORIGINATED_TYPES = ["init", "autonomous"] as const;
  * Oversamples by 4x to avoid under-filling when many autonomous runs use
  * `startWith === "execute"`.
  */
-export function listRecentNewOriginatedOperations(
-  limit: number,
-): OperationListItem[] {
+export function listRecentNewOriginatedOperations(limit: number): OperationListItem[] {
   if (limit <= 0) return [];
   const oversample = Math.max(limit * 4, limit);
   const candidates = listRecentOperationsByTypes(NEW_ORIGINATED_TYPES, oversample);

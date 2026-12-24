@@ -13,11 +13,7 @@ import { setupRepositories, setupRepository } from "./actions/setup-repository";
 import type { SetupRepositoryResult } from "@/types/pipeline";
 import { extractPrUrls, resolvePrBranch } from "@/lib/workspace/pr-url";
 import type { PrBranchInfo } from "@/lib/workspace/pr-url";
-import {
-  buildReadmeContent,
-  buildInitAnalyzeAndReadmePrompt,
-  INIT_ANALYSIS_SCHEMA,
-} from "@/lib/templates";
+import { buildReadmeContent, buildInitAnalyzeAndReadmePrompt, INIT_ANALYSIS_SCHEMA } from "@/lib/templates";
 import { STEP_TYPES } from "@/types/pipeline";
 import type { PipelinePhase } from "@/types/pipeline";
 import type { InteractionLevel } from "@/types/prompts";
@@ -30,10 +26,7 @@ import { buildInitTodoAnalysisPhases } from "./actions/init-todo-analysis";
  */
 const SETUP_WORKSPACE_TIMEOUT_MS = 15 * 60 * 1000;
 
-function parseAnalysis(
-  text: string | undefined,
-  description: string,
-): TaskAnalysis & { readmeContent?: string } {
+function parseAnalysis(text: string | undefined, description: string): TaskAnalysis & { readmeContent?: string } {
   const base = parseAnalysisResultText(text, description);
   let readmeContent: string | undefined;
   if (text) {
@@ -45,15 +38,14 @@ function parseAnalysis(
           readmeContent = parsed.readmeContent;
         }
       }
-    } catch { /* use template as fallback */ }
+    } catch {
+      /* use template as fallback */
+    }
   }
   return { ...base, readmeContent };
 }
 
-export function buildInitPipeline(
-  description: string,
-  interactionLevel?: InteractionLevel,
-): PipelinePhase[] {
+export function buildInitPipeline(description: string, interactionLevel?: InteractionLevel): PipelinePhase[] {
   let wsName = "";
   let wsPath = "";
   let analysis: (TaskAnalysis & { readmeContent?: string }) | null = null;
@@ -99,9 +91,7 @@ export function buildInitPipeline(
         ctx.emitStatus(
           `Detected: type=${analysis.taskType}, slug=${analysis.slug}` +
             (analysis.ticketId ? `, ticket=${analysis.ticketId}` : "") +
-            (analysis.repositories.length > 0
-              ? `, repos=[${analysis.repositories.join(", ")}]`
-              : ""),
+            (analysis.repositories.length > 0 ? `, repos=[${analysis.repositories.join(", ")}]` : ""),
         );
 
         ctx.emitStatus("Creating workspace directory...");
@@ -134,7 +124,9 @@ export function buildInitPipeline(
             ctx.emitStatus(`Resolving PR branch info: ${prUrl.url}`);
             const prInfo = await resolvePrBranch(prUrl);
             prUrlMap.set(prUrl.repoPath, prInfo);
-            ctx.emitStatus(`PR #${prUrl.prNumber}: ${prInfo.headBranch} → ${prInfo.baseBranch}${prInfo.isFork ? " (fork)" : ""}`);
+            ctx.emitStatus(
+              `PR #${prUrl.prNumber}: ${prInfo.headBranch} → ${prInfo.baseBranch}${prInfo.isFork ? " (fork)" : ""}`,
+            );
           } catch (err) {
             ctx.emitStatus(`Warning: Failed to resolve PR ${prUrl.url}: ${err}`);
           }
@@ -170,9 +162,7 @@ export function buildInitPipeline(
         const { meta } = await readWorkspaceReadme(wsPath);
         for (const metaRepo of meta.repositories) {
           if (ctx.signal.aborted) return false;
-          const already = repoResults.find(
-            (r) => r.repoPath === metaRepo.path || r.repoName === metaRepo.alias,
-          );
+          const already = repoResults.find((r) => r.repoPath === metaRepo.path || r.repoName === metaRepo.alias);
           if (!already) {
             ctx.emitStatus(`Setting up newly identified repository: ${metaRepo.path}`);
             try {
@@ -193,9 +183,10 @@ export function buildInitPipeline(
         // Re-commit with the edited README
         await commitWorkspaceSnapshot(wsName, "Init: workspace created with README");
 
-        const repoSummary = repoResults.length > 0
-          ? `\nRepositories: ${repoResults.map((r) => `${r.repoName} (${r.branchName})`).join(", ")}`
-          : "";
+        const repoSummary =
+          repoResults.length > 0
+            ? `\nRepositories: ${repoResults.map((r) => `${r.repoName} (${r.branchName})`).join(", ")}`
+            : "";
         ctx.emitResult(`Workspace **${wsName}** created.${repoSummary}`);
         return true;
       },
@@ -203,11 +194,12 @@ export function buildInitPipeline(
     ...buildInitTodoAnalysisPhases({
       wsName: () => wsName,
       wsPath: () => wsPath,
-      repos: () => repoResults.map((r) => ({
-        repoPath: r.repoPath,
-        repoName: r.repoName,
-        worktreePath: r.worktreePath,
-      })),
+      repos: () =>
+        repoResults.map((r) => ({
+          repoPath: r.repoPath,
+          repoName: r.repoName,
+          worktreePath: r.worktreePath,
+        })),
       taskType: () => analysis?.taskType ?? "",
       interactionLevel,
     }),

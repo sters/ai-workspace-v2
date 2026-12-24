@@ -22,7 +22,8 @@ export const AUTONOMOUS_GATE_SCHEMA = {
     },
     giveUp: {
       type: "boolean",
-      description: "Set to true when the problem cannot be solved and the operation should stop. Only repositories left out of unfinishedRepositories get PRs.",
+      description:
+        "Set to true when the problem cannot be solved and the operation should stop. Only repositories left out of unfinishedRepositories get PRs.",
     },
     reason: {
       type: "string",
@@ -274,17 +275,15 @@ Respond with a JSON object matching the schema. Be concise in your reason.`;
 }
 
 export function buildAutonomousGatePrompt(input: AutonomousGateInput): string {
-  const reviewFilesSection = input.reviewFiles.length > 0
-    ? input.reviewFiles
-        .map((f) => `### ${f.name}\n\n${f.content}`)
-        .join("\n\n")
-    : "(no review files)";
+  const reviewFilesSection =
+    input.reviewFiles.length > 0
+      ? input.reviewFiles.map((f) => `### ${f.name}\n\n${f.content}`).join("\n\n")
+      : "(no review files)";
 
-  const todoFilesSection = input.todoFiles.length > 0
-    ? input.todoFiles
-        .map((f) => `### TODO-${f.repoName}.md\n\n${f.content}`)
-        .join("\n\n")
-    : "(no TODO files)";
+  const todoFilesSection =
+    input.todoFiles.length > 0
+      ? input.todoFiles.map((f) => `### TODO-${f.repoName}.md\n\n${f.content}`).join("\n\n")
+      : "(no TODO files)";
 
   const previousGateSection =
     input.previousGateResults && input.previousGateResults.length > 0
@@ -344,9 +343,7 @@ ${finishedReports
   .map(
     (r) =>
       `### ${r.repoName} (cycle ${r.cycle})\n\n${
-        r.files.length > 0
-          ? r.files.map((f) => `#### ${f.name}\n\n${f.content}`).join("\n\n")
-          : "(no reports found)"
+        r.files.length > 0 ? r.files.map((f) => `#### ${f.name}\n\n${f.content}`).join("\n\n") : "(no reports found)"
       }`,
   )
   .join("\n\n")}`

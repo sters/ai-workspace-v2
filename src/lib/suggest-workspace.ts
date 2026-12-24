@@ -76,11 +76,7 @@ export function buildOperationDigest(operationId: string): string {
   return lines.join("\n");
 }
 
-async function runSuggester(
-  workspace: string,
-  operationId: string,
-  parentOperationType: OperationType,
-): Promise<void> {
+async function runSuggester(workspace: string, operationId: string, parentOperationType: OperationType): Promise<void> {
   const readmeContent = (await getReadme(workspace)) ?? "";
   if (!readmeContent) return;
 

@@ -10,9 +10,7 @@ describe("buildDiscoveryPrompt", () => {
     progress: 80,
     repositories: ["repo-a"],
     readmeContent: "# Auth Fixes\n\nFix authentication bugs in repo-a.",
-    todos: [
-      { repoName: "repo-a", completed: 4, pending: 1, blocked: 0, total: 5 },
-    ],
+    todos: [{ repoName: "repo-a", completed: 4, pending: 1, blocked: 0, total: 5 }],
   };
 
   it("truncates long result summaries to 800 chars", () => {

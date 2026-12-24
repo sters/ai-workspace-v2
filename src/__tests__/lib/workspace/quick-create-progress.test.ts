@@ -28,7 +28,11 @@ describe("quick create progress", () => {
 
   it("keeps a finished create for a while, so a form opened after it ended can still report it", () => {
     const id = beginQuickCreate("login crash", 0);
-    finishQuickCreate(id, { workspace: "bugfix-login-crash", start: { kind: "chat", sessionId: "c" }, problems: 0 }, 1_000);
+    finishQuickCreate(
+      id,
+      { workspace: "bugfix-login-crash", start: { kind: "chat", sessionId: "c" }, problems: 0 },
+      1_000,
+    );
 
     expect(listQuickCreates(1_000 + 60_000)[0]).toMatchObject({
       state: "done",

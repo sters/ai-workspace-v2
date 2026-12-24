@@ -36,15 +36,11 @@ export default function NotificationLogsPage() {
       {isLoading && <StatusText>Loading...</StatusText>}
       {error && <StatusText variant="error">Failed to fetch notification logs.</StatusText>}
 
-      {!isLoading && !error && logs.length === 0 && (
-        <StatusText>No notifications have been sent yet.</StatusText>
-      )}
+      {!isLoading && !error && logs.length === 0 && <StatusText>No notifications have been sent yet.</StatusText>}
 
       {logs.length > 0 && (
         <>
-          <div className="mb-3 text-sm text-muted-foreground">
-            {total} notification(s) total
-          </div>
+          <div className="mb-3 text-sm text-muted-foreground">{total} notification(s) total</div>
           <div className="grid gap-2">
             {logs.map((log) => (
               <a key={log.id} href={log.url} className="block no-underline">
@@ -64,9 +60,7 @@ export default function NotificationLogsPage() {
                         <span className="font-medium">{log.title}</span>
                       </div>
                       <p className="mt-1 text-muted-foreground">{log.body}</p>
-                      {log.errorMessage && (
-                        <p className="mt-1 text-xs text-destructive">{log.errorMessage}</p>
-                      )}
+                      {log.errorMessage && <p className="mt-1 text-xs text-destructive">{log.errorMessage}</p>}
                       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span>tag: {log.tag}</span>
                         <span className="truncate max-w-64" title={log.endpoint}>
@@ -74,10 +68,7 @@ export default function NotificationLogsPage() {
                         </span>
                       </div>
                     </div>
-                    <time
-                      className="shrink-0 text-xs text-muted-foreground"
-                      dateTime={log.createdAt}
-                    >
+                    <time className="shrink-0 text-xs text-muted-foreground" dateTime={log.createdAt}>
                       {new Date(log.createdAt).toLocaleString()}
                     </time>
                   </div>
@@ -98,11 +89,7 @@ export default function NotificationLogsPage() {
               <span className="text-sm text-muted-foreground">
                 {offset + 1} - {Math.min(offset + PAGE_SIZE, total)} / {total}
               </span>
-              <Button
-                variant="outline-muted"
-                disabled={!hasNext}
-                onClick={() => setOffset((o) => o + PAGE_SIZE)}
-              >
+              <Button variant="outline-muted" disabled={!hasNext} onClick={() => setOffset((o) => o + PAGE_SIZE)}>
                 Next
               </Button>
             </div>

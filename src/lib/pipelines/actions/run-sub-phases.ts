@@ -25,12 +25,8 @@ export async function runSubPhases(
       });
       if (!ok) return false;
     } else if (phase.kind === "group") {
-      ctx.emitStatus(
-        `Running parallel: ${phase.children.map((c) => c.label).join(", ")}`,
-      );
-      const children = extra
-        ? phase.children.map((c) => ({ ...c, ...extra }))
-        : phase.children;
+      ctx.emitStatus(`Running parallel: ${phase.children.map((c) => c.label).join(", ")}`);
+      const children = extra ? phase.children.map((c) => ({ ...c, ...extra })) : phase.children;
       const results = await ctx.runChildGroup(children, { retryFailed: true });
       if (!results.every(Boolean)) return false;
     } else {

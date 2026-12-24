@@ -4,7 +4,10 @@ import { getScheduledTask, insertScheduledTask } from "@/lib/db/scheduled-tasks"
 import type { PhaseFunctionContext } from "@/types/pipeline";
 import type { ScheduledTask, ScheduledTaskStep } from "@/types/scheduled-task";
 
-vi.mock("@/lib/config", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/config")>()), getResolvedWorkspaceRoot: () => process.cwd() }));
+vi.mock("@/lib/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/config")>()),
+  getResolvedWorkspaceRoot: () => process.cwd(),
+}));
 vi.mock("@/lib/workspace/prompts", () => ({ ensureGlobalSystemPrompt: vi.fn(async () => "/prompts/runner.md") }));
 const sendScheduledTaskNotification = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/web-push/push", () => ({ sendScheduledTaskNotification }));
@@ -18,7 +21,16 @@ beforeEach(() => {
   _resetDb();
   _setDbPath(":memory:");
   getDb();
-  taskId = insertScheduledTask({ title: "t", request: "", kind: "workflow", prompt: "", steps: [AGENT], cron: "* * * * *", overlap: "skip", enabled: true }).id;
+  taskId = insertScheduledTask({
+    title: "t",
+    request: "",
+    kind: "workflow",
+    prompt: "",
+    steps: [AGENT],
+    cron: "* * * * *",
+    overlap: "skip",
+    enabled: true,
+  }).id;
 });
 
 async function run(steps: ScheduledTaskStep[], task: Partial<ScheduledTask> = {}) {
@@ -29,11 +41,24 @@ async function run(steps: ScheduledTaskStep[], task: Partial<ScheduledTask> = {}
   });
   const emitResult = vi.fn();
   const ctx = { runChild, emitResult, emitStatus: vi.fn() } as unknown as PhaseFunctionContext;
-  const [phase] = buildScheduledTaskPipeline({ id: taskId, title: "t", steps, lastRunAt: null, lastSucceededAt: null, notify: true, ...task } as ScheduledTask);
+  const [phase] = buildScheduledTaskPipeline({
+    id: taskId,
+    title: "t",
+    steps,
+    lastRunAt: null,
+    lastSucceededAt: null,
+    notify: true,
+    ...task,
+  } as ScheduledTask);
   if (phase.kind !== "function") throw new Error("expected a function phase");
   const ok = await phase.fn(ctx);
   const calls = runChild.mock.calls as unknown as [string, string, { model?: string; effort?: string }][];
-  return { ok, prompts: calls.map((c) => c[1]), options: calls.map((c) => c[2]), results: emitResult.mock.calls.map((c) => c[0] as string) };
+  return {
+    ok,
+    prompts: calls.map((c) => c[1]),
+    options: calls.map((c) => c[2]),
+    results: emitResult.mock.calls.map((c) => c[0] as string),
+  };
 }
 
 describe("buildScheduledTaskPipeline", () => {
@@ -43,7 +68,9 @@ describe("buildScheduledTaskPipeline", () => {
   });
 
   it("drops a pinned model the configured list no longer names", async () => {
-    expect((await run([{ ...AGENT, model: "claude-retired-1" as ScheduledTaskStep["model"] }])).options[0].model).toBeUndefined();
+    expect(
+      (await run([{ ...AGENT, model: "claude-retired-1" as ScheduledTaskStep["model"] }])).options[0].model,
+    ).toBeUndefined();
   });
 
   it("leaves model and effort to the step defaults when the step sets none", async () => {

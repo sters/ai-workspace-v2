@@ -31,11 +31,7 @@ async function readStream(stream: ReadableStream<Uint8Array>): Promise<string> {
 export async function checkAuthStatus(): Promise<string> {
   const proc = spawnClaudeAuth("status");
 
-  const [stdout, stderr, exitCode] = await Promise.all([
-    readStream(proc.stdout),
-    readStream(proc.stderr),
-    proc.exited,
-  ]);
+  const [stdout, stderr, exitCode] = await Promise.all([readStream(proc.stdout), readStream(proc.stderr), proc.exited]);
 
   if (exitCode !== 0) {
     throw new Error(stderr.trim() || `Exit code ${exitCode}`);

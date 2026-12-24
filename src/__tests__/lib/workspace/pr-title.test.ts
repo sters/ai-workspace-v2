@@ -18,12 +18,9 @@ describe("resolveTicketRef", () => {
     expect(resolveTicketRef("ABC-123,")).toBe("ABC-123");
   });
 
-  it.each(["", undefined, "N/A", "https://acme.atlassian.net/browse/ABC-123"])(
-    "rejects %p",
-    (id) => {
-      expect(resolveTicketRef(id)).toBeNull();
-    },
-  );
+  it.each(["", undefined, "N/A", "https://acme.atlassian.net/browse/ABC-123"])("rejects %p", (id) => {
+    expect(resolveTicketRef(id)).toBeNull();
+  });
 });
 
 describe("applyTicketPrefix", () => {
@@ -34,12 +31,9 @@ describe("applyTicketPrefix", () => {
   // The field is whatever a human or `init-readme` put after `**Ticket ID**:`,
   // read as one whitespace-delimited token — so a URL, a prose answer or `N/A`
   // all arrive here and would otherwise be bracketed onto every PR of the task.
-  it.each(["N/A", "none", "-", "https://example.atlassian.net/browse/ABC-123", "see"])(
-    "adds nothing for %p",
-    (id) => {
-      expect(applyTicketPrefix("Add pagination", id)).toBe("Add pagination");
-    },
-  );
+  it.each(["N/A", "none", "-", "https://example.atlassian.net/browse/ABC-123", "see"])("adds nothing for %p", (id) => {
+    expect(applyTicketPrefix("Add pagination", id)).toBe("Add pagination");
+  });
 
   it("adds nothing when there is no ticket", async () => {
     expect(applyTicketPrefix("Add pagination", "")).toBe("Add pagination");
@@ -67,21 +61,15 @@ describe("applyTicketPrefix", () => {
   });
 
   it("keeps a trailing bracket naming another ticket", () => {
-    expect(applyTicketPrefix("Add pagination (ABC-1234)", "ABC-123")).toBe(
-      "[ABC-123] Add pagination (ABC-1234)",
-    );
+    expect(applyTicketPrefix("Add pagination (ABC-1234)", "ABC-123")).toBe("[ABC-123] Add pagination (ABC-1234)");
   });
 
   it("brackets the ticket on even when the title names it further in", () => {
-    expect(applyTicketPrefix("Fix ABC-123 crash on retry", "ABC-123")).toBe(
-      "[ABC-123] Fix ABC-123 crash on retry",
-    );
+    expect(applyTicketPrefix("Fix ABC-123 crash on retry", "ABC-123")).toBe("[ABC-123] Fix ABC-123 crash on retry");
   });
 
   it("does not take a longer ticket for this one", () => {
-    expect(applyTicketPrefix("ABC-1234: Add pagination", "ABC-123")).toBe(
-      "[ABC-123] ABC-1234: Add pagination",
-    );
+    expect(applyTicketPrefix("ABC-1234: Add pagination", "ABC-123")).toBe("[ABC-123] ABC-1234: Add pagination");
   });
 
   it("tolerates a trailing separator on the field", async () => {
@@ -93,10 +81,7 @@ describe("getSoleCommitSubject", () => {
   it("returns the subject of a branch holding one commit", async () => {
     const exec = git("Add pagination to user search API\n");
     expect(await getSoleCommitSubject("/wt", "main", exec)).toBe("Add pagination to user search API");
-    expect(exec).toHaveBeenCalledWith(
-      ["log", "--format=%s", "origin/main..HEAD"],
-      "/wt",
-    );
+    expect(exec).toHaveBeenCalledWith(["log", "--format=%s", "origin/main..HEAD"], "/wt");
   });
 
   // With several commits there is no one subject that describes the branch, so
@@ -127,9 +112,9 @@ describe("getSoleCommitSubject", () => {
 
 describe("resolvePrTitle", () => {
   it("takes the branch's sole commit subject, ticket bracketed on", async () => {
-    expect(
-      resolvePrTitle({ ticketId: "ABC-123", soleCommitSubject: "Tweak the search query" }),
-    ).toBe("[ABC-123] Tweak the search query");
+    expect(resolvePrTitle({ ticketId: "ABC-123", soleCommitSubject: "Tweak the search query" })).toBe(
+      "[ABC-123] Tweak the search query",
+    );
   });
 
   it("yields null without a sole commit, leaving the agent to compose from the diff", async () => {

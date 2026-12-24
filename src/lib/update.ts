@@ -1,7 +1,6 @@
 import { runProcess } from "./process/run";
 
-export const GITHUB_REPO_URL =
-  "https://github.com/sters/ai-workspace-v2.git";
+export const GITHUB_REPO_URL = "https://github.com/sters/ai-workspace-v2.git";
 
 export interface UpdateCheckResult {
   currentHash: string;
@@ -9,9 +8,7 @@ export interface UpdateCheckResult {
   updateAvailable: boolean;
 }
 
-export async function checkForUpdate(
-  currentHash: string
-): Promise<UpdateCheckResult> {
+export async function checkForUpdate(currentHash: string): Promise<UpdateCheckResult> {
   try {
     const proc = await runProcess(["git", "ls-remote", GITHUB_REPO_URL, "HEAD"], {
       env: process.env,
@@ -23,8 +20,7 @@ export async function checkForUpdate(
     }
 
     const latestHash = proc.stdout.trim().split("\t")[0] || null;
-    const updateAvailable =
-      !!latestHash && !latestHash.startsWith(currentHash);
+    const updateAvailable = !!latestHash && !latestHash.startsWith(currentHash);
 
     return { currentHash, latestHash, updateAvailable };
   } catch {

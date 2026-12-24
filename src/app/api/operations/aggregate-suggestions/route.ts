@@ -4,11 +4,7 @@ import { buildAggregateSuggestionsPipeline } from "@/lib/pipelines/aggregate-sug
 export async function POST() {
   try {
     const phases = buildAggregateSuggestionsPipeline();
-    const operation = startOperationPipeline(
-      "aggregate-suggestions",
-      "aggregate-suggestions",
-      phases,
-    );
+    const operation = startOperationPipeline("aggregate-suggestions", "aggregate-suggestions", phases);
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

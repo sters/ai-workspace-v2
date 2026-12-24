@@ -2,11 +2,7 @@
  * Batch modes: multi-step operation pipelines (e.g. Execute → Review → PR).
  */
 
-export type BatchMode =
-  | "execute-review"
-  | "execute-pr"
-  | "execute-review-pr-gated"
-  | "execute-review-pr";
+export type BatchMode = "execute-review" | "execute-pr" | "execute-review-pr-gated" | "execute-review-pr";
 
 export interface BatchModeDefinition {
   mode: BatchMode;
@@ -32,14 +28,10 @@ const START_LABELS: Readonly<Record<string, string>> = {
  * Returns items like "Init → Execute → Review" for startWith="init".
  * When startWith is "execute", the prefix is omitted (e.g. "Execute → Review").
  */
-export function getBatchModeLabels(
-  startWith: string,
-): { label: string; mode: BatchMode }[] {
+export function getBatchModeLabels(startWith: string): { label: string; mode: BatchMode }[] {
   const prefix = START_LABELS[startWith];
   return BATCH_MODES.map(({ mode, suffix }) => ({
-    label: prefix && startWith !== "execute"
-      ? `${prefix} \u2192 ${suffix}`
-      : suffix,
+    label: prefix && startWith !== "execute" ? `${prefix} \u2192 ${suffix}` : suffix,
     mode,
   }));
 }
@@ -83,9 +75,7 @@ export function buildNextActionBatchItems(
 function getAutonomousLabel(startWith: string): string {
   const prefix = START_LABELS[startWith];
   const suffix = "Autonomous (Loop)";
-  return prefix && startWith !== "execute"
-    ? `${prefix} \u2192 ${suffix}`
-    : suffix;
+  return prefix && startWith !== "execute" ? `${prefix} \u2192 ${suffix}` : suffix;
 }
 
 export function buildAutonomousItems(
@@ -93,14 +83,16 @@ export function buildAutonomousItems(
   baseBody: Record<string, string>,
   onSelect: (body: Record<string, string>) => void,
 ): { label: string; onClick: () => void }[] {
-  return [{
-    label: getAutonomousLabel(startWith),
-    onClick: () =>
-      onSelect({
-        ...baseBody,
-        startWith,
-      }),
-  }];
+  return [
+    {
+      label: getAutonomousLabel(startWith),
+      onClick: () =>
+        onSelect({
+          ...baseBody,
+          startWith,
+        }),
+    },
+  ];
 }
 
 /**
@@ -110,19 +102,19 @@ export function buildNextActionAutonomousItems(
   startWith: string,
   workspace: string,
 ): { label: string; type: "autonomous"; body: Record<string, string> }[] {
-  return [{
-    label: getAutonomousLabel(startWith),
-    type: "autonomous" as const,
-    body: { startWith, workspace },
-  }];
+  return [
+    {
+      label: getAutonomousLabel(startWith),
+      type: "autonomous" as const,
+      body: { startWith, workspace },
+    },
+  ];
 }
 
 /** Autonomous params that may appear in URL search params. */
 const AUTONOMOUS_URL_KEYS = ["startWith", "instruction", "draft", "maxLoops"] as const;
 
-export function extractAutonomousParams(
-  searchParams: URLSearchParams,
-): Record<string, string> {
+export function extractAutonomousParams(searchParams: URLSearchParams): Record<string, string> {
   const params: Record<string, string> = {};
   for (const key of AUTONOMOUS_URL_KEYS) {
     const val = searchParams.get(key);
@@ -136,9 +128,7 @@ export function extractAutonomousParams(
 /** Batch params that may appear in URL search params. */
 const BATCH_URL_KEYS = ["startWith", "mode", "instruction", "draft"] as const;
 
-export function extractBatchParams(
-  searchParams: URLSearchParams,
-): Record<string, string> {
+export function extractBatchParams(searchParams: URLSearchParams): Record<string, string> {
   const params: Record<string, string> = {};
   for (const key of BATCH_URL_KEYS) {
     const val = searchParams.get(key);

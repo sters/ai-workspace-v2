@@ -14,9 +14,7 @@ describe("getConflictResolverSystemPrompt", () => {
   });
 
   it("renders the search fragment after the working-directory section", () => {
-    expect(system.indexOf("### Working Directory")).toBeLessThan(
-      system.indexOf("### Searching the Repository"),
-    );
+    expect(system.indexOf("### Working Directory")).toBeLessThan(system.indexOf("### Searching the Repository"));
   });
 });
 

@@ -56,7 +56,10 @@ describe("replaceReadmeSections", () => {
 
   it("retitles the task and adds a section the README lacks", () => {
     const withoutContext = README.replace(/## Context\n[\s\S]*?(?=## Requirements)/, "");
-    const out = replaceReadmeSections(withoutContext, { title: "Return 404 for unknown users", context: "Clients retry on 5xx." });
+    const out = replaceReadmeSections(withoutContext, {
+      title: "Return 404 for unknown users",
+      context: "Clients retry on 5xx.",
+    });
 
     expect(parseReadmeMeta(out).title).toBe("Return 404 for unknown users");
     expect(section(out, "Context")).toBe("Clients retry on 5xx.");
@@ -73,7 +76,12 @@ const ITEM = {
 
 describe("appendTodoItems", () => {
   it("starts a missing file from the task type's template without its placeholder items", () => {
-    const out = appendTodoItems(null, { repoName: "api", taskType: "feature", section: "Implementation Tasks", items: [ITEM] });
+    const out = appendTodoItems(null, {
+      repoName: "api",
+      taskType: "feature",
+      section: "Implementation Tasks",
+      items: [ITEM],
+    });
 
     expect(out).toMatch(/^# TODO: api\n/);
     expect(out).not.toContain("[TBD]");
@@ -118,7 +126,12 @@ describe("appendTodoItems", () => {
   });
 
   it("creates a missing section ahead of the file's trailing sections", () => {
-    const existing = appendTodoItems(null, { repoName: "api", taskType: "feature", section: "Implementation Tasks", items: [ITEM] });
+    const existing = appendTodoItems(null, {
+      repoName: "api",
+      taskType: "feature",
+      section: "Implementation Tasks",
+      items: [ITEM],
+    });
 
     const out = appendTodoItems(existing, {
       repoName: "api",

@@ -83,6 +83,9 @@ describe("summarizeClaudeRuns", () => {
     ]);
 
     expect(summary.totalCostUsd).toBe(6);
-    expect(summary.topOperations.map((o) => [o.operationId, o.costUsd])).toEqual([["a", 4], ["b", 2]]);
+    expect(summary.topOperations.map((o) => [o.operationId, o.costUsd])).toEqual([
+      ["a", 4],
+      ["b", 2],
+    ]);
   });
 });

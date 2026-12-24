@@ -103,9 +103,10 @@ Respond with a JSON object matching the schema. Be concise.`;
 }
 
 export function buildCriteriaFeasibilityPrompt(input: CriteriaFeasibilityInput): string {
-  const repoSection = input.repos.length > 0
-    ? input.repos.map((r) => `- **${r.repoName}**: \`${r.worktreePath}\``).join("\n")
-    : "(no repositories on disk)";
+  const repoSection =
+    input.repos.length > 0
+      ? input.repos.map((r) => `- **${r.repoName}**: \`${r.worktreePath}\``).join("\n")
+      : "(no repositories on disk)";
 
   return `# Acceptance Criteria Feasibility Check: ${input.workspaceName}
 

@@ -8,8 +8,7 @@ vi.mock("@/lib/pipeline", () => ({
   getOperationSummaries: () => mockGetOperationSummaries(),
 }));
 
-const ID = (n: number): string =>
-  `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
+const ID = (n: number): string => `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
 
 function makeOp(id: string, overrides: Partial<Operation> = {}): Operation {
   return {
@@ -47,9 +46,7 @@ describe("GET /api/operations/new-history", () => {
 
   it("respects limit query parameter", async () => {
     for (let i = 1; i <= 15; i++) {
-      insertCompleted(
-        makeOp(ID(i), { startedAt: new Date(2024, 0, i).toISOString() }),
-      );
+      insertCompleted(makeOp(ID(i), { startedAt: new Date(2024, 0, i).toISOString() }));
     }
     const result = await fetchNewHistory("?limit=5");
     expect(result).toHaveLength(5);
@@ -58,18 +55,14 @@ describe("GET /api/operations/new-history", () => {
 
   it("defaults to 10 when limit is missing", async () => {
     for (let i = 1; i <= 15; i++) {
-      insertCompleted(
-        makeOp(ID(i), { startedAt: new Date(2024, 0, i).toISOString() }),
-      );
+      insertCompleted(makeOp(ID(i), { startedAt: new Date(2024, 0, i).toISOString() }));
     }
     expect(await fetchNewHistory()).toHaveLength(10);
   });
 
   it("clamps limit to a maximum", async () => {
     for (let i = 1; i <= 60; i++) {
-      insertCompleted(
-        makeOp(ID(i), { startedAt: new Date(2024, 0, i).toISOString() }),
-      );
+      insertCompleted(makeOp(ID(i), { startedAt: new Date(2024, 0, i).toISOString() }));
     }
     const result = await fetchNewHistory("?limit=1000");
     expect(result.length).toBeLessThanOrEqual(50);

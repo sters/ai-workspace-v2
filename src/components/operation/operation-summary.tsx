@@ -36,23 +36,13 @@ export function PhaseExpiration({ phase, now }: { phase: OperationPhaseInfo; now
       <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
         <div
           className={`h-full rounded-full transition-all ${
-            isExpired
-              ? "bg-destructive"
-              : isWarning
-                ? "bg-yellow-500"
-                : "bg-primary"
+            isExpired ? "bg-destructive" : isWarning ? "bg-yellow-500" : "bg-primary"
           }`}
           style={{ width: `${pct}%` }}
         />
       </div>
       <span
-        className={
-          isExpired
-            ? "font-medium text-destructive"
-            : isWarning
-              ? "text-yellow-600"
-              : "text-muted-foreground"
-        }
+        className={isExpired ? "font-medium text-destructive" : isWarning ? "text-yellow-600" : "text-muted-foreground"}
       >
         {formatRemaining(remaining)} remaining
       </span>
@@ -60,13 +50,7 @@ export function PhaseExpiration({ phase, now }: { phase: OperationPhaseInfo; now
   );
 }
 
-export function OperationSummary({
-  operation,
-  now,
-}: {
-  operation: OperationListItem;
-  now: number;
-}) {
+export function OperationSummary({ operation, now }: { operation: OperationListItem; now: number }) {
   const currentPhase = operation.currentPhase;
   const isAsking = operation.status === "running" && operation.hasPendingAsk;
   const waitUntil = operation.status === "running" ? operation.usageLimitWaitUntil : undefined;
@@ -75,28 +59,17 @@ export function OperationSummary({
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-2">
-        {operation.workspace && (
-          <span className="font-semibold text-muted-foreground">{operation.workspace}</span>
-        )}
+        {operation.workspace && <span className="font-semibold text-muted-foreground">{operation.workspace}</span>}
         <span className="font-semibold">{operation.type}</span>
-        <StatusBadge
-          label={displayStatus}
-          variant={`op-${displayStatus}`}
-        />
+        <StatusBadge label={displayStatus} variant={`op-${displayStatus}`} />
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
         Started {new Date(operation.startedAt).toLocaleString()}
         {operation.completedAt && (
-          <span className="ml-2">
-            Ended {new Date(operation.completedAt).toLocaleString()}
-          </span>
+          <span className="ml-2">Ended {new Date(operation.completedAt).toLocaleString()}</span>
         )}
         <span className="ml-2 font-mono select-all">{operation.id}</span>
-        {currentPhase && (
-          <span className="ml-2">
-            — Phase: {currentPhase.label}
-          </span>
-        )}
+        {currentPhase && <span className="ml-2">— Phase: {currentPhase.label}</span>}
       </div>
       {waitUntil ? (
         <div className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">

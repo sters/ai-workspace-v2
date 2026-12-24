@@ -37,41 +37,36 @@ export function useAskInput({
         setSubmitting(false);
       }
     },
-    [operationId, toolUseId]
+    [operationId, toolUseId],
   );
 
-  const setFreeText = useCallback(
-    (questionText: string, value: string, isMultiSelect: boolean) => {
-      setFreeTexts((prev) => ({ ...prev, [questionText]: value }));
-      if (value && !isMultiSelect) {
-        setSingleSelected((prev) => { const next = { ...prev }; delete next[questionText]; return next; });
-      }
-    },
-    []
-  );
-
-  const handleSingleSelect = useCallback(
-    (questionText: string, label: string) => {
-      setSingleSelected((prev) => ({ ...prev, [questionText]: label }));
-      setFreeTexts((prev) => ({ ...prev, [questionText]: "" }));
-    },
-    []
-  );
-
-  const toggleMultiSelect = useCallback(
-    (questionText: string, label: string) => {
-      setMultiSelected((prev) => {
-        const current = new Set(prev[questionText] ?? []);
-        if (current.has(label)) {
-          current.delete(label);
-        } else {
-          current.add(label);
-        }
-        return { ...prev, [questionText]: current };
+  const setFreeText = useCallback((questionText: string, value: string, isMultiSelect: boolean) => {
+    setFreeTexts((prev) => ({ ...prev, [questionText]: value }));
+    if (value && !isMultiSelect) {
+      setSingleSelected((prev) => {
+        const next = { ...prev };
+        delete next[questionText];
+        return next;
       });
-    },
-    []
-  );
+    }
+  }, []);
+
+  const handleSingleSelect = useCallback((questionText: string, label: string) => {
+    setSingleSelected((prev) => ({ ...prev, [questionText]: label }));
+    setFreeTexts((prev) => ({ ...prev, [questionText]: "" }));
+  }, []);
+
+  const toggleMultiSelect = useCallback((questionText: string, label: string) => {
+    setMultiSelected((prev) => {
+      const current = new Set(prev[questionText] ?? []);
+      if (current.has(label)) {
+        current.delete(label);
+      } else {
+        current.add(label);
+      }
+      return { ...prev, [questionText]: current };
+    });
+  }, []);
 
   const buildAnswers = useCallback((): Record<string, string> | null => {
     const answers: Record<string, string> = {};
@@ -105,13 +100,10 @@ export function useAskInput({
       submit(answers);
       setFreeTexts({});
     },
-    [buildAnswers, submit]
+    [buildAnswers, submit],
   );
 
-  const canSubmit = useMemo(
-    () => !submitting && buildAnswers() !== null,
-    [submitting, buildAnswers]
-  );
+  const canSubmit = useMemo(() => !submitting && buildAnswers() !== null, [submitting, buildAnswers]);
 
   return {
     submitting,

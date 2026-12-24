@@ -189,9 +189,9 @@ describe("buildTriagePrCommentsInstruction", () => {
 
     it("adds no direction block to a thread without a note", () => {
       expect(instruction).not.toMatch(/Direction from the human/);
-      expect(
-        buildTriagePrCommentsInstruction({ threads: [{ ...thread, note: "  \n " }] }),
-      ).not.toMatch(/Direction from the human/);
+      expect(buildTriagePrCommentsInstruction({ threads: [{ ...thread, note: "  \n " }] })).not.toMatch(
+        /Direction from the human/,
+      );
     });
 
     it("cannot be closed early by a code fence inside the note", () => {

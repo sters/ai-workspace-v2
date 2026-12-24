@@ -11,20 +11,28 @@ describe("createServerDeps", () => {
   afterEach(() => unstubAllGlobals());
 
   it("counts a task as running only from its own run label", async () => {
-    stubGlobal("fetch", vi.fn(async () => respond(200, [
-      { workspace: "scheduled-task-12" },
-      { workspace: "scheduled-tasks" },
-      { workspace: "scheduled-task-3x" },
-      { workspace: "acme-widgets" },
-    ])));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        respond(200, [
+          { workspace: "scheduled-task-12" },
+          { workspace: "scheduled-tasks" },
+          { workspace: "scheduled-task-3x" },
+          { workspace: "acme-widgets" },
+        ]),
+      ),
+    );
     const deps = await createServerDeps("http://localhost:1");
     expect([12, 3].map((id) => deps.isRunning({ id } as ScheduledTask))).toEqual([true, false]);
   });
 
   it("fails a start the server refused, so the occurrence stays due", async () => {
-    stubGlobal("fetch", vi.fn(async (url: string) =>
-      url.includes("/run") ? respond(429, { error: "Too many concurrent operations" }) : respond(200, []),
-    ));
+    stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.includes("/run") ? respond(429, { error: "Too many concurrent operations" }) : respond(200, []),
+      ),
+    );
     const deps = await createServerDeps("http://localhost:1");
     await expect(deps.start({ id: 1 } as ScheduledTask)).rejects.toThrow("Too many concurrent operations");
   });
@@ -52,7 +60,12 @@ describe("createServerDeps", () => {
   });
 
   it("still runs command tasks when the server cannot be reached, failing only the workflow task's start", async () => {
-    stubGlobal("fetch", vi.fn(async () => { throw new Error("ECONNREFUSED"); }));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("ECONNREFUSED");
+      }),
+    );
     const commands = { isRunning: vi.fn(() => false), start: vi.fn(async () => {}) };
     const command = { id: 1, kind: "command" } as ScheduledTask;
     const prompt = { id: 2, kind: "workflow" } as ScheduledTask;

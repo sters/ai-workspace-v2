@@ -7,12 +7,7 @@ describe("DropdownMenu", () => {
   it("invokes the leaf onSelect and closes the menu on click", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
-    render(
-      <DropdownMenu
-        trigger="Open"
-        items={[{ kind: "leaf", label: "Editor", onSelect }]}
-      />,
-    );
+    render(<DropdownMenu trigger="Open" items={[{ kind: "leaf", label: "Editor", onSelect }]} />);
     await user.click(screen.getByRole("button", { name: "Open" }));
     await user.click(screen.getByRole("menuitem", { name: "Editor" }));
     expect(onSelect).toHaveBeenCalledOnce();
@@ -46,12 +41,7 @@ describe("DropdownMenu", () => {
 
   it("closes when Escape is pressed", async () => {
     const user = userEvent.setup();
-    render(
-      <DropdownMenu
-        trigger="Open"
-        items={[{ kind: "leaf", label: "Editor", onSelect: vi.fn() }]}
-      />,
-    );
+    render(<DropdownMenu trigger="Open" items={[{ kind: "leaf", label: "Editor", onSelect: vi.fn() }]} />);
     await user.click(screen.getByRole("button", { name: "Open" }));
     await user.keyboard("{ArrowDown}");
     await user.keyboard("{Escape}");

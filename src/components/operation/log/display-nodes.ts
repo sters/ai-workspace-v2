@@ -7,8 +7,8 @@ const SUBAGENT_TOOL_NAMES = new Set(["Task", "Agent"]);
 /** Extract output_file path from a background Task tool_result text. */
 function extractOutputFilePath(text: string): string | undefined {
   // SDK background task results contain "output_file" or "output file" followed by an absolute path
-  const match = text.match(/output_file\s*(?:path)?[:\s]\s*(\/\S+)/i)
-    ?? text.match(/output\s+file\s*(?:path)?[:\s]\s*(\/\S+)/i);
+  const match =
+    text.match(/output_file\s*(?:path)?[:\s]\s*(\/\S+)/i) ?? text.match(/output\s+file\s*(?:path)?[:\s]\s*(\/\S+)/i);
   return match?.[1];
 }
 
@@ -202,8 +202,7 @@ export function buildDisplayNodes(entries: LogEntry[]): DisplayNode[] {
         let orphanPhaseIndex: number | undefined;
         let orphanPhaseLabel: string | undefined;
         for (const e of entries) {
-          if ((e.kind === "system" && e.taskToolUseId === id) ||
-              e.parentToolUseId === id) {
+          if ((e.kind === "system" && e.taskToolUseId === id) || e.parentToolUseId === id) {
             orphanChildLabel ??= e.childLabel;
             orphanParentChildLabel ??= e.parentChildLabel;
             orphanPhaseIndex ??= e.phaseIndex;
@@ -268,10 +267,7 @@ export interface GroupByChildLabelOptions {
   phaseStatusByLabel?: Map<string, "running" | "completed" | "failed">;
 }
 
-export function groupByChildLabel(
-  nodes: DisplayNode[],
-  options?: GroupByChildLabelOptions,
-): DisplayNode[] {
+export function groupByChildLabel(nodes: DisplayNode[], options?: GroupByChildLabelOptions): DisplayNode[] {
   const labelOrder: string[] = [];
   const labelNodes = new Map<string, DisplayNode[]>();
   const labelParent = new Map<string, string | undefined>();
@@ -307,10 +303,18 @@ export function groupByChildLabel(
     for (const child of children) {
       if (child.type === "entry" && child.entry.kind === "complete") {
         hasComplete = true;
-        if (child.entry.exitCode !== 0) { status = "failed"; break; }
+        if (child.entry.exitCode !== 0) {
+          status = "failed";
+          break;
+        }
       }
-      if (child.type === "subagent" && child.status === "failed") { status = "failed"; break; }
-      if (child.type === "subagent" && child.status === "running") { status = "running"; }
+      if (child.type === "subagent" && child.status === "failed") {
+        status = "failed";
+        break;
+      }
+      if (child.type === "subagent" && child.status === "running") {
+        status = "running";
+      }
     }
     if (!hasComplete && status !== "failed") {
       // No complete entry for the group: consult the phaseStatusByLabel map.
@@ -425,7 +429,7 @@ export function groupByPhase(nodes: DisplayNode[]): DisplayNode[] {
 
 /** Find the latest "ask" entry that doesn't have a subsequent tool_result for the same toolId. */
 export function findPendingAsk(
-  entries: LogEntry[]
+  entries: LogEntry[],
 ): { toolId: string; questions: AskQuestion[]; allowFreeText: boolean } | null {
   const answeredIds = new Set<string>();
   for (const e of entries) {

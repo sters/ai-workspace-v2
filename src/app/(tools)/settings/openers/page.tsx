@@ -17,8 +17,9 @@ export default function OpenersPage() {
         title="Openers"
         description={
           <>
-            Tools the workspace "Open in..." menu launches. The command runs through <code className="text-xs">sh -c</code> with{" "}
-            <code className="text-xs">{"{path}"}</code> replaced by the workspace or repository path.
+            Tools the workspace "Open in..." menu launches. The command runs through{" "}
+            <code className="text-xs">sh -c</code> with <code className="text-xs">{"{path}"}</code> replaced by the
+            workspace or repository path.
           </>
         }
       />
@@ -32,7 +33,9 @@ export default function OpenersPage() {
           ]}
           rows={data.openers.map((o) => ({ ...o }))}
           onSave={async (rows) => {
-            const openers = rows.filter((r) => r.name.trim() || r.command.trim()).map((r) => ({ name: r.name, command: r.command }));
+            const openers = rows
+              .filter((r) => r.name.trim() || r.command.trim())
+              .map((r) => ({ name: r.name, command: r.command }));
             const res = await putJson("/api/openers", { openers });
             if (!res.ok) return apiError(res);
             void mutate();

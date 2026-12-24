@@ -1,18 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import {
-  SELECTED_REPOS_HEADING,
-  withResearchContext,
-  withSelectedRepositories,
-} from "@/lib/task-description";
+import { SELECTED_REPOS_HEADING, withResearchContext, withSelectedRepositories } from "@/lib/task-description";
 
 describe("withSelectedRepositories", () => {
   it("appends the ticked repositories as one list under the heading", () => {
-    expect(
-      withSelectedRepositories("Add retry logic", [
-        "github.com/acme/web",
-        "github.com/acme/api",
-      ]),
-    ).toBe(
+    expect(withSelectedRepositories("Add retry logic", ["github.com/acme/web", "github.com/acme/api"])).toBe(
       `Add retry logic\n\n${SELECTED_REPOS_HEADING}\n- github.com/acme/web\n- github.com/acme/api`,
     );
   });

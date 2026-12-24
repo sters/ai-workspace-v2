@@ -6,12 +6,7 @@ function text(content: string, parentToolUseId?: string): LogEntry {
   return { kind: "text", content, parentToolUseId };
 }
 
-function toolCall(
-  toolName: string,
-  toolId: string,
-  summary: string,
-  parentToolUseId?: string
-): LogEntry {
+function toolCall(toolName: string, toolId: string, summary: string, parentToolUseId?: string): LogEntry {
   return { kind: "tool_call", toolName, toolId, summary, parentToolUseId };
 }
 
@@ -23,7 +18,7 @@ function systemTask(
   taskToolUseId: string,
   taskStatus: string,
   content: string,
-  opts?: { taskSummary?: string; taskUsage?: string; parentToolUseId?: string }
+  opts?: { taskSummary?: string; taskUsage?: string; parentToolUseId?: string },
 ): LogEntry {
   return {
     kind: "system",
@@ -38,10 +33,7 @@ function systemTask(
 
 describe("buildDisplayNodes", () => {
   it("returns plain entries when no sub-agents exist", () => {
-    const entries: LogEntry[] = [
-      text("hello"),
-      text("world"),
-    ];
+    const entries: LogEntry[] = [text("hello"), text("world")];
     const nodes = buildDisplayNodes(entries);
     expect(nodes).toHaveLength(2);
     expect(nodes[0].type).toBe("entry");
@@ -287,22 +279,31 @@ describe("buildDisplayNodes", () => {
     const nodes = buildDisplayNodes(entries);
 
     // text, Read+result, text, a1, a2, a3, text
-    const entryNodes = nodes.filter(n => n.type === "entry");
-    const subagentNodes = nodes.filter(n => n.type === "subagent");
+    const entryNodes = nodes.filter((n) => n.type === "entry");
+    const subagentNodes = nodes.filter((n) => n.type === "subagent");
 
     expect(subagentNodes).toHaveLength(3);
 
-    const a1 = subagentNodes.find(n => n.type === "subagent" && n.toolUseId === "a1") as Extract<DisplayNode, { type: "subagent" }>;
+    const a1 = subagentNodes.find((n) => n.type === "subagent" && n.toolUseId === "a1") as Extract<
+      DisplayNode,
+      { type: "subagent" }
+    >;
     expect(a1.status).toBe("completed");
     expect(a1.description).toBe("Count Go files");
     // a1 children: Glob call, Glob result, Read call, Read result
     expect(a1.children).toHaveLength(4);
 
-    const a2 = subagentNodes.find(n => n.type === "subagent" && n.toolUseId === "a2") as Extract<DisplayNode, { type: "subagent" }>;
+    const a2 = subagentNodes.find((n) => n.type === "subagent" && n.toolUseId === "a2") as Extract<
+      DisplayNode,
+      { type: "subagent" }
+    >;
     expect(a2.status).toBe("completed");
     expect(a2.children).toHaveLength(2);
 
-    const a3 = subagentNodes.find(n => n.type === "subagent" && n.toolUseId === "a3") as Extract<DisplayNode, { type: "subagent" }>;
+    const a3 = subagentNodes.find((n) => n.type === "subagent" && n.toolUseId === "a3") as Extract<
+      DisplayNode,
+      { type: "subagent" }
+    >;
     expect(a3.status).toBe("completed");
     expect(a3.children).toHaveLength(2);
 
@@ -337,8 +338,8 @@ describe("buildDisplayNodes", () => {
 
     const nodes = buildDisplayNodes(entries);
 
-    const subagentNodes = nodes.filter(n => n.type === "subagent");
-    const entryNodes = nodes.filter(n => n.type === "entry");
+    const subagentNodes = nodes.filter((n) => n.type === "subagent");
+    const entryNodes = nodes.filter((n) => n.type === "entry");
 
     // Only one sub-agent section (the Agent), NOT three
     expect(subagentNodes).toHaveLength(1);
@@ -362,21 +363,47 @@ describe("buildDisplayNodes", () => {
     // they should nest INSIDE the parent group, not appear as siblings.
     const entries: LogEntry[] = [
       // Function-phase's own emissions
-      { kind: "system", content: "Starting pipeline with 6 phases", childLabel: "Cycle 1: Execute", phaseIndex: 3, phaseLabel: "Cycle 1: Execute" } as LogEntry,
+      {
+        kind: "system",
+        content: "Starting pipeline with 6 phases",
+        childLabel: "Cycle 1: Execute",
+        phaseIndex: 3,
+        phaseLabel: "Cycle 1: Execute",
+      } as LogEntry,
       // Child process emissions — parentChildLabel points to the function phase's label
-      { kind: "text", content: "child working", childLabel: "child-repo-a", parentChildLabel: "Cycle 1: Execute", phaseIndex: 3, phaseLabel: "Cycle 1: Execute" } as LogEntry,
-      { kind: "complete", exitCode: 0, childLabel: "child-repo-a", parentChildLabel: "Cycle 1: Execute", phaseIndex: 3, phaseLabel: "Cycle 1: Execute" } as LogEntry,
+      {
+        kind: "text",
+        content: "child working",
+        childLabel: "child-repo-a",
+        parentChildLabel: "Cycle 1: Execute",
+        phaseIndex: 3,
+        phaseLabel: "Cycle 1: Execute",
+      } as LogEntry,
+      {
+        kind: "complete",
+        exitCode: 0,
+        childLabel: "child-repo-a",
+        parentChildLabel: "Cycle 1: Execute",
+        phaseIndex: 3,
+        phaseLabel: "Cycle 1: Execute",
+      } as LogEntry,
     ];
 
     const grouped = groupByChildLabel(buildDisplayNodes(entries));
-    const childGroups = grouped.filter((n) => n.type === "child-group") as Extract<DisplayNode, { type: "child-group" }>[];
+    const childGroups = grouped.filter((n) => n.type === "child-group") as Extract<
+      DisplayNode,
+      { type: "child-group" }
+    >[];
 
     // Top level: only the parent group ("Cycle 1: Execute"). The child group
     // ("child-repo-a") should be nested inside it, NOT at top level.
     expect(childGroups).toHaveLength(1);
     expect(childGroups[0].label).toBe("Cycle 1: Execute");
 
-    const nestedGroups = childGroups[0].children.filter((n) => n.type === "child-group") as Extract<DisplayNode, { type: "child-group" }>[];
+    const nestedGroups = childGroups[0].children.filter((n) => n.type === "child-group") as Extract<
+      DisplayNode,
+      { type: "child-group" }
+    >[];
     expect(nestedGroups).toHaveLength(1);
     expect(nestedGroups[0].label).toBe("child-repo-a");
   });
@@ -386,26 +413,44 @@ describe("buildDisplayNodes", () => {
     // entry. Without the fallback, the group would render as
     // "running" forever even though the phase has finished.
     const entries: LogEntry[] = [
-      { kind: "system", content: "Constraint discovery complete: 3/3 succeeded", childLabel: "Discover repo constraints", phaseIndex: 2, phaseLabel: "Discover repo constraints" } as LogEntry,
+      {
+        kind: "system",
+        content: "Constraint discovery complete: 3/3 succeeded",
+        childLabel: "Discover repo constraints",
+        phaseIndex: 2,
+        phaseLabel: "Discover repo constraints",
+      } as LogEntry,
     ];
 
     const nodes = buildDisplayNodes(entries);
 
     // Without fallback: group is "running"
     const withoutFallback = groupByChildLabel(nodes);
-    const groupNoFallback = withoutFallback.find((n) => n.type === "child-group") as Extract<DisplayNode, { type: "child-group" }>;
+    const groupNoFallback = withoutFallback.find((n) => n.type === "child-group") as Extract<
+      DisplayNode,
+      { type: "child-group" }
+    >;
     expect(groupNoFallback.status).toBe("running");
 
     // With fallback: phase is reported completed → group is "completed"
     const phaseStatusByLabel = new Map([["Discover repo constraints", "completed" as const]]);
     const withFallback = groupByChildLabel(nodes, { phaseStatusByLabel });
-    const groupWithFallback = withFallback.find((n) => n.type === "child-group") as Extract<DisplayNode, { type: "child-group" }>;
+    const groupWithFallback = withFallback.find((n) => n.type === "child-group") as Extract<
+      DisplayNode,
+      { type: "child-group" }
+    >;
     expect(groupWithFallback.status).toBe("completed");
   });
 
   it("marks a child-group as failed via phaseStatusByLabel when the phase failed", () => {
     const entries: LogEntry[] = [
-      { kind: "system", content: "Working...", childLabel: "Plan TODO items", phaseIndex: 3, phaseLabel: "Plan TODO items" } as LogEntry,
+      {
+        kind: "system",
+        content: "Working...",
+        childLabel: "Plan TODO items",
+        phaseIndex: 3,
+        phaseLabel: "Plan TODO items",
+      } as LogEntry,
     ];
     const phaseStatusByLabel = new Map([["Plan TODO items", "failed" as const]]);
     const grouped = groupByChildLabel(buildDisplayNodes(entries), { phaseStatusByLabel });
@@ -418,7 +463,13 @@ describe("buildDisplayNodes", () => {
     // phaseStatusByLabel fallback (so a failed exitCode overrides a "completed"
     // phase status).
     const entries: LogEntry[] = [
-      { kind: "system", content: "Working...", childLabel: "Some Phase", phaseIndex: 0, phaseLabel: "Some Phase" } as LogEntry,
+      {
+        kind: "system",
+        content: "Working...",
+        childLabel: "Some Phase",
+        phaseIndex: 0,
+        phaseLabel: "Some Phase",
+      } as LogEntry,
       { kind: "complete", exitCode: 1, childLabel: "Some Phase", phaseIndex: 0, phaseLabel: "Some Phase" } as LogEntry,
     ];
     const phaseStatusByLabel = new Map([["Some Phase", "completed" as const]]);
@@ -429,11 +480,19 @@ describe("buildDisplayNodes", () => {
 
   it("keeps a child-group at top level when its parentChildLabel does not match any other group", () => {
     const entries: LogEntry[] = [
-      { kind: "text", content: "orphan child", childLabel: "child-repo-a", parentChildLabel: "Nonexistent Parent" } as LogEntry,
+      {
+        kind: "text",
+        content: "orphan child",
+        childLabel: "child-repo-a",
+        parentChildLabel: "Nonexistent Parent",
+      } as LogEntry,
     ];
 
     const grouped = groupByChildLabel(buildDisplayNodes(entries));
-    const childGroups = grouped.filter((n) => n.type === "child-group") as Extract<DisplayNode, { type: "child-group" }>[];
+    const childGroups = grouped.filter((n) => n.type === "child-group") as Extract<
+      DisplayNode,
+      { type: "child-group" }
+    >[];
 
     // Parent group doesn't exist → keep child at top level rather than dropping it.
     expect(childGroups).toHaveLength(1);
@@ -452,16 +511,24 @@ describe("buildDisplayNodes", () => {
       { ...systemTask("agent-1", "running", "Task started: Check repo A"), childLabel: "Update TODOs", phaseIndex: 0 },
       { ...systemTask("agent-2", "running", "Task started: Check repo B"), childLabel: "Update TODOs", phaseIndex: 0 },
       // No child events with parent_tool_use_id — agents ran in background
-      { ...systemTask("agent-1", "completed", "Task completed", { taskSummary: "Repo A checked" }), childLabel: "Update TODOs", phaseIndex: 0 },
+      {
+        ...systemTask("agent-1", "completed", "Task completed", { taskSummary: "Repo A checked" }),
+        childLabel: "Update TODOs",
+        phaseIndex: 0,
+      },
       { ...toolResult("agent-1", "Repo A result"), childLabel: "Update TODOs", phaseIndex: 0 },
-      { ...systemTask("agent-2", "completed", "Task completed", { taskSummary: "Repo B checked" }), childLabel: "Update TODOs", phaseIndex: 0 },
+      {
+        ...systemTask("agent-2", "completed", "Task completed", { taskSummary: "Repo B checked" }),
+        childLabel: "Update TODOs",
+        phaseIndex: 0,
+      },
       { ...toolResult("agent-2", "Repo B result"), childLabel: "Update TODOs", phaseIndex: 0 },
       { ...text("Done"), childLabel: "Update TODOs", phaseIndex: 0 },
     ];
 
     const nodes = buildDisplayNodes(entries);
 
-    const subagentNodes = nodes.filter(n => n.type === "subagent") as Extract<DisplayNode, { type: "subagent" }>[];
+    const subagentNodes = nodes.filter((n) => n.type === "subagent") as Extract<DisplayNode, { type: "subagent" }>[];
     expect(subagentNodes).toHaveLength(2);
 
     expect(subagentNodes[0].childLabel).toBe("Update TODOs");
@@ -470,15 +537,18 @@ describe("buildDisplayNodes", () => {
     expect(subagentNodes[1].children).toHaveLength(0);
 
     const grouped = groupByChildLabel(nodes);
-    const childGroups = grouped.filter(n => n.type === "child-group") as Extract<DisplayNode, { type: "child-group" }>[];
+    const childGroups = grouped.filter((n) => n.type === "child-group") as Extract<
+      DisplayNode,
+      { type: "child-group" }
+    >[];
     expect(childGroups).toHaveLength(1);
     expect(childGroups[0].label).toBe("Update TODOs");
 
     // ALL nodes should be inside the child-group (text + subagent + text)
-    const topLevelEntries = grouped.filter(n => n.type === "entry");
+    const topLevelEntries = grouped.filter((n) => n.type === "entry");
     expect(topLevelEntries).toHaveLength(0);
 
-    const innerSubagents = childGroups[0].children.filter(n => n.type === "subagent");
+    const innerSubagents = childGroups[0].children.filter((n) => n.type === "subagent");
     expect(innerSubagents).toHaveLength(2);
   });
 });
@@ -488,9 +558,7 @@ describe("findPendingAsk", () => {
     return {
       kind: "ask",
       toolId,
-      questions: [
-        { question: "Push?", options: [{ label: "Yes" }, { label: "No" }] },
-      ],
+      questions: [{ question: "Push?", options: [{ label: "Yes" }, { label: "No" }] }],
       childLabel,
     } as LogEntry;
   }
@@ -501,10 +569,7 @@ describe("findPendingAsk", () => {
   });
 
   it("returns null when the ask has a matching tool_result", () => {
-    const result = findPendingAsk([
-      ask("a1"),
-      toolResult("a1", "answered"),
-    ]);
+    const result = findPendingAsk([ask("a1"), toolResult("a1", "answered")]);
     expect(result).toBeNull();
   });
 

@@ -25,13 +25,8 @@ export function groupTodoItemsWithParents(items: TodoItem[]): TodoItemGroup[] {
  * Extract pending/in_progress groups and split into batches of `batchSize`.
  * A group is considered actionable if the parent is pending or in_progress.
  */
-export function batchTodoGroups(
-  groups: TodoItemGroup[],
-  batchSize: number,
-): TodoItemGroup[][] {
-  const actionable = groups.filter(
-    (g) => g.parent.status === "pending" || g.parent.status === "in_progress",
-  );
+export function batchTodoGroups(groups: TodoItemGroup[], batchSize: number): TodoItemGroup[][] {
+  const actionable = groups.filter((g) => g.parent.status === "pending" || g.parent.status === "in_progress");
   if (actionable.length === 0) return [];
 
   const batches: TodoItemGroup[][] = [];
@@ -61,9 +56,7 @@ export function renderTodoGroupsAsMarkdown(groups: TodoItemGroup[]): string {
   const lines: string[] = [];
   for (const group of groups) {
     const indent = " ".repeat(group.parent.indent);
-    lines.push(
-      `${indent}- [${statusToMarker(group.parent.status)}] ${group.parent.text}`,
-    );
+    lines.push(`${indent}- [${statusToMarker(group.parent.status)}] ${group.parent.text}`);
     for (const child of group.parent.children) {
       lines.push(`${indent}  ${child}`);
     }
@@ -150,8 +143,7 @@ export function extractPrReviewThreadsSection(content: string): string | null {
     const heading = line.match(/^##\s+(.+)$/);
     if (heading) {
       if (inSection) break;
-      inSection =
-        heading[1].trim().toLowerCase() === PR_REVIEW_THREADS_HEADING.toLowerCase();
+      inSection = heading[1].trim().toLowerCase() === PR_REVIEW_THREADS_HEADING.toLowerCase();
       continue;
     }
     if (inSection) body.push(line);
@@ -194,10 +186,7 @@ export function normalizeTodoCheckboxes(content: string): string {
     fixed = fixed.replace(/^(\s*)\* /, "$1- ");
 
     // Fix bracket formatting: - [] or - [  ] → - [ ]
-    fixed = fixed.replace(
-      /^(\s*- )\[( {0}| {2,})\](\s)/,
-      "$1[ ]$3",
-    );
+    fixed = fixed.replace(/^(\s*- )\[( {0}| {2,})\](\s)/, "$1[ ]$3");
 
     fixed = fixed.replace(/^(\s*- )\[X\]/, "$1[x]");
 
@@ -344,10 +333,7 @@ export function parseTodoSections(content: string): TodoSection[] {
   return sections;
 }
 
-export function parseTodoFile(
-  filename: string,
-  content: string
-): TodoFile {
+export function parseTodoFile(filename: string, content: string): TodoFile {
   const items = parseTodoItems(content);
   const sections = parseTodoSections(content);
   const completed = items.filter((i) => i.status === "completed").length;

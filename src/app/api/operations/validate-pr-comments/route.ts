@@ -22,16 +22,10 @@ export async function POST(request: Request) {
       commentUrls,
       notes: parsed.data.notes,
     });
-    const operation = startOperationPipeline(
-      "validate-pr-comments",
-      workspace,
-      phases,
-      undefined,
-      {
-        ...(threadIds.length > 0 && { threadIds: threadIds.join(","), threadCount: String(threadIds.length) }),
-        ...(commentUrls.length > 0 && { commentUrls: commentUrls.join(",") }),
-      },
-    );
+    const operation = startOperationPipeline("validate-pr-comments", workspace, phases, undefined, {
+      ...(threadIds.length > 0 && { threadIds: threadIds.join(","), threadCount: String(threadIds.length) }),
+      ...(commentUrls.length > 0 && { commentUrls: commentUrls.join(",") }),
+    });
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

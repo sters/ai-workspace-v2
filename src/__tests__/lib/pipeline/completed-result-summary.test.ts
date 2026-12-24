@@ -10,10 +10,7 @@ import { getOperationSummaries } from "@/lib/pipeline/queries";
 import type { ManagedOperation } from "@/lib/pipeline/types";
 import type { OperationEvent } from "@/types/operation";
 
-function resultEvent(
-  content: string,
-  extra: { childLabel?: string; phaseIndex?: number } = {},
-): OperationEvent {
+function resultEvent(content: string, extra: { childLabel?: string; phaseIndex?: number } = {}): OperationEvent {
   return {
     type: "output",
     operationId: "op-1",

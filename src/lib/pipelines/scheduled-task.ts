@@ -7,7 +7,12 @@
 import { getConfig, getResolvedWorkspaceRoot } from "@/lib/config";
 import { getCleanEnv } from "@/lib/env";
 import { runProcess } from "@/lib/process/run";
-import { insertScheduledTask, listScheduledTasks, proposeScheduledTaskUpdate, recordScheduledTaskSuccess } from "@/lib/db/scheduled-tasks";
+import {
+  insertScheduledTask,
+  listScheduledTasks,
+  proposeScheduledTaskUpdate,
+  recordScheduledTaskSuccess,
+} from "@/lib/db/scheduled-tasks";
 import { scheduledTaskInputSchema } from "@/lib/schemas";
 import {
   buildScheduledTaskPlanPrompt,
@@ -37,7 +42,9 @@ export function parseScheduledTaskPlan(
   raw: string,
   request: string,
   offered: Pick<ScheduledTask, "id" | "request">[],
-): { task: ScheduledTaskInput; updates: Pick<ScheduledTask, "id" | "request"> | null; assumptions: string } | { error: string } {
+):
+  | { task: ScheduledTaskInput; updates: Pick<ScheduledTask, "id" | "request"> | null; assumptions: string }
+  | { error: string } {
   let parsed: { updatesTaskId?: unknown; steps?: unknown; assumptions?: unknown };
   try {
     parsed = JSON.parse(raw) as typeof parsed;
@@ -133,12 +140,19 @@ function commandEnv(task: ScheduledTask, step: ScheduledTaskStep): Record<string
     AIW_SLACK_BOT_TOKEN: botToken,
     AIW_SLACK_USER_TOKEN: userToken,
   };
-  return getCleanEnv(Object.fromEntries(Object.entries(offered).filter(([name, value]) => value && step.run.includes(name))));
+  return getCleanEnv(
+    Object.fromEntries(Object.entries(offered).filter(([name, value]) => value && step.run.includes(name))),
+  );
 }
 
 type StepOutcome = { ok: false } | { ok: true; output: string; summary: string };
 
-async function runCommandStep(ctx: PhaseFunctionContext, task: ScheduledTask, step: ScheduledTaskStep, input: string): Promise<StepOutcome> {
+async function runCommandStep(
+  ctx: PhaseFunctionContext,
+  task: ScheduledTask,
+  step: ScheduledTaskStep,
+  input: string,
+): Promise<StepOutcome> {
   const r = await runProcess(["sh", "-c", step.run], {
     cwd: getResolvedWorkspaceRoot(),
     env: commandEnv(task, step),
@@ -155,23 +169,32 @@ async function runCommandStep(ctx: PhaseFunctionContext, task: ScheduledTask, st
   return { ok: true, output: r.stdout, summary: r.stdout.trim().split("\n", 1)[0] };
 }
 
-async function runPromptStep(ctx: PhaseFunctionContext, task: ScheduledTask, step: ScheduledTaskStep, input: string): Promise<StepOutcome> {
+async function runPromptStep(
+  ctx: PhaseFunctionContext,
+  task: ScheduledTask,
+  step: ScheduledTaskStep,
+  input: string,
+): Promise<StepOutcome> {
   let raw = "";
-  const ok = await ctx.runChild("scheduled-task", buildScheduledTaskRunPrompt(task.title, step.run, input, task.lastSucceededAt), {
-    cwd: getResolvedWorkspaceRoot(),
-    aiwMcp: true,
-    allowedTools: SCHEDULED_TASK_ALLOWED_TOOLS,
-    jsonSchema: SCHEDULED_TASK_RUN_SCHEMA as unknown as Record<string, unknown>,
-    skipAskUserQuestion: true,
-    stepType: STEP_TYPES.RUN_SCHEDULED_TASK,
-    // A pinned model the list has since dropped falls back like an unpinned one.
-    model: step.model && getConfig().claude.models.includes(step.model) ? step.model : undefined,
-    effort: step.effort ?? undefined,
-    appendSystemPromptFile: await ensureGlobalSystemPrompt("scheduled-task-runner"),
-    onResultText: (text) => {
-      raw = text;
+  const ok = await ctx.runChild(
+    "scheduled-task",
+    buildScheduledTaskRunPrompt(task.title, step.run, input, task.lastSucceededAt),
+    {
+      cwd: getResolvedWorkspaceRoot(),
+      aiwMcp: true,
+      allowedTools: SCHEDULED_TASK_ALLOWED_TOOLS,
+      jsonSchema: SCHEDULED_TASK_RUN_SCHEMA as unknown as Record<string, unknown>,
+      skipAskUserQuestion: true,
+      stepType: STEP_TYPES.RUN_SCHEDULED_TASK,
+      // A pinned model the list has since dropped falls back like an unpinned one.
+      model: step.model && getConfig().claude.models.includes(step.model) ? step.model : undefined,
+      effort: step.effort ?? undefined,
+      appendSystemPromptFile: await ensureGlobalSystemPrompt("scheduled-task-runner"),
+      onResultText: (text) => {
+        raw = text;
+      },
     },
-  });
+  );
   if (!ok) return { ok: false };
 
   let summary = raw.trim();
@@ -204,7 +227,12 @@ export function buildScheduledTaskPipeline(task: ScheduledTask): PipelinePhase[]
         let last: StepOutcome & { ok: true } = { ok: true, output: "", summary: "" };
         for (const [i, step] of task.steps.entries()) {
           ctx.emitStatus(`Step ${i + 1}/${task.steps.length}: ${step.kind}`);
-          const outcome = await (step.kind === "command" ? runCommandStep : runPromptStep)(ctx, task, step, last.output);
+          const outcome = await (step.kind === "command" ? runCommandStep : runPromptStep)(
+            ctx,
+            task,
+            step,
+            last.output,
+          );
           if (!outcome.ok) return false;
           if (step.kind === "command" && !outcome.output.trim()) {
             ctx.emitResult(`Nothing to do: step ${i + 1} printed nothing.`);

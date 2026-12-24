@@ -9,9 +9,7 @@ const mockMkdir = vi.fn();
 const mockBunFile = vi.fn((filePath: string) => ({
   text: () => mockReadFile(filePath),
 }));
-const mockBunWrite = vi.fn((filePath: string, content: string) =>
-  mockWriteFile(filePath, content)
-);
+const mockBunWrite = vi.fn((filePath: string, content: string) => mockWriteFile(filePath, content));
 const originalBunFile = Bun.file;
 const originalBunWrite = Bun.write;
 Bun.file = mockBunFile as unknown as typeof Bun.file;
@@ -102,9 +100,7 @@ describe("GET /api/claude-settings", () => {
   });
 
   it("returns exists=false for missing files", async () => {
-    mockReadFile.mockRejectedValue(
-      Object.assign(new Error("ENOENT"), { code: "ENOENT" })
-    );
+    mockReadFile.mockRejectedValue(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
 
     const { status, data } = await callGET();
     expect(status).toBe(200);
@@ -139,14 +135,8 @@ describe("POST /api/claude-settings", () => {
     const { status, data } = await callPOST({ scope: "project", content });
     expect(status).toBe(200);
     expect(data.ok).toBe(true);
-    expect(mockMkdir).toHaveBeenCalledWith(
-      expect.stringContaining(".claude"),
-      { recursive: true }
-    );
-    expect(mockWriteFile).toHaveBeenCalledWith(
-      expect.stringContaining(".claude/settings.json"),
-      content
-    );
+    expect(mockMkdir).toHaveBeenCalledWith(expect.stringContaining(".claude"), { recursive: true });
+    expect(mockWriteFile).toHaveBeenCalledWith(expect.stringContaining(".claude/settings.json"), content);
   });
 
   it("writes valid JSON to local settings", async () => {
@@ -157,10 +147,7 @@ describe("POST /api/claude-settings", () => {
     const { status, data } = await callPOST({ scope: "local", content });
     expect(status).toBe(200);
     expect(data.ok).toBe(true);
-    expect(mockWriteFile).toHaveBeenCalledWith(
-      expect.stringContaining("settings.local.json"),
-      content
-    );
+    expect(mockWriteFile).toHaveBeenCalledWith(expect.stringContaining("settings.local.json"), content);
   });
 
   it("writes valid JSON to user settings", async () => {
@@ -171,10 +158,7 @@ describe("POST /api/claude-settings", () => {
     const { status, data } = await callPOST({ scope: "user", content });
     expect(status).toBe(200);
     expect(data.ok).toBe(true);
-    expect(mockWriteFile).toHaveBeenCalledWith(
-      expect.stringContaining("/mock-home/.claude/settings.json"),
-      content
-    );
+    expect(mockWriteFile).toHaveBeenCalledWith(expect.stringContaining("/mock-home/.claude/settings.json"), content);
   });
 
   it("returns 400 for invalid JSON content", async () => {

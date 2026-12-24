@@ -1,8 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  buildBatchedExecutorPrompt,
-  getExecutorSystemPrompt,
-} from "@/lib/templates/prompts/executor";
+import { buildBatchedExecutorPrompt, getExecutorSystemPrompt } from "@/lib/templates/prompts/executor";
 
 describe("getExecutorSystemPrompt", () => {
   it("forbids pushing to remote unconditionally, without an 'if requested' escape hatch", () => {

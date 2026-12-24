@@ -7,13 +7,7 @@ import { Spinner } from "@/components/shared/feedback";
 import { postJson } from "@/lib/api";
 import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { parsePrUrl } from "@/lib/github-pr-url";
-import {
-  dateStamp,
-  deriveBranchName,
-  quickWorkspaceName,
-  sanitizeSlug,
-  workspaceDirName,
-} from "@/lib/naming";
+import { dateStamp, deriveBranchName, quickWorkspaceName, sanitizeSlug, workspaceDirName } from "@/lib/naming";
 import type { SetupRepositoryResult } from "@/types/pipeline";
 import { useQuickCreates } from "@/hooks/use-quick-creates";
 import type { QuickCreateProgress, QuickCreateStart } from "@/types/workspace";
@@ -146,8 +140,7 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
       derived: !name.trim(),
       title: effectiveName,
       // Asking for `workspace` is not the fallback firing.
-      collapsed:
-        sanitizeSlug(effectiveName) === "workspace" && !/workspace/i.test(effectiveName),
+      collapsed: sanitizeSlug(effectiveName) === "workspace" && !/workspace/i.test(effectiveName),
     };
   }, [effectiveName, name, taskType]);
 
@@ -194,9 +187,7 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
       setCreated({ response: response.data, task: note.trim() });
       return;
     }
-    router.push(
-      start.kind === "review" ? operationHref(workspace, start.operationId) : chatPagePath(workspace),
-    );
+    router.push(start.kind === "review" ? operationHref(workspace, start.operationId) : chatPagePath(workspace));
   };
 
   return {
@@ -241,9 +232,8 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
                 )}
                 {preview.collapsed && (
                   <p className="text-amber-700 dark:text-amber-400">
-                    The name has nothing that survives slugging, so the directory and branch fall
-                    back to <code className="font-mono">workspace</code>. Add an ASCII name to make
-                    the branch say what it is.
+                    The name has nothing that survives slugging, so the directory and branch fall back to{" "}
+                    <code className="font-mono">workspace</code>. Add an ASCII name to make the branch say what it is.
                   </p>
                 )}
               </div>
@@ -278,24 +268,22 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
       </details>
     ),
     button: (
-        <Button
-          variant="secondary"
-          onClick={create}
-          disabled={
-            (!effectiveName && !hasPr) || chosen.length === 0 || status !== "idle" || running !== undefined
-          }
-        >
-          {status === "creating" || running ? (
-            <>
-              <Spinner />
-              Creating workspace…
-            </>
-          ) : reviewsOnCreate ? (
-            "Start review"
-          ) : (
-            "Start chat"
-          )}
-        </Button>
+      <Button
+        variant="secondary"
+        onClick={create}
+        disabled={(!effectiveName && !hasPr) || chosen.length === 0 || status !== "idle" || running !== undefined}
+      >
+        {status === "creating" || running ? (
+          <>
+            <Spinner />
+            Creating workspace…
+          </>
+        ) : reviewsOnCreate ? (
+          "Start review"
+        ) : (
+          "Start chat"
+        )}
+      </Button>
     ),
     feedback: (
       <>
@@ -304,10 +292,7 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
         {finished && <FinishedQuickCreate progress={finished} />}
 
         {failure && (
-          <div
-            role="alert"
-            className="rounded-md bg-red-50 p-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-          >
+          <div role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
             {failure}
           </div>
         )}
@@ -319,16 +304,16 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
           >
             {created.response.start.kind === "failed" ? (
               <p>
-                Workspace <code className="font-mono">{created.response.workspace}</code> was created,
-                but its {created.response.start.what} could not start: {created.response.start.error}
+                Workspace <code className="font-mono">{created.response.workspace}</code> was created, but its{" "}
+                {created.response.start.what} could not start: {created.response.start.error}
               </p>
             ) : (
               <>
                 <p>
-                  Workspace <code className="font-mono">{created.response.workspace}</code> was
-                  created, but {created.response.problems.length} repositor
-                  {created.response.problems.length === 1 ? "y" : "ies"} could not be set up. Only
-                  the worktrees that exist are declared in its README.
+                  Workspace <code className="font-mono">{created.response.workspace}</code> was created, but{" "}
+                  {created.response.problems.length} repositor
+                  {created.response.problems.length === 1 ? "y" : "ies"} could not be set up. Only the worktrees that
+                  exist are declared in its README.
                 </p>
                 <ul className="space-y-1">
                   {created.response.problems.map((problem) => (
@@ -347,10 +332,7 @@ export function useStartChat({ note, repositories: chosen }: { note: string; rep
               >
                 Start a chat on it anyway
               </Link>
-              <Link
-                href={`/workspace/${encodeURIComponent(created.response.workspace)}`}
-                className="underline"
-              >
+              <Link href={`/workspace/${encodeURIComponent(created.response.workspace)}`} className="underline">
                 Open the workspace
               </Link>
             </div>
@@ -366,9 +348,7 @@ function QuickCreateLog({ progress }: { progress: QuickCreateProgress }) {
   return (
     <div aria-live="polite" className="space-y-1 rounded-md border p-2 text-xs">
       <p className="font-medium">
-        Creating{" "}
-        {progress.workspace ? <code className="font-mono">{progress.workspace}</code> : progress.name}
-        …
+        Creating {progress.workspace ? <code className="font-mono">{progress.workspace}</code> : progress.name}…
       </p>
       {progress.log.length > 0 && (
         <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-muted-foreground">

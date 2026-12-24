@@ -22,15 +22,8 @@ export async function killOperation(operationId: string): Promise<void> {
  *
  * Throws on HTTP failure so callers can surface a toast to the user.
  */
-export async function openWith(
-  workspace: string,
-  openerName: string,
-  subPath?: string,
-): Promise<void> {
-  const result = await postJson(
-    "/api/operations/open",
-    { workspace, openerName, subPath } satisfies OpenParams,
-  );
+export async function openWith(workspace: string, openerName: string, subPath?: string): Promise<void> {
+  const result = await postJson("/api/operations/open", { workspace, openerName, subPath } satisfies OpenParams);
   if (!result.ok) {
     throw new Error(result.error || `Failed to launch opener "${openerName}"`);
   }

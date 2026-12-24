@@ -9,27 +9,19 @@ let _listArchivedSet: Statement | null = null;
 
 function stmts(db: Database) {
   if (!_archive) {
-    _archive = db.prepare(
-      "INSERT OR IGNORE INTO workspace_archives (name) VALUES (?)",
-    );
+    _archive = db.prepare("INSERT OR IGNORE INTO workspace_archives (name) VALUES (?)");
   }
   if (!_unarchive) {
     _unarchive = db.prepare("DELETE FROM workspace_archives WHERE name = ?");
   }
   if (!_isArchived) {
-    _isArchived = db.prepare(
-      "SELECT 1 FROM workspace_archives WHERE name = ?",
-    );
+    _isArchived = db.prepare("SELECT 1 FROM workspace_archives WHERE name = ?");
   }
   if (!_listArchived) {
-    _listArchived = db.prepare(
-      "SELECT name, archived_at FROM workspace_archives ORDER BY archived_at DESC",
-    );
+    _listArchived = db.prepare("SELECT name, archived_at FROM workspace_archives ORDER BY archived_at DESC");
   }
   if (!_listArchivedSet) {
-    _listArchivedSet = db.prepare(
-      "SELECT name FROM workspace_archives",
-    );
+    _listArchivedSet = db.prepare("SELECT name FROM workspace_archives");
   }
   return {
     archive: _archive,

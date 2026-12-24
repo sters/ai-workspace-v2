@@ -30,7 +30,13 @@ function makePr(overrides: Partial<WorkspacePullRequest> = {}): WorkspacePullReq
     checks: {
       checks: [],
       counts: {
-        success: 0, failure: 0, running: 0, queued: 0, skipped: 0, cancelled: 0, unknown: 0,
+        success: 0,
+        failure: 0,
+        running: 0,
+        queued: 0,
+        skipped: 0,
+        cancelled: 0,
+        unknown: 0,
       },
       reported: false,
     },
@@ -73,9 +79,7 @@ describe("selectTargetPullRequests", () => {
   it("narrows to one repository by worktree name or by full path", () => {
     const prs = [makePr(), makePr({ repoName: "api", repoPath: "github.com/acme/api" })];
     expect(selectTargetPullRequests(prs, "api").map((p) => p.repoName)).toEqual(["api"]);
-    expect(
-      selectTargetPullRequests(prs, "github.com/acme/widgets").map((p) => p.repoName),
-    ).toEqual(["widgets"]);
+    expect(selectTargetPullRequests(prs, "github.com/acme/widgets").map((p) => p.repoName)).toEqual(["widgets"]);
   });
 
   it("returns nothing when the named repository has no open pull request", () => {
@@ -95,9 +99,7 @@ describe("parseConflictResolution", () => {
     });
 
     expect(parseConflictResolution(raw)).toEqual({
-      resolvedFiles: [
-        { path: "src/cache.ts", side: "both", note: "Kept the base's rename and this branch's TTL." },
-      ],
+      resolvedFiles: [{ path: "src/cache.ts", side: "both", note: "Kept the base's rename and this branch's TTL." }],
       unresolvedFiles: [{ path: "bun.lock", question: "Run `bun install` to regenerate." }],
       summary: "The base renamed the cache module.",
     });

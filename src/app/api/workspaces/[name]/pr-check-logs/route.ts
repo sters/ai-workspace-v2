@@ -10,10 +10,7 @@ import { parseBody } from "@/lib/validate";
  * as a `reason` instead of a non-200, so one unreadable log does not block the
  * triage.
  */
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ name: string }> },
-) {
+export async function POST(request: Request, { params }: { params: Promise<{ name: string }> }) {
   try {
     const { name: rawName } = await params;
     const name = decodeURIComponent(rawName);

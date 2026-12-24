@@ -50,7 +50,9 @@ describe("harvest-lessons on unchanged material", () => {
     _resetConfig();
     _resetWorkspaceRoot();
     setWorkspaceRoot(root);
-    vi.spyOn(git, "listWorkspaceRepos").mockResolvedValue([{ repoName: "widgets", repoPath: REPO_KEY } as WorkspaceRepo]);
+    vi.spyOn(git, "listWorkspaceRepos").mockResolvedValue([
+      { repoName: "widgets", repoPath: REPO_KEY } as WorkspaceRepo,
+    ]);
     vi.spyOn(reader, "getReadme").mockResolvedValue("");
     vi.spyOn(lessons, "lessonRepoKey").mockResolvedValue(REPO_KEY);
     vi.spyOn(lessons, "writeLessonsFile").mockResolvedValue(undefined as never);

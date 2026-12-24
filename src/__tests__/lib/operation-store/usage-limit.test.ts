@@ -1,12 +1,5 @@
 import { describe, expect, it, beforeEach } from "bun:test";
-import {
-  getDb,
-  _resetDb,
-  _setDbPath,
-  insertOperation,
-  updateOperationStatus,
-  updateOperationMeta,
-} from "@/lib/db";
+import { getDb, _resetDb, _setDbPath, insertOperation, updateOperationStatus, updateOperationMeta } from "@/lib/db";
 import { isUsageLimitMessage, listUsageLimitStops } from "@/lib/operation-store";
 import type { Operation } from "@/types/operation";
 
@@ -15,20 +8,14 @@ const SESSION_LIMIT = "You've hit your session limit · resets 9:40pm (Asia/Toky
 describe("isUsageLimitMessage", () => {
   it("recognizes the CLI's limit messages", () => {
     expect(isUsageLimitMessage(SESSION_LIMIT)).toBe(true);
-    expect(
-      isUsageLimitMessage("You've hit your weekly limit · resets Monday"),
-    ).toBe(true);
+    expect(isUsageLimitMessage("You've hit your weekly limit · resets Monday")).toBe(true);
     expect(isUsageLimitMessage("Claude usage limit reached")).toBe(true);
   });
 
   it("does not fire on a report that merely talks about limits", () => {
     // Failed operations end on prose as often as on a CLI error, and a review
     // report discussing rate limiting must not light up the sidebar.
-    expect(
-      isUsageLimitMessage(
-        "Added a rate limit to the fetcher; the limit is configurable.",
-      ),
-    ).toBe(false);
+    expect(isUsageLimitMessage("Added a rate limit to the fetcher; the limit is configurable.")).toBe(false);
     expect(isUsageLimitMessage(undefined)).toBe(false);
   });
 });
@@ -38,13 +25,7 @@ function makeOp(id: string, workspace: string, startedAt: string): Operation {
 }
 
 /** Insert an operation that ended on `content`. */
-function finish(
-  id: string,
-  workspace: string,
-  startedAt: string,
-  status: "completed" | "failed",
-  content: string,
-) {
+function finish(id: string, workspace: string, startedAt: string, status: "completed" | "failed", content: string) {
   insertOperation(makeOp(id, workspace, startedAt));
   updateOperationStatus(id, status, `${startedAt.slice(0, -1)}.500Z`);
   updateOperationMeta(id, { resultSummary: { content } });

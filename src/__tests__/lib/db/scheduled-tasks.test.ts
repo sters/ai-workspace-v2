@@ -68,7 +68,9 @@ describe("db/scheduled-tasks", () => {
     const task = insertScheduledTask(input({ steps }), NOW);
     expect(getScheduledTask(task.id)!.steps).toEqual(steps);
 
-    expect(updateScheduledTask(task.id, input(), NOW)!.steps).toEqual([{ kind: "prompt", run: "Check the latest CI run on main." }]);
+    expect(updateScheduledTask(task.id, input(), NOW)!.steps).toEqual([
+      { kind: "prompt", run: "Check the latest CI run on main." },
+    ]);
   });
 
   it("pushes by default, and keeps a turned-off push across an edit that leaves it out", () => {
@@ -138,7 +140,11 @@ describe("db/scheduled-tasks", () => {
       updateScheduledTask(task.id, input({ enabled: true }), NOW);
 
       const after = getScheduledTask(task.id)!;
-      expect(after).toMatchObject({ title: "Watch CI", steps: [{ run: "Check the latest CI run on main." }], enabled: true });
+      expect(after).toMatchObject({
+        title: "Watch CI",
+        steps: [{ run: "Check the latest CI run on main." }],
+        enabled: true,
+      });
       expect(after.proposedUpdate).toEqual({ ...proposal, proposedAt: NOW.toISOString() });
     });
 
@@ -160,7 +166,10 @@ describe("db/scheduled-tasks", () => {
     it("dismisses a proposal leaving the task as it was", () => {
       const task = insertScheduledTask(input(), NOW);
       proposeScheduledTaskUpdate(task.id, proposal, NOW);
-      expect(resolveScheduledTaskProposal(task.id, false, NOW)).toMatchObject({ title: "Watch CI", proposedUpdate: null });
+      expect(resolveScheduledTaskProposal(task.id, false, NOW)).toMatchObject({
+        title: "Watch CI",
+        proposedUpdate: null,
+      });
     });
 
     it("proposes nothing to a command task or a missing one, and applies nothing without a proposal", () => {
@@ -186,7 +195,9 @@ describe("db/scheduled-tasks", () => {
 
     runMigrations(db);
 
-    expect(db.query("SELECT last_succeeded_at FROM scheduled_tasks").get()).toEqual({ last_succeeded_at: "2026-12-18T01:00:00.000Z" });
+    expect(db.query("SELECT last_succeeded_at FROM scheduled_tasks").get()).toEqual({
+      last_succeeded_at: "2026-12-18T01:00:00.000Z",
+    });
   });
 
   describe("migration to workflows", () => {
@@ -202,15 +213,28 @@ describe("db/scheduled-tasks", () => {
       const insert = db.query(
         "INSERT INTO scheduled_tasks (title, request, kind, prompt, cron, overlap, enabled, model, effort, proposed_update) VALUES (?, '', ?, ?, '* * * * *', 'skip', 1, ?, ?, ?)",
       );
-      const pending = { title: "T2", request: "", prompt: "Look closer.", cron: "0 9 * * *", overlap: "skip", model: null, effort: "high", proposedAt: "x" };
+      const pending = {
+        title: "T2",
+        request: "",
+        prompt: "Look closer.",
+        cron: "0 9 * * *",
+        overlap: "skip",
+        model: null,
+        effort: "high",
+        proposedAt: "x",
+      };
       insert.run("T", "prompt", "Look.", "claude-haiku-5-5", "low", JSON.stringify(pending));
       insert.run("C", "command", "echo hi", null, null, null);
 
       runMigrations(db);
 
-      const rows = db.query("SELECT kind, prompt, steps, proposed_update FROM scheduled_tasks ORDER BY id").all() as Record<string, string | null>[];
+      const rows = db
+        .query("SELECT kind, prompt, steps, proposed_update FROM scheduled_tasks ORDER BY id")
+        .all() as Record<string, string | null>[];
       expect(rows[0]).toMatchObject({ kind: "workflow", prompt: "" });
-      expect(JSON.parse(rows[0].steps!)).toEqual([{ kind: "prompt", run: "Look.", model: "claude-haiku-5-5", effort: "low" }]);
+      expect(JSON.parse(rows[0].steps!)).toEqual([
+        { kind: "prompt", run: "Look.", model: "claude-haiku-5-5", effort: "low" },
+      ]);
       expect(JSON.parse(rows[0].proposed_update!)).toEqual({
         title: "T2",
         request: "",

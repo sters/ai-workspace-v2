@@ -112,11 +112,7 @@ interface TurnResult {
  * Returns the assistant's reply text. Never throws — on failure it returns a
  * short human-readable error string suitable for posting to Slack.
  */
-export async function converse(
-  threadKey: string,
-  message: string,
-  opts: ConverseOptions = {},
-): Promise<string> {
+export async function converse(threadKey: string, message: string, opts: ConverseOptions = {}): Promise<string> {
   const now = Date.now();
   const startedAt = new Date(now).toISOString();
   const events: OperationEvent[] = [];
@@ -284,9 +280,7 @@ async function runTurn(
           `[slack-chat] turn hit the ${maxTurnMs}ms cap; persisted session ${sessionId} for thread ${threadKey} — resume to continue`,
         );
       } else {
-        console.warn(
-          `[slack-chat] turn hit the ${maxTurnMs}ms cap for thread ${threadKey} (no session id captured)`,
-        );
+        console.warn(`[slack-chat] turn hit the ${maxTurnMs}ms cap for thread ${threadKey} (no session id captured)`);
       }
       finish({
         ok: false,
@@ -315,7 +309,11 @@ async function runTurn(
         failed
           ? {
               ok: false,
-              reason: events.some((e) => e.type === "output" && e.data.includes("No conversation found with session ID")) ? "stale-session" : "error",
+              reason: events.some(
+                (e) => e.type === "output" && e.data.includes("No conversation found with session ID"),
+              )
+                ? "stale-session"
+                : "error",
               text: "Sorry, something went wrong while I was thinking.",
             }
           : { ok: true, text: "(no response)" },

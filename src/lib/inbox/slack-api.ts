@@ -21,7 +21,9 @@ function rootTs(item: InboxItem): string | null {
 }
 
 export function transcriptFromEntries(item: InboxItem): string {
-  return item.entries.map((e) => `@${e.author ?? "unknown"}${e.authorName ? ` (${e.authorName})` : ""}: ${e.body}`).join("\n");
+  return item.entries
+    .map((e) => `@${e.author ?? "unknown"}${e.authorName ? ` (${e.authorName})` : ""}: ${e.body}`)
+    .join("\n");
 }
 
 export async function readSlackConversation(item: InboxItem, userToken: string): Promise<string> {
@@ -34,7 +36,9 @@ export async function readSlackConversation(item: InboxItem, userToken: string):
     transcript = await fetchThreadTranscript(client, channel, root);
   } else {
     try {
-      const res = (await client.conversations.history({ channel, limit: DM_HISTORY })) as { messages?: ThreadMessage[] };
+      const res = (await client.conversations.history({ channel, limit: DM_HISTORY })) as {
+        messages?: ThreadMessage[];
+      };
       transcript = formatThreadMessages([...(res.messages ?? [])].reverse());
     } catch (err) {
       console.warn(`[inbox] could not read a DM: ${err instanceof Error ? err.message : String(err)}`);
@@ -53,7 +57,11 @@ function slackErrorText(err: unknown): string {
 }
 
 /** Posts `text` as the inbox user: in the item's thread, or at the end of a DM. */
-export async function postSlackReply(item: InboxItem, text: string, userToken: string): Promise<{ ok: true; ts: string } | { ok: false; error: string }> {
+export async function postSlackReply(
+  item: InboxItem,
+  text: string,
+  userToken: string,
+): Promise<{ ok: true; ts: string } | { ok: false; error: string }> {
   if (!userToken) return { ok: false, error: "slack.userToken is not set" };
   try {
     const root = rootTs(item);
@@ -69,7 +77,12 @@ export async function postSlackReply(item: InboxItem, text: string, userToken: s
 }
 
 /** Adds `name` as the inbox user to the message at `ts` in the item's conversation; one already there counts. */
-export async function addSlackReaction(item: InboxItem, ts: string, name: string, userToken: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function addSlackReaction(
+  item: InboxItem,
+  ts: string,
+  name: string,
+  userToken: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!userToken) return { ok: false, error: "slack.userToken is not set" };
   try {
     await new WebClient(userToken).reactions.add({ channel: item.meta.channel, timestamp: ts, name });

@@ -19,9 +19,7 @@ function heightOf(): string | null {
 
 beforeEach(() => {
   rectTop = 0;
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    () => ({ top: rectTop }) as DOMRect,
-  );
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: rectTop }) as DOMRect);
   Object.defineProperty(window, "innerHeight", { configurable: true, value: 1000 });
   Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
 });

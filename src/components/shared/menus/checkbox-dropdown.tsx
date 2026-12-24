@@ -71,12 +71,18 @@ export function CheckboxDropdown({
         className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 text-sm"
       >
         {summary}
-        <span aria-hidden="true" className="text-xs text-muted-foreground">▾</span>
+        <span aria-hidden="true" className="text-xs text-muted-foreground">
+          ▾
+        </span>
       </button>
       {open && (
         <div className="absolute left-0 top-full z-50 mt-1 max-h-80 min-w-[200px] overflow-y-auto rounded-md border bg-background py-1 shadow-md">
           <label className="flex cursor-pointer items-center gap-2 border-b px-3 py-1 pb-1.5 text-sm font-medium hover:bg-accent">
-            <input type="checkbox" checked={selected === null} onChange={() => onChange(selected === null ? [] : null)} />
+            <input
+              type="checkbox"
+              checked={selected === null}
+              onChange={() => onChange(selected === null ? [] : null)}
+            />
             All
           </label>
           {options.map((o) => (

@@ -29,9 +29,7 @@ describe("parseStreamEvent", () => {
     });
 
     it("returns error for failed auth", () => {
-      const entries = parseStreamEvent(
-        JSON.stringify({ type: "auth_status", error: "token_expired" })
-      );
+      const entries = parseStreamEvent(JSON.stringify({ type: "auth_status", error: "token_expired" }));
       expect(entries).toHaveLength(1);
       expect(entries[0].kind).toBe("error");
       if (entries[0].kind === "error") {
@@ -576,31 +574,29 @@ describe("isPermissionDenialMessage", () => {
   it("detects 'require explicit approval' pattern", () => {
     expect(
       isPermissionDenialMessage(
-        "Commands that change directories and perform write operations require explicit approval"
-      )
+        "Commands that change directories and perform write operations require explicit approval",
+      ),
     ).toBe(true);
   });
 
   it("detects 'haven't granted it yet' pattern", () => {
     expect(
       isPermissionDenialMessage(
-        "Claude requested permissions to write to /tmp/test.txt, but you haven't granted it yet."
-      )
+        "Claude requested permissions to write to /tmp/test.txt, but you haven't granted it yet.",
+      ),
     ).toBe(true);
   });
 
   it("detects 'was blocked' pattern", () => {
     expect(
       isPermissionDenialMessage(
-        "Output redirection to '/tmp/test' was blocked. For security, Claude Code may only write..."
-      )
+        "Output redirection to '/tmp/test' was blocked. For security, Claude Code may only write...",
+      ),
     ).toBe(true);
   });
 
   it("does not match sibling tool call errors", () => {
-    expect(
-      isPermissionDenialMessage("<tool_use_error>Sibling tool call errored</tool_use_error>")
-    ).toBe(false);
+    expect(isPermissionDenialMessage("<tool_use_error>Sibling tool call errored</tool_use_error>")).toBe(false);
   });
 
   it("does not match generic errors", () => {
@@ -700,10 +696,7 @@ describe("enrichPermissionDenials", () => {
 });
 
 describe("extractResultSummary", () => {
-  function resultEvent(
-    content: string,
-    extra: { childLabel?: string; phaseIndex?: number } = {},
-  ): OperationEvent {
+  function resultEvent(content: string, extra: { childLabel?: string; phaseIndex?: number } = {}): OperationEvent {
     return {
       type: "output",
       operationId: "op",
@@ -748,9 +741,7 @@ describe("extractResultSummary", () => {
   });
 
   it("omits the per-child list for a single-child phase", () => {
-    const summary = extractResultSummary([
-      resultEvent("collected", { childLabel: "collect", phaseIndex: 2 }),
-    ]);
+    const summary = extractResultSummary([resultEvent("collected", { childLabel: "collect", phaseIndex: 2 })]);
     expect(summary).toEqual({ content: "collected", cost: "$0.5000", duration: "1.0s" });
   });
 

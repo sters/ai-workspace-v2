@@ -102,7 +102,7 @@ export function OperationsList({ workspaceName }: { workspaceName: string }) {
       if (!res.ok) throw new Error(await res.text());
       mutate();
     },
-    [mutate]
+    [mutate],
   );
 
   const handleCancel = useCallback(
@@ -110,16 +110,11 @@ export function OperationsList({ workspaceName }: { workspaceName: string }) {
       await killOperation(operationId);
       mutate();
     },
-    [mutate]
+    [mutate],
   );
 
-
   if (sortedOps.length === 0) {
-    return (
-      <StatusText>
-        No operations for this workspace. Use the buttons above to start one.
-      </StatusText>
-    );
+    return <StatusText>No operations for this workspace. Use the buttons above to start one.</StatusText>;
   }
 
   return (

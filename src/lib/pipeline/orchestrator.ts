@@ -42,9 +42,7 @@ export function startOperationPipeline(
 
   // Filter out empty/internal fields to keep only meaningful user inputs
   const filteredInputs = inputs
-    ? Object.fromEntries(
-        Object.entries(inputs).filter(([, v]) => v != null && v !== ""),
-      )
+    ? Object.fromEntries(Object.entries(inputs).filter(([, v]) => v != null && v !== ""))
     : undefined;
 
   const operation: Operation = {

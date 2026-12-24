@@ -21,7 +21,10 @@ const COLLAPSED_PR_LINES = 8;
 /** The PR item's actions on its open comments; each starts an operation and stays on the page. */
 const PR_ACTIONS = {
   check: { title: "Ask a small model whether these comments were already answered or fixed", started: "Check started" },
-  validate: { title: "Judge each open comment against the code; the verdicts show here", started: "Validation started" },
+  validate: {
+    title: "Judge each open comment against the code; the verdicts show here",
+    started: "Validation started",
+  },
   triage: { title: "Plan and fix the open comments and failing CI in one autonomous run", started: "Triage started" },
 } as const;
 
@@ -78,7 +81,13 @@ function EntryRow({ entry, slack }: { entry: InboxEntry; slack: boolean }) {
         <span className="text-muted-foreground">{formatTime(entry.occurredAt)}</span>
         {entry.state !== "open" && <span className="text-muted-foreground">· {STATUS_LABELS[entry.state]}</span>}
         {entry.url && (
-          <a href={entry.url} target="_blank" rel="noreferrer" aria-label="Open message" className="text-muted-foreground hover:text-foreground">
+          <a
+            href={entry.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open message"
+            className="text-muted-foreground hover:text-foreground"
+          >
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -88,7 +97,9 @@ function EntryRow({ entry, slack }: { entry: InboxEntry; slack: boolean }) {
           {expanded ? "Fold earlier lines" : `Show ${foldable} earlier lines`}
         </Button>
       )}
-      {entry.body && <p className="mt-0.5 whitespace-pre-wrap break-words">{slack ? <SlackText text={entry.body} /> : body}</p>}
+      {entry.body && (
+        <p className="mt-0.5 whitespace-pre-wrap break-words">{slack ? <SlackText text={entry.body} /> : body}</p>
+      )}
       {entry.note && <p className="mt-0.5 text-muted-foreground">{entry.note}</p>}
     </li>
   );
@@ -192,7 +203,10 @@ export function InboxItemCard({
           <span className="font-semibold">{item.title}</span>
         )}
         {isSlack && item.workspace && (
-          <Link href={`/workspace/${encodeURIComponent(item.workspace)}`} className="text-xs text-muted-foreground hover:underline">
+          <Link
+            href={`/workspace/${encodeURIComponent(item.workspace)}`}
+            className="text-xs text-muted-foreground hover:underline"
+          >
             in {item.workspace}
           </Link>
         )}
@@ -232,7 +246,9 @@ export function InboxItemCard({
                 <Button
                   disabled={!canReply || !reply.trim() || busy !== null}
                   title={canReply ? "Post this as you in the conversation" : "Set slack.userToken to send replies"}
-                  onClick={() => void run("send", "/api/inbox/reply", { itemId: item.id, text: reply }, () => setReplying(false))}
+                  onClick={() =>
+                    void run("send", "/api/inbox/reply", { itemId: item.id, text: reply }, () => setReplying(false))
+                  }
                 >
                   {busy === "send" ? "Sending…" : "Send as you"}
                 </Button>
@@ -286,16 +302,31 @@ export function InboxItemCard({
           <>
             {hasOpenComments && (
               <>
-                <Button variant="outline" disabled={busy !== null} title={PR_ACTIONS.check.title} onClick={() => void prAction("check")}>
+                <Button
+                  variant="outline"
+                  disabled={busy !== null}
+                  title={PR_ACTIONS.check.title}
+                  onClick={() => void prAction("check")}
+                >
                   Check if needed
                 </Button>
-                <Button variant="outline" disabled={busy !== null} title={PR_ACTIONS.validate.title} onClick={() => void prAction("validate")}>
+                <Button
+                  variant="outline"
+                  disabled={busy !== null}
+                  title={PR_ACTIONS.validate.title}
+                  onClick={() => void prAction("validate")}
+                >
                   Validate
                 </Button>
               </>
             )}
             {(hasOpenComments || hasFailingCi) && (
-              <Button variant="outline" disabled={busy !== null} title={PR_ACTIONS.triage.title} onClick={() => void prAction("triage")}>
+              <Button
+                variant="outline"
+                disabled={busy !== null}
+                title={PR_ACTIONS.triage.title}
+                onClick={() => void prAction("triage")}
+              >
                 {busy === "triage" ? "Reading the PRs…" : "Triage"}
               </Button>
             )}

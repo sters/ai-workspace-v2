@@ -21,11 +21,7 @@ export interface DispatchedOperation {
  * behavior (no AskUserQuestion blocking) — Slack is a kick-off-only surface;
  * follow-up happens in the WebUI.
  */
-export async function dispatch(
-  baseUrl: string,
-  cmd: InitCommand,
-  workspace?: string,
-): Promise<DispatchedOperation> {
+export async function dispatch(baseUrl: string, cmd: InitCommand, workspace?: string): Promise<DispatchedOperation> {
   const { path, body } = buildRequest(cmd, workspace);
   const url = `${baseUrl}${path}`;
   const res = await fetch(url, {

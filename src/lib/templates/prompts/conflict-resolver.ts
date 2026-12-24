@@ -96,8 +96,7 @@ export const CONFLICT_RESOLUTION_SCHEMA = {
           },
           note: {
             type: "string",
-            description:
-              "What the two sides were doing and what the merged result is, in a sentence or two.",
+            description: "What the two sides were doing and what the merged result is, in a sentence or two.",
           },
         },
         required: ["path", "side", "note"],
@@ -112,8 +111,7 @@ export const CONFLICT_RESOLUTION_SCHEMA = {
           path: { type: "string", description: "Repository-relative path." },
           question: {
             type: "string",
-            description:
-              "The decision or command a human needs to supply before this file can be resolved.",
+            description: "The decision or command a human needs to supply before this file can be resolved.",
           },
         },
         required: ["path", "question"],
@@ -122,8 +120,7 @@ export const CONFLICT_RESOLUTION_SCHEMA = {
     },
     summary: {
       type: "string",
-      description:
-        "One or two sentences on what the base branch changed and how this branch absorbed it.",
+      description: "One or two sentences on what the base branch changed and how this branch absorbed it.",
     },
   },
   required: ["resolvedFiles", "unresolvedFiles", "summary"],
@@ -133,9 +130,7 @@ export const CONFLICT_RESOLUTION_SCHEMA = {
 export function buildConflictResolverPrompt(input: ConflictResolverInput): string {
   const files = input.conflictedFiles.map((f) => `- \`${f}\``).join("\n");
 
-  const pr = input.prUrl
-    ? `## Pull Request: ${input.prUrl}${input.prTitle ? ` — ${input.prTitle}` : ""}`
-    : "";
+  const pr = input.prUrl ? `## Pull Request: ${input.prUrl}${input.prTitle ? ` — ${input.prTitle}` : ""}` : "";
 
   return `# Task: Resolve the merge conflicts in ${input.repoName}
 

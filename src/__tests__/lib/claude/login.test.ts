@@ -9,12 +9,7 @@ function makeStream(content: string): ReadableStream<Uint8Array> {
   });
 }
 
-function mockProc(
-  stdout: string,
-  stderr: string,
-  exitCode: number,
-  extra?: { kill?: ReturnType<typeof vi.fn> },
-) {
+function mockProc(stdout: string, stderr: string, exitCode: number, extra?: { kill?: ReturnType<typeof vi.fn> }) {
   return {
     stdout: makeStream(stdout),
     stderr: makeStream(stderr),
@@ -95,13 +90,9 @@ describe("buildClaudeLoginPhase", () => {
 
   it("returns true on successful login", async () => {
     // checkAuthStatus
-    mockSpawnClaudeAuth.mockReturnValueOnce(
-      mockProc('{"loggedIn":false}', "", 0),
-    );
+    mockSpawnClaudeAuth.mockReturnValueOnce(mockProc('{"loggedIn":false}', "", 0));
     // auth login
-    mockSpawnClaudeAuth.mockReturnValueOnce(
-      mockProc("Login successful!", "", 0),
-    );
+    mockSpawnClaudeAuth.mockReturnValueOnce(mockProc("Login successful!", "", 0));
 
     const phase = buildClaudeLoginPhase();
     const ctx = makeMockCtx();
@@ -113,48 +104,34 @@ describe("buildClaudeLoginPhase", () => {
   });
 
   it("returns false when login fails", async () => {
-    mockSpawnClaudeAuth.mockReturnValueOnce(
-      mockProc('{"loggedIn":false}', "", 0),
-    );
-    mockSpawnClaudeAuth.mockReturnValueOnce(
-      mockProc("", "Authentication error", 1),
-    );
+    mockSpawnClaudeAuth.mockReturnValueOnce(mockProc('{"loggedIn":false}', "", 0));
+    mockSpawnClaudeAuth.mockReturnValueOnce(mockProc("", "Authentication error", 1));
 
     const phase = buildClaudeLoginPhase();
     const ctx = makeMockCtx();
     const result = await phase.fn(ctx);
 
     expect(result).toBe(false);
-    expect(ctx.emitStatus).toHaveBeenCalledWith(
-      expect.stringContaining("Authentication error"),
-    );
+    expect(ctx.emitStatus).toHaveBeenCalledWith(expect.stringContaining("Authentication error"));
   });
 
   it("handles auth status check failure gracefully", async () => {
-    mockSpawnClaudeAuth.mockReturnValueOnce(
-      mockProc("", "command not found", 127),
-    );
-    mockSpawnClaudeAuth.mockReturnValueOnce(
-      mockProc("Logged in", "", 0),
-    );
+    mockSpawnClaudeAuth.mockReturnValueOnce(mockProc("", "command not found", 127));
+    mockSpawnClaudeAuth.mockReturnValueOnce(mockProc("Logged in", "", 0));
 
     const phase = buildClaudeLoginPhase();
     const ctx = makeMockCtx();
     const result = await phase.fn(ctx);
 
     expect(result).toBe(true);
-    expect(ctx.emitStatus).toHaveBeenCalledWith(
-      expect.stringContaining("Auth status check failed"),
-    );
+    expect(ctx.emitStatus).toHaveBeenCalledWith(expect.stringContaining("Auth status check failed"));
   });
 
   it("kills process when abort signal fires", async () => {
     const controller = new AbortController();
     const killFn = vi.fn();
 
-    mockSpawnClaudeAuth.mockReturnValueOnce(
-      mockProc('{"loggedIn":false}', "", 0),
-    );
+    mockSpawnClaudeAuth.mockReturnValueOnce(mockProc('{"loggedIn":false}', "", 0));
     mockSpawnClaudeAuth.mockReturnValueOnce({
       stdout: makeStream(""),
       stderr: makeStream(""),

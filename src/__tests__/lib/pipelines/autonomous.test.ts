@@ -47,9 +47,7 @@ vi.mock("@/lib/workspace/todo-cleanup", () => ({
   stripCompletedTodosFromWorkspace: vi.fn(async () => []),
 }));
 vi.mock("@/lib/workspace/git", () => ({
-  listWorkspaceRepos: vi.fn(() => [
-    { repoPath: "github.com/acme/repo", repoName: "repo", worktreePath: "/x" },
-  ]),
+  listWorkspaceRepos: vi.fn(() => [{ repoPath: "github.com/acme/repo", repoName: "repo", worktreePath: "/x" }]),
 }));
 vi.mock("@/lib/parsers/readme", () => ({
   readWorkspaceReadme: vi.fn(async () => ({
@@ -264,7 +262,9 @@ describe("buildAutonomousPipeline", () => {
     function groupCtxReturning(verdicts: Record<string, unknown>, appended: PipelinePhase[]) {
       const seen: string[][] = [];
       const ctx = createMockCtx({
-        appendPhases: vi.fn((p: PipelinePhase[]) => { appended.push(...p); }),
+        appendPhases: vi.fn((p: PipelinePhase[]) => {
+          appended.push(...p);
+        }),
         runChildGroup: vi.fn(async (children) => {
           seen.push(children.map((c) => c.label));
           for (const child of children) {
@@ -334,9 +334,7 @@ describe("buildAutonomousPipeline", () => {
     });
 
     it("omits the feasibility child when the README has no (auto) criteria", async () => {
-      mockParseAcceptanceCriteria.mockReturnValue([
-        { text: "Figma comparison", kind: "manual", checked: false },
-      ]);
+      mockParseAcceptanceCriteria.mockReturnValue([{ text: "Figma comparison", kind: "manual", checked: false }]);
       const phase = getClarityGatePhase();
       const appended: PipelinePhase[] = [];
       const { ctx, seen } = groupCtxReturning(
@@ -412,9 +410,7 @@ describe("buildAutonomousPipeline", () => {
       const execPhase = phaseByLabel(phases, "Cycle 1: Execute");
 
       const { batchSize } = mocked(getOperationConfig)("execute");
-      expect(execPhase.timeoutMs).toBeGreaterThanOrEqual(
-        executePhaseBudgetMs(ROUTINE_BATCH_COUNT, batchSize),
-      );
+      expect(execPhase.timeoutMs).toBeGreaterThanOrEqual(executePhaseBudgetMs(ROUTINE_BATCH_COUNT, batchSize));
     });
 
     it("returns false when no workspace is found", async () => {
@@ -429,19 +425,19 @@ describe("buildAutonomousPipeline", () => {
       const result = await execPhase.fn(ctx);
 
       expect(result).toBe(false);
-      expect(ctx.emitStatus).toHaveBeenCalledWith(
-        expect.stringContaining("No workspace found"),
-      );
+      expect(ctx.emitStatus).toHaveBeenCalledWith(expect.stringContaining("No workspace found"));
     });
 
     it("gate appends Update TODO + next cycle when shouldLoop is true", async () => {
-      mockGetReviewSessions.mockResolvedValue([{
-        timestamp: "2024-01-01",
-        critical: 0,
-        major: 0,
-        minor: 2,
-        total: 2,
-      }]);
+      mockGetReviewSessions.mockResolvedValue([
+        {
+          timestamp: "2024-01-01",
+          critical: 0,
+          major: 0,
+          minor: 2,
+          total: 2,
+        },
+      ]);
       mockGetReviewDetail.mockResolvedValue({
         summary: "2 warnings found",
         files: [{ name: "REVIEW-repo.md", content: "Warning: typo found" }],
@@ -457,22 +453,24 @@ describe("buildAutonomousPipeline", () => {
       const ctx = createMockCtx({
         runChild: vi.fn(async (label, _prompt, opts) => {
           if (opts?.onResultText && label === "Autonomous Gate") {
-            opts.onResultText(JSON.stringify({
-              shouldLoop: true,
-              reason: "Typo should be fixed",
-              fixableIssues: ["Fix executer -> executor typo"],
-            }));
+            opts.onResultText(
+              JSON.stringify({
+                shouldLoop: true,
+                reason: "Typo should be fixed",
+                fixableIssues: ["Fix executer -> executor typo"],
+              }),
+            );
           }
           return true;
         }),
-        appendPhases: vi.fn((p: PipelinePhase[]) => { appendedPhases.push(...p); }),
+        appendPhases: vi.fn((p: PipelinePhase[]) => {
+          appendedPhases.push(...p);
+        }),
       });
 
       await gatePhase.fn(ctx);
 
-      expect(ctx.emitResult).toHaveBeenCalledWith(
-        expect.stringContaining("Continue"),
-      );
+      expect(ctx.emitResult).toHaveBeenCalledWith(expect.stringContaining("Continue"));
       expect(appendedPhases.map((p) => p.kind === "function" && p.label)).toEqual([
         "Cycle 1: Update TODO",
         "Cycle 2: Execute",
@@ -498,19 +496,19 @@ describe("buildAutonomousPipeline", () => {
       });
       await phaseByLabel(phases, "Cycle 1: Review").fn(createMockCtx());
 
-      expect(mockBuildReview).toHaveBeenCalledWith(
-        expect.objectContaining({ requestedFixes: undefined }),
-      );
+      expect(mockBuildReview).toHaveBeenCalledWith(expect.objectContaining({ requestedFixes: undefined }));
     });
 
     it("update-todo phase strips completed TODOs and runs update pipeline", async () => {
-      mockGetReviewSessions.mockResolvedValue([{
-        timestamp: "2024-01-01",
-        critical: 1,
-        major: 0,
-        minor: 0,
-        total: 1,
-      }]);
+      mockGetReviewSessions.mockResolvedValue([
+        {
+          timestamp: "2024-01-01",
+          critical: 1,
+          major: 0,
+          minor: 0,
+          total: 1,
+        },
+      ]);
       mockGetReviewDetail.mockResolvedValue({
         summary: "critical issue",
         files: [{ name: "REVIEW-repo.md", content: "Critical bug" }],
@@ -528,15 +526,19 @@ describe("buildAutonomousPipeline", () => {
       const gateCtx = createMockCtx({
         runChild: vi.fn(async (_label, _prompt, opts) => {
           if (opts?.onResultText && _label === "Autonomous Gate") {
-            opts.onResultText(JSON.stringify({
-              shouldLoop: true,
-              reason: "Fix critical bug",
-              fixableIssues: ["Fix the bug"],
-            }));
+            opts.onResultText(
+              JSON.stringify({
+                shouldLoop: true,
+                reason: "Fix critical bug",
+                fixableIssues: ["Fix the bug"],
+              }),
+            );
           }
           return true;
         }),
-        appendPhases: vi.fn((p: PipelinePhase[]) => { appendedPhases.push(...p); }),
+        appendPhases: vi.fn((p: PipelinePhase[]) => {
+          appendedPhases.push(...p);
+        }),
       });
       await gatePhase.fn(gateCtx);
 
@@ -554,13 +556,15 @@ describe("buildAutonomousPipeline", () => {
     });
 
     it("gate phase does not append create-pr when giveUp is true", async () => {
-      mockGetReviewSessions.mockResolvedValue([{
-        timestamp: "2024-01-01",
-        critical: 0,
-        major: 0,
-        minor: 1,
-        total: 1,
-      }]);
+      mockGetReviewSessions.mockResolvedValue([
+        {
+          timestamp: "2024-01-01",
+          critical: 0,
+          major: 0,
+          minor: 1,
+          total: 1,
+        },
+      ]);
       mockGetReviewDetail.mockResolvedValue({
         summary: "1 suggestion found",
         files: [{ name: "REVIEW-repo.md", content: "Suggestion: add comments" }],
@@ -576,24 +580,26 @@ describe("buildAutonomousPipeline", () => {
       const ctx = createMockCtx({
         runChild: vi.fn(async (label, _prompt, opts) => {
           if (opts?.onResultText && label === "Autonomous Gate") {
-            opts.onResultText(JSON.stringify({
-              shouldLoop: false,
-              giveUp: true,
-              reason: "Unable to resolve the issue — it requires external API access",
-              fixableIssues: [],
-            }));
+            opts.onResultText(
+              JSON.stringify({
+                shouldLoop: false,
+                giveUp: true,
+                reason: "Unable to resolve the issue — it requires external API access",
+                fixableIssues: [],
+              }),
+            );
           }
           return true;
         }),
-        appendPhases: vi.fn((p: PipelinePhase[]) => { appendedPhases.push(...p); }),
+        appendPhases: vi.fn((p: PipelinePhase[]) => {
+          appendedPhases.push(...p);
+        }),
       });
 
       await gatePhase.fn(ctx);
 
       expect(appendedPhases).toHaveLength(0);
-      expect(ctx.emitResult).toHaveBeenCalledWith(
-        expect.stringContaining("Give up"),
-      );
+      expect(ctx.emitResult).toHaveBeenCalledWith(expect.stringContaining("Give up"));
     });
 
     describe("final cycle", () => {
@@ -606,15 +612,23 @@ describe("buildAutonomousPipeline", () => {
             }
             return true;
           }),
-          appendPhases: vi.fn((p: PipelinePhase[]) => { appendedPhases.push(...p); }),
+          appendPhases: vi.fn((p: PipelinePhase[]) => {
+            appendedPhases.push(...p);
+          }),
         });
         return { ctx, appendedPhases };
       }
 
       beforeEach(() => {
-        mockGetReviewSessions.mockResolvedValue([{
-          timestamp: "2024-01-01", critical: 1, major: 0, minor: 0, total: 1,
-        }]);
+        mockGetReviewSessions.mockResolvedValue([
+          {
+            timestamp: "2024-01-01",
+            critical: 1,
+            major: 0,
+            minor: 0,
+            total: 1,
+          },
+        ]);
         mockGetReviewDetail.mockResolvedValue({
           summary: "1 critical issue",
           files: [{ name: "REVIEW-repo.md", content: "Critical: unhandled error" }],
@@ -625,24 +639,29 @@ describe("buildAutonomousPipeline", () => {
       // — the most expensive phase of a cycle — read by nobody.
       it("still evaluates the review on the last cycle instead of short-circuiting", async () => {
         const phases = buildAutonomousPipeline({
-          startWith: "execute", workspace: "test-ws", maxLoops: 1,
+          startWith: "execute",
+          workspace: "test-ws",
+          maxLoops: 1,
         });
         const { ctx } = gateCtxReturning({
-          shouldLoop: false, giveUp: false, reason: "done", fixableIssues: [],
+          shouldLoop: false,
+          giveUp: false,
+          reason: "done",
+          fixableIssues: [],
         });
 
         await phaseByLabel(phases, "Cycle 1: Gate").fn(ctx);
 
-        expect(ctx.runChild).toHaveBeenCalledWith(
-          "Autonomous Gate", expect.any(String), expect.anything(),
-        );
+        expect(ctx.runChild).toHaveBeenCalledWith("Autonomous Gate", expect.any(String), expect.anything());
       });
 
       // create-pr is the end of the work, not a handoff: a PR that ships with the
       // run's own leftovers in it is what the human then has to finish by hand.
       it("stops without creating a PR when the last cycle still has work left", async () => {
         const phases = buildAutonomousPipeline({
-          startWith: "execute", workspace: "test-ws", maxLoops: 2,
+          startWith: "execute",
+          workspace: "test-ws",
+          maxLoops: 2,
         });
         const { ctx, appendedPhases } = gateCtxReturning({
           shouldLoop: true,
@@ -653,9 +672,7 @@ describe("buildAutonomousPipeline", () => {
 
         // Cycle 2 is the last one when maxLoops is 2.
         const result = await phaseByLabel(phases, "Cycle 1: Gate").fn(ctx);
-        const cycle2Gate = appendedPhases.find(
-          (p) => p.kind === "function" && p.label === "Cycle 2: Gate",
-        );
+        const cycle2Gate = appendedPhases.find((p) => p.kind === "function" && p.label === "Cycle 2: Gate");
         if (!cycle2Gate || cycle2Gate.kind !== "function") throw new Error("no cycle 2 gate");
         expect(result).toBe(true);
 
@@ -668,17 +685,15 @@ describe("buildAutonomousPipeline", () => {
         await cycle2Gate.fn(final.ctx);
 
         expect(final.appendedPhases).toHaveLength(0);
-        expect(final.ctx.emitResult).toHaveBeenCalledWith(
-          expect.stringContaining(FINAL_CYCLE_STOP_PREFIX),
-        );
-        expect(final.ctx.emitResult).toHaveBeenCalledWith(
-          expect.stringContaining("handle the nil branch in parse()"),
-        );
+        expect(final.ctx.emitResult).toHaveBeenCalledWith(expect.stringContaining(FINAL_CYCLE_STOP_PREFIX));
+        expect(final.ctx.emitResult).toHaveBeenCalledWith(expect.stringContaining("handle the nil branch in parse()"));
       });
 
       it("creates the PR when the last cycle reports the work complete", async () => {
         const phases = buildAutonomousPipeline({
-          startWith: "execute", workspace: "test-ws", maxLoops: 1,
+          startWith: "execute",
+          workspace: "test-ws",
+          maxLoops: 1,
         });
         const { ctx, appendedPhases } = gateCtxReturning({
           shouldLoop: false,
@@ -704,7 +719,9 @@ describe("buildAutonomousPipeline", () => {
 
       const appendedPhases: PipelinePhase[] = [];
       const ctx = createMockCtx({
-        appendPhases: vi.fn((p: PipelinePhase[]) => { appendedPhases.push(...p); }),
+        appendPhases: vi.fn((p: PipelinePhase[]) => {
+          appendedPhases.push(...p);
+        }),
       });
       await gatePhase.fn(ctx);
 
@@ -729,9 +746,7 @@ describe("buildAutonomousPipeline", () => {
           taskType: "feature",
           ticketId: "",
           date: "",
-          repositories: [
-            { alias: "repo", path: "github.com/acme/repo", baseBranch: "main" },
-          ],
+          repositories: [{ alias: "repo", path: "github.com/acme/repo", baseBranch: "main" }],
         },
       });
 
@@ -756,9 +771,7 @@ describe("buildAutonomousPipeline", () => {
     it("discovers constraints for the repository it just set up", async () => {
       mockListWorkspaceRepos
         .mockReturnValueOnce([])
-        .mockReturnValueOnce([
-          { repoPath: "github.com/acme/new", repoName: "new", worktreePath: "/b" },
-        ]);
+        .mockReturnValueOnce([{ repoPath: "github.com/acme/new", repoName: "new", worktreePath: "/b" }]);
       mockReadWorkspaceReadme.mockResolvedValue({
         content: "",
         meta: {
@@ -766,9 +779,7 @@ describe("buildAutonomousPipeline", () => {
           taskType: "feature",
           ticketId: "",
           date: "",
-          repositories: [
-            { alias: "new", path: "github.com/acme/new", baseBranch: "main" },
-          ],
+          repositories: [{ alias: "new", path: "github.com/acme/new", baseBranch: "main" }],
         },
       });
 
@@ -789,9 +800,7 @@ describe("buildAutonomousPipeline", () => {
     it("does not fail the run when constraint discovery does not complete", async () => {
       mockListWorkspaceRepos
         .mockReturnValueOnce([])
-        .mockReturnValueOnce([
-          { repoPath: "github.com/acme/new", repoName: "new", worktreePath: "/b" },
-        ]);
+        .mockReturnValueOnce([{ repoPath: "github.com/acme/new", repoName: "new", worktreePath: "/b" }]);
       mockReadWorkspaceReadme.mockResolvedValue({
         content: "",
         meta: {
@@ -799,9 +808,7 @@ describe("buildAutonomousPipeline", () => {
           taskType: "feature",
           ticketId: "",
           date: "",
-          repositories: [
-            { alias: "new", path: "github.com/acme/new", baseBranch: "main" },
-          ],
+          repositories: [{ alias: "new", path: "github.com/acme/new", baseBranch: "main" }],
         },
       });
 
@@ -871,9 +878,7 @@ describe("buildAutonomousPipeline", () => {
           taskType: "feature",
           ticketId: "",
           date: "",
-          repositories: [
-            { alias: "repo", path: "github.com/x/y", baseBranch: "main" },
-          ],
+          repositories: [{ alias: "repo", path: "github.com/x/y", baseBranch: "main" }],
         },
       });
       mockSetupRepository.mockImplementation(() => {
@@ -943,9 +948,7 @@ describe("buildAutonomousPipeline", () => {
       expect(result).toBe(true);
       expect(mockBuildInitTodoAnalysis).toHaveBeenCalledTimes(1);
       const call = mockBuildInitTodoAnalysis.mock.calls[0]?.[0];
-      expect(call?.repos()).toEqual([
-        { repoPath: "github.com/acme/new", repoName: "new", worktreePath: "/b" },
-      ]);
+      expect(call?.repos()).toEqual([{ repoPath: "github.com/acme/new", repoName: "new", worktreePath: "/b" }]);
       expect(call?.taskType()).toBe("feature");
     });
 
@@ -1074,9 +1077,17 @@ describe("buildAutonomousPipeline", () => {
         ],
       });
       expect(phases.map((p) => p.kind === "function" && p.label)).toEqual([
-        "Cycle 1: Execute", "Cycle 1: Review", "Cycle 1: Gate", "Cycle 1: Update TODO",
-        "Cycle 2: Execute", "Cycle 2: Review", "Cycle 2: Gate", "Cycle 2: Update TODO",
-        "Cycle 3: Execute", "Cycle 3: Review", "Cycle 3: Gate",
+        "Cycle 1: Execute",
+        "Cycle 1: Review",
+        "Cycle 1: Gate",
+        "Cycle 1: Update TODO",
+        "Cycle 2: Execute",
+        "Cycle 2: Review",
+        "Cycle 2: Gate",
+        "Cycle 2: Update TODO",
+        "Cycle 3: Execute",
+        "Cycle 3: Review",
+        "Cycle 3: Gate",
       ]);
     });
 
@@ -1105,9 +1116,7 @@ describe("buildAutonomousPipeline", () => {
         resumeCycles: [{ cycle: 1, hasUpdateTodo: false }],
         resumeWithEnsureRepos: true,
       });
-      expect(phases[0].kind === "function" && phases[0].label).toBe(
-        "Ensure repositories",
-      );
+      expect(phases[0].kind === "function" && phases[0].label).toBe("Ensure repositories");
     });
 
     it("includes Ensure TODOs on resume when resumeWithEnsureTodos is true", () => {
@@ -1131,9 +1140,15 @@ describe("buildAutonomousPipeline — every loop goes through the plan", () => {
   }
 
   async function runGate(verdict: Record<string, unknown>) {
-    mockGetReviewSessions.mockResolvedValue([{
-      timestamp: "2024-01-01", critical: 0, major: 0, minor: 1, total: 1,
-    }]);
+    mockGetReviewSessions.mockResolvedValue([
+      {
+        timestamp: "2024-01-01",
+        critical: 0,
+        major: 0,
+        minor: 1,
+        total: 1,
+      },
+    ]);
     mockGetReviewDetail.mockResolvedValue({
       summary: "one warning",
       files: [{ name: "REVIEW-repo.md", content: "Warning: duplicate key" }],
@@ -1148,7 +1163,9 @@ describe("buildAutonomousPipeline — every loop goes through the plan", () => {
         }
         return true;
       }),
-      appendPhases: vi.fn((p: PipelinePhase[]) => { appended.push(...p); }),
+      appendPhases: vi.fn((p: PipelinePhase[]) => {
+        appended.push(...p);
+      }),
     });
     await findPhase(phases, "Cycle 1: Gate").fn(ctx);
     return { appended, ctx };
@@ -1162,12 +1179,7 @@ describe("buildAutonomousPipeline — every loop goes through the plan", () => {
     } as ReturnType<typeof mockGetOperation>);
   });
 
-  const UNIFORM_ROUND = [
-    "Cycle 1: Update TODO",
-    "Cycle 2: Execute",
-    "Cycle 2: Review",
-    "Cycle 2: Gate",
-  ];
+  const UNIFORM_ROUND = ["Cycle 1: Update TODO", "Cycle 2: Execute", "Cycle 2: Review", "Cycle 2: Gate"];
 
   it("plans the gate's asks into the TODO file before executing", async () => {
     const { appended } = await runGate({
@@ -1224,16 +1236,23 @@ describe("resolveUnfinishedRepositories", () => {
   });
 
   it("leaves nothing open when the run is done, whatever the list says", () => {
-    expect(resolveUnfinishedRepositories({
-      gate: { shouldLoop: false, giveUp: false, unfinishedRepositories: ["web"] },
-      repoNames, open: repoNames,
-    })).toEqual([]);
+    expect(
+      resolveUnfinishedRepositories({
+        gate: { shouldLoop: false, giveUp: false, unfinishedRepositories: ["web"] },
+        repoNames,
+        open: repoNames,
+      }),
+    ).toEqual([]);
   });
 
   it("keeps the named repositories, in workspace order", () => {
-    expect(resolveUnfinishedRepositories({
-      gate: loop(["worker", "api"]), repoNames, open: repoNames,
-    })).toEqual(["api", "worker"]);
+    expect(
+      resolveUnfinishedRepositories({
+        gate: loop(["worker", "api"]),
+        repoNames,
+        open: repoNames,
+      }),
+    ).toEqual(["api", "worker"]);
   });
 
   // Closing a repository wrongly ships its PR unfinished; keeping one open
@@ -1244,16 +1263,23 @@ describe("resolveUnfinishedRepositories", () => {
     ["an empty list", []],
     ["only unknown names", ["frontend"]],
   ])("keeps everything still open when the gate gives %s", (_case, named) => {
-    expect(resolveUnfinishedRepositories({
-      gate: loop(named), repoNames, open: ["web", "worker"],
-    })).toEqual(["web", "worker"]);
+    expect(
+      resolveUnfinishedRepositories({
+        gate: loop(named),
+        repoNames,
+        open: ["web", "worker"],
+      }),
+    ).toEqual(["web", "worker"]);
   });
 
   it("does the same for a give-up verdict", () => {
-    expect(resolveUnfinishedRepositories({
-      gate: { shouldLoop: false, giveUp: true, unfinishedRepositories: null },
-      repoNames, open: repoNames,
-    })).toEqual(repoNames);
+    expect(
+      resolveUnfinishedRepositories({
+        gate: { shouldLoop: false, giveUp: true, unfinishedRepositories: null },
+        repoNames,
+        open: repoNames,
+      }),
+    ).toEqual(repoNames);
   });
 });
 
@@ -1278,7 +1304,9 @@ describe("buildAutonomousPipeline — repositories finish independently", () => 
         }
         return true;
       }),
-      appendPhases: vi.fn((p: PipelinePhase[]) => { appended.push(...p); }),
+      appendPhases: vi.fn((p: PipelinePhase[]) => {
+        appended.push(...p);
+      }),
     });
     return { ctx, appended, prompts };
   }
@@ -1377,8 +1405,8 @@ describe("buildAutonomousPipeline — repositories finish independently", () => 
     });
     await findPhase(phases, "Cycle 1: Gate").fn(gate.ctx);
 
-    const stop = mocked(gate.ctx.emitResult).mock.calls
-      .map((c) => c[0])
+    const stop = mocked(gate.ctx.emitResult)
+      .mock.calls.map((c) => c[0])
       .find((m) => m.startsWith(FINAL_CYCLE_STOP_PREFIX));
     expect(stop).toMatch(/only for the finished repository \(api\); none for web/);
 

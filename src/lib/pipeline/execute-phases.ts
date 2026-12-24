@@ -26,14 +26,7 @@ export interface ExecutePhasesParams {
  * markComplete.
  */
 export async function executePipelinePhases(params: ExecutePhasesParams): Promise<void> {
-  const {
-    managed,
-    phases,
-    phaseInfos,
-    operationType,
-    startFromPhase = 0,
-    pipelineOptions,
-  } = params;
+  const { managed, phases, phaseInfos, operationType, startFromPhase = 0, pipelineOptions } = params;
 
   const operationId = managed.operation.id;
   let pipelineSuccess = true;
@@ -93,13 +86,21 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
         if (attempt > 0) {
           const retryInfo = { retryAttempt: attempt, maxRetries };
           emitPhaseUpdate(managed, i, phaseLabel, "retrying", retryInfo);
-          emitStatus(managed, `Phase ${phaseNum} retry ${attempt}/${maxRetries} after ${retryDelayMs}ms delay`, phaseExtra);
+          emitStatus(
+            managed,
+            `Phase ${phaseNum} retry ${attempt}/${maxRetries} after ${retryDelayMs}ms delay`,
+            phaseExtra,
+          );
 
           await delay(retryDelayMs, managed.abortController.signal);
           if (managed.abortController.signal.aborted) {
             // The retry was already announced in the log, so record that it did
             // not run.
-            emitStatus(managed, `Phase ${phaseNum} retry ${attempt}/${maxRetries} cancelled — operation was interrupted`, phaseExtra);
+            emitStatus(
+              managed,
+              `Phase ${phaseNum} retry ${attempt}/${maxRetries} cancelled — operation was interrupted`,
+              phaseExtra,
+            );
             break;
           }
 
@@ -113,9 +114,7 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
 
         // Determine timeout for this phase (per-type overrides > global defaults)
         const timeouts = getTimeoutDefaults(operationType);
-        const defaultTimeout = phase.kind === "function"
-          ? timeouts.functionMs
-          : timeouts.claudeMs;
+        const defaultTimeout = phase.kind === "function" ? timeouts.functionMs : timeouts.claudeMs;
         const timeoutMs = phase.timeoutMs ?? defaultTimeout;
 
         if (phaseInfos[i]) {
@@ -130,9 +129,7 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
 
         // Per-phase, so a timeout does not abort the shared managed.abortController.
         let timedOut = false;
-        const phaseAbortController = phase.kind === "function"
-          ? new AbortController()
-          : undefined;
+        const phaseAbortController = phase.kind === "function" ? new AbortController() : undefined;
 
         // A usage-limit wait and a question waiting on a person may overlap; both are credited.
         const totalPausedMs = () => usageLimitPausedMs(managed) + askPausedMs(managed);
@@ -153,7 +150,11 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           }
           // kill() sends SIGTERM and schedules SIGKILL after 5 seconds itself.
           for (const [, entry] of managed.childProcesses) {
-            try { entry.process.kill(); } catch { /* already exited */ }
+            try {
+              entry.process.kill();
+            } catch {
+              /* already exited */
+            }
           }
         };
         let timeoutTimer = setTimeout(onTimeout, timeoutMs);
@@ -174,7 +175,15 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
         }
 
         if (phase.kind === "function") {
-          phaseSuccess = await runFunctionPhase(managed, phase, operationId, i, phases.length, phaseExtra, appendPhases);
+          phaseSuccess = await runFunctionPhase(
+            managed,
+            phase,
+            operationId,
+            i,
+            phases.length,
+            phaseExtra,
+            appendPhases,
+          );
         } else if (phase.kind === "single") {
           phaseSuccess = await runSinglePhase(managed, phase, operationId, i, phases.length, phaseExtra);
         } else {
@@ -193,9 +202,8 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
         attempt++;
       } while (attempt <= maxRetries && !managed.refused && !managed.abortController.signal.aborted);
 
-      const finalRetryInfo = (maxRetries > 0 && attempt > 0)
-        ? { retryAttempt: Math.min(attempt, maxRetries), maxRetries }
-        : undefined;
+      const finalRetryInfo =
+        maxRetries > 0 && attempt > 0 ? { retryAttempt: Math.min(attempt, maxRetries), maxRetries } : undefined;
       emitPhaseUpdate(managed, i, phaseLabel, phaseSuccess ? "completed" : "failed", finalRetryInfo);
 
       if (!phaseSuccess) {

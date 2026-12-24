@@ -9,7 +9,11 @@ const thread = {
   path: "src/cache.ts",
   line: 88,
   comments: [
-    { author: "reviewer", url: "https://github.com/acme/widgets/pull/42#discussion_r1", body: "This early return skips the unlock." },
+    {
+      author: "reviewer",
+      url: "https://github.com/acme/widgets/pull/42#discussion_r1",
+      body: "This early return skips the unlock.",
+    },
     { author: "alice", url: "https://github.com/acme/widgets/pull/42#discussion_r2", body: "Is it?" },
   ],
 };
@@ -56,8 +60,12 @@ describe("buildPrChatTopic", () => {
       ],
       checks: [],
     });
-    expect(draft).toContain("1. PR conversation comment on github.com/acme/widgets, on https://github.com/acme/widgets/pull/42");
-    expect(draft).toContain("2. Review summary (CHANGES_REQUESTED) on github.com/acme/widgets, on https://github.com/acme/widgets/pull/42");
+    expect(draft).toContain(
+      "1. PR conversation comment on github.com/acme/widgets, on https://github.com/acme/widgets/pull/42",
+    );
+    expect(draft).toContain(
+      "2. Review summary (CHANGES_REQUESTED) on github.com/acme/widgets, on https://github.com/acme/widgets/pull/42",
+    );
   });
 
   it("cannot be closed early by a code fence inside a comment", () => {

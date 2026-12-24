@@ -24,10 +24,7 @@ export function withSelectedRepositories(description: string, repositories: stri
  * description. The README's Initial Request keeps it all, so the planner sees
  * the summary too, and the path lets it open the per-repository reports.
  */
-export function withResearchContext(
-  request: string,
-  source: { workspace: string; summary: string },
-): string {
+export function withResearchContext(request: string, source: { workspace: string; summary: string }): string {
   const typed = request.trim();
   if (!typed) return typed;
 

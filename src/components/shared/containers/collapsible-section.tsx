@@ -30,15 +30,9 @@ export function CollapsibleSection({
       >
         <span className="flex-1 text-sm">
           {title}
-          {badge != null && (
-            <span className="ml-1.5 text-xs text-muted-foreground">
-              {badge}
-            </span>
-          )}
+          {badge != null && <span className="ml-1.5 text-xs text-muted-foreground">{badge}</span>}
         </span>
-        <span className="text-xs self-center">
-          {expanded ? "\u25B2" : "\u25BC"}
-        </span>
+        <span className="text-xs self-center">{expanded ? "\u25B2" : "\u25BC"}</span>
       </Button>
       {expanded && <div className="mt-1">{children}</div>}
     </div>

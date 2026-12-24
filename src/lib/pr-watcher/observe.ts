@@ -39,7 +39,17 @@ export function observePr(
   const base = prev && prev.prUrl === pr.url ? prev : null;
   const events: PrEventInput[] = [];
   const event = (kind: PrEventKind, body: string, extra: Partial<PrEventInput> = {}) =>
-    events.push({ workspace, repoName: pr.repoName, prUrl: pr.url, kind, author: null, body, url: null, occurredAt: now, ...extra });
+    events.push({
+      workspace,
+      repoName: pr.repoName,
+      prUrl: pr.url,
+      kind,
+      author: null,
+      body,
+      url: null,
+      occurredAt: now,
+      ...extra,
+    });
 
   const seen = new Set(base?.seenComments ?? []);
   const comments = pr.threads

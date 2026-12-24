@@ -25,7 +25,11 @@ describe("resolveModel", () => {
     _resetConfig();
     _setConfigFilePath(null);
     if (tmpConfigPath) {
-      try { fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true }); } catch { /* ignore */ }
+      try {
+        fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true });
+      } catch {
+        /* ignore */
+      }
       tmpConfigPath = null;
     }
   });
@@ -107,7 +111,11 @@ describe("resolveModel", () => {
 
 describe("code defaults", () => {
   it("name only models in the default model list", () => {
-    const used = [...Object.values(STEP_DEFAULT_MODELS), CONFIG_DEFAULTS.slack.chatModel, CONFIG_DEFAULTS.slack.chatProgressModel];
+    const used = [
+      ...Object.values(STEP_DEFAULT_MODELS),
+      CONFIG_DEFAULTS.slack.chatModel,
+      CONFIG_DEFAULTS.slack.chatProgressModel,
+    ];
     expect(used.filter((m) => m && !CONFIG_DEFAULTS.claude.models.includes(m))).toEqual([]);
   });
 });

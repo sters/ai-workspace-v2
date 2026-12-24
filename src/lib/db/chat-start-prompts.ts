@@ -70,10 +70,7 @@ export function insertChatStartPrompt(p: { title: string; content: string }): Ch
   return rowToDomain(st.get.get(Number(result.lastInsertRowid)) as ChatStartPromptRow);
 }
 
-export function updateChatStartPrompt(
-  id: number,
-  p: { title: string; content: string },
-): ChatStartPrompt | null {
+export function updateChatStartPrompt(id: number, p: { title: string; content: string }): ChatStartPrompt | null {
   const st = stmts(getDb());
   const result = st.update.run({ $id: id, $title: p.title, $content: p.content });
   if (result.changes === 0) return null;

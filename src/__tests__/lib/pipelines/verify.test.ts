@@ -12,7 +12,12 @@ vi.mock("@/lib/workspace", () => ({
     { repoName: "widgets", repoPath: "github.com/acme/widgets", worktreePath: "/ws/github.com/acme/widgets" },
   ]),
   detectBaseBranch: vi.fn(async () => "main"),
-  getRepoChanges: vi.fn(async () => ({ currentBranch: "feature", changedFiles: "src/a.ts", diffStat: "", commitLog: "" })),
+  getRepoChanges: vi.fn(async () => ({
+    currentBranch: "feature",
+    changedFiles: "src/a.ts",
+    diffStat: "",
+    commitLog: "",
+  })),
 }));
 vi.mock("@/lib/workspace/reader", () => ({ getReadme: vi.fn(async () => "# README") }));
 vi.mock("@/lib/workspace/prompts", () => ({ ensureSystemPrompt: vi.fn(async () => "/prompts/verifier.md") }));
@@ -54,7 +59,9 @@ function ctxWriting(report: string | null, gaps: Gap[] = []) {
     runChildGroup: vi.fn(),
     emitTerminal: vi.fn(),
     signal: new AbortController().signal,
-    appendPhases: vi.fn((p: PipelinePhase[]) => { appended.push(...p); }),
+    appendPhases: vi.fn((p: PipelinePhase[]) => {
+      appended.push(...p);
+    }),
   } as unknown as PhaseFunctionContext;
   return { ctx, runChild, appended };
 }
@@ -63,7 +70,8 @@ async function runPhase(input: Parameters<typeof buildVerifyPipeline>[0], ctx: P
   return (buildVerifyPipeline(input)[index] as PipelinePhaseFunction).fn(ctx);
 }
 
-const runReview = (input: Parameters<typeof buildVerifyPipeline>[0], ctx: PhaseFunctionContext) => runPhase(input, ctx, 1);
+const runReview = (input: Parameters<typeof buildVerifyPipeline>[0], ctx: PhaseFunctionContext) =>
+  runPhase(input, ctx, 1);
 
 async function writeReport(text: string) {
   await mkdir(path.join(reportsDir(), "20260102-000000"), { recursive: true });
@@ -141,12 +149,20 @@ describe("verify pipeline", () => {
   it("sends the gaps a run can close back to the verifier for one more round", async () => {
     await writeReport("# the report");
     const { ctx, appended } = ctxWriting(null, [
-      { item: "Orders page", problem: "Only the empty list was shown", fix: "Seed one order locally and reload", needsPerson: false },
+      {
+        item: "Orders page",
+        problem: "Only the empty list was shown",
+        fix: "Seed one order locally and reload",
+        needsPerson: false,
+      },
       { item: "SSO login", problem: "Needs the person's sign-in", fix: "Sign in", needsPerson: true },
     ]);
     await runReview({ workspace: WS, instruction: "check the orders page" }, ctx);
 
-    expect(appended.map((p) => (p as PipelinePhaseFunction).label)).toEqual(["Verify (round 2)", "Review verification (round 2)"]);
+    expect(appended.map((p) => (p as PipelinePhaseFunction).label)).toEqual([
+      "Verify (round 2)",
+      "Review verification (round 2)",
+    ]);
 
     const next = ctxWriting("# round 2");
     await (appended[0] as PipelinePhaseFunction).fn(next.ctx);
@@ -158,7 +174,9 @@ describe("verify pipeline", () => {
 
   it("stops when every gap needs a person, or after the last round", async () => {
     await writeReport("# the report");
-    const onlyPerson = ctxWriting(null, [{ item: "SSO login", problem: "Needs sign-in", fix: "Sign in", needsPerson: true }]);
+    const onlyPerson = ctxWriting(null, [
+      { item: "SSO login", problem: "Needs sign-in", fix: "Sign in", needsPerson: true },
+    ]);
     await runReview({ workspace: WS }, onlyPerson.ctx);
     expect(onlyPerson.appended).toEqual([]);
 

@@ -1,7 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import {
-  buildFixVerifierPrompt,
-} from "@/lib/templates/prompts/fix-verifier";
+import { buildFixVerifierPrompt } from "@/lib/templates/prompts/fix-verifier";
 import type { FixVerifierInput } from "@/types/prompts";
 
 describe("buildFixVerifierPrompt", () => {
@@ -12,10 +10,7 @@ describe("buildFixVerifierPrompt", () => {
     baseBranch: "main",
     reviewTimestamp: "20260728-162200",
     worktreePath: "/tmp/worktree",
-    requestedFixes: [
-      "user-card.tsx:46 — gate the anchor on a defined href",
-      "promote formatDate into @/utils/date",
-    ],
+    requestedFixes: ["user-card.tsx:46 — gate the anchor on a defined href", "promote formatDate into @/utils/date"],
     verifyFilePath: "/tmp/VERIFY-FIXES-repo.md",
   };
 

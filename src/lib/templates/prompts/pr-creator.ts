@@ -198,11 +198,16 @@ ${input.prTemplate}
     ? input.sameRepoSiblings.map((name) => `\`${name}\``).join(", ")
     : null;
   const titlePrefix = input.ticketRef ? `[${input.ticketRef}] ` : "";
-  const composeNote = [
-    "Compose the title from this repository's diff: what this PR changes, not the task or workspace name.",
-    input.ticketRef && `Open it with \`[${input.ticketRef}] \`.`,
-    siblings && `Other worktrees of this repository (${siblings}) open their own PRs in the same repository, so name the part of the change this diff delivers, which theirs do not.`,
-  ].filter(Boolean).join(" ") + `
+  const composeNote =
+    [
+      "Compose the title from this repository's diff: what this PR changes, not the task or workspace name.",
+      input.ticketRef && `Open it with \`[${input.ticketRef}] \`.`,
+      siblings &&
+        `Other worktrees of this repository (${siblings}) open their own PRs in the same repository, so name the part of the change this diff delivers, which theirs do not.`,
+    ]
+      .filter(Boolean)
+      .join(" ") +
+    `
 
 Titles in this shape (examples of the form only, not of your change):
 

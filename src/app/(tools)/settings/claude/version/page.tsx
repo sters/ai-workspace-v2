@@ -14,10 +14,7 @@ export default function ClaudeVersionPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Claude Version"
-        onRefresh={() => mutate()}
-      />
+      <PageHeader title="Claude Version" onRefresh={() => mutate()} />
       <FetchStatus
         isLoading={isLoading}
         error={error}

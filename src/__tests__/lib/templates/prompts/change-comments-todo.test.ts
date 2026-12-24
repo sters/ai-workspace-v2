@@ -17,7 +17,14 @@ describe("buildChangeCommentsTodoInstruction", () => {
   it("sends each comment to its own repository's TODO file, with the lines it is about", () => {
     const text = buildChangeCommentsTodoInstruction([
       web,
-      { ...web, id: "2", repoPath: "github.com/acme/api", repoName: "api", filePath: "main.go", comment: "Handle the error." },
+      {
+        ...web,
+        id: "2",
+        repoPath: "github.com/acme/api",
+        repoName: "api",
+        filePath: "main.go",
+        comment: "Handle the error.",
+      },
     ]);
     const first = text.slice(text.indexOf("### 1."), text.indexOf("### 2."));
     expect(first).toContain("`TODO-web.md`");

@@ -13,13 +13,7 @@ const AUTO_SAVE_INTERVAL_MS = 60_000;
 /** Module-level cache to survive tab switches (component remount). */
 const contentCache = new Map<string, string>();
 
-export function MemoEditor({
-  workspaceName,
-  workspacePath,
-}: {
-  workspaceName: string;
-  workspacePath: string;
-}) {
+export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: string; workspacePath: string }) {
   const { content: initialContent, isLoading } = useMemoContent(workspaceName);
   const startAndNavigate = useStartAndNavigate(workspaceName);
 
@@ -101,11 +95,14 @@ export function MemoEditor({
     return () => window.removeEventListener("beforeunload", handler);
   }, [workspaceName]);
 
-  const handleEditorChange = useCallback((value: string | undefined) => {
-    contentRef.current = value ?? "";
-    contentCache.set(workspaceName, contentRef.current);
-    isDirty.current = true;
-  }, [workspaceName]);
+  const handleEditorChange = useCallback(
+    (value: string | undefined) => {
+      contentRef.current = value ?? "";
+      contentCache.set(workspaceName, contentRef.current);
+      isDirty.current = true;
+    },
+    [workspaceName],
+  );
 
   const handleEditorReady = useCallback((ed: editor.IStandaloneCodeEditor) => {
     editorRef.current = ed;
@@ -123,10 +120,13 @@ export function MemoEditor({
     return editor.getModel()?.getValueInRange(selection) ?? null;
   }, []);
 
-  const buildPrompt = useCallback((selectedText: string): string => {
-    const extra = askInstruction.trim();
-    return extra ? `${extra}\n\n---\n${selectedText}` : selectedText;
-  }, [askInstruction]);
+  const buildPrompt = useCallback(
+    (selectedText: string): string => {
+      const extra = askInstruction.trim();
+      return extra ? `${extra}\n\n---\n${selectedText}` : selectedText;
+    },
+    [askInstruction],
+  );
 
   const clearInputs = useCallback(() => {
     setAskInstruction("");
@@ -165,11 +165,7 @@ export function MemoEditor({
           placeholder="Additional instruction (optional)"
           className="w-64 px-2 py-1 text-xs"
         />
-        <Button
-          variant="outline"
-          onClick={handleUpdateTodo}
-          disabled={!hasSelection}
-        >
+        <Button variant="outline" onClick={handleUpdateTodo} disabled={!hasSelection}>
           Update TODO
         </Button>
         <div className="ml-auto text-xs text-muted-foreground">

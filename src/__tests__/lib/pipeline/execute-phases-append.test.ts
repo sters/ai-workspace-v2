@@ -108,13 +108,7 @@ describe("execute-phases appendPhases", () => {
     });
 
     expect(phaseInfos).toHaveLength(5);
-    expect(phaseInfos.map((p) => p.label)).toEqual([
-      "Initial",
-      "Appended 1",
-      "Appended 2",
-      "Appended 3",
-      "Appended 4",
-    ]);
+    expect(phaseInfos.map((p) => p.label)).toEqual(["Initial", "Appended 1", "Appended 2", "Appended 3", "Appended 4"]);
   });
 
   it("tags each phase's events with the phase's own label after appendPhases", async () => {
@@ -148,11 +142,14 @@ describe("execute-phases appendPhases", () => {
     // Pull every "running" __phaseUpdate event and check phaseIndex → phaseLabel mapping.
     const runningUpdates = capturedEvents
       .filter((e) => e.type === "status" && e.data.startsWith("__phaseUpdate:"))
-      .map((e) => JSON.parse(e.data.slice("__phaseUpdate:".length)) as {
-        phaseIndex: number;
-        phaseLabel: string;
-        phaseStatus: string;
-      })
+      .map(
+        (e) =>
+          JSON.parse(e.data.slice("__phaseUpdate:".length)) as {
+            phaseIndex: number;
+            phaseLabel: string;
+            phaseStatus: string;
+          },
+      )
       .filter((u) => u.phaseStatus === "running");
 
     expect(runningUpdates).toEqual([
@@ -189,9 +186,7 @@ describe("execute-phases appendPhases", () => {
               kind: "function",
               label: "Cycle 2: Gate",
               fn: async (innerCtx) => {
-                innerCtx.appendPhases([
-                  { kind: "function", label: "Create PR", fn: async () => true },
-                ]);
+                innerCtx.appendPhases([{ kind: "function", label: "Create PR", fn: async () => true }]);
                 return true;
               },
             },
@@ -212,11 +207,14 @@ describe("execute-phases appendPhases", () => {
 
     const updates = capturedEvents
       .filter((e) => e.type === "status" && e.data.startsWith("__phaseUpdate:"))
-      .map((e) => JSON.parse(e.data.slice("__phaseUpdate:".length)) as {
-        phaseIndex: number;
-        phaseLabel: string;
-        phaseStatus: string;
-      });
+      .map(
+        (e) =>
+          JSON.parse(e.data.slice("__phaseUpdate:".length)) as {
+            phaseIndex: number;
+            phaseLabel: string;
+            phaseStatus: string;
+          },
+      );
 
     expect(updates.length).toBeGreaterThan(0);
     for (const u of updates) {

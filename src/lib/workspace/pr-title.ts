@@ -12,7 +12,6 @@ import { runGit, type GitExec } from "./git-exec";
 
 export type { GitExec };
 
-
 /**
  * Ticket references that may be bracketed onto a title. `**Ticket ID**:` is read
  * as one whitespace-delimited token, so the field also arrives holding a URL,
@@ -63,7 +62,10 @@ export async function getSoleCommitSubject(
   const result = await git(["log", "--format=%s", `origin/${baseBranch}..HEAD`], worktreePath);
   if (!result.ok) return null;
 
-  const subjects = result.out.split("\n").map((line) => line.trim()).filter(Boolean);
+  const subjects = result.out
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
   if (subjects.length !== 1) return null;
 
   const subject = subjects[0];

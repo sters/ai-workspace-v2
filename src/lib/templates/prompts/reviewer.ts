@@ -34,13 +34,11 @@ export const TODO_REVIEW_SCHEMA = {
           },
           detail: {
             type: "string",
-            description:
-              "For `risk`, the defect: what breaks, where, and why. For the others, the specific question.",
+            description: "For `risk`, the defect: what breaks, where, and why. For the others, the specific question.",
           },
           suggestedResolution: {
             type: "string",
-            description:
-              "The concrete change to the TODO item, when you can see it. Omit rather than guess.",
+            description: "The concrete change to the TODO item, when you can see it. Omit rather than guess.",
           },
         },
         required: ["kind", "item", "detail"],
@@ -153,11 +151,7 @@ export function buildTodoReviewResolutionInstruction(input: {
 
   const findingLines = input.findings
     .map((f, i) => {
-      const lines = [
-        `${i + 1}. **[${f.kind}]** ${f.item}`,
-        `   - ${KIND_LABELS[f.kind]}`,
-        `   - ${f.detail}`,
-      ];
+      const lines = [`${i + 1}. **[${f.kind}]** ${f.item}`, `   - ${KIND_LABELS[f.kind]}`, `   - ${f.detail}`];
       if (f.suggestedResolution) {
         lines.push(`   - Suggested resolution: ${f.suggestedResolution}`);
       }

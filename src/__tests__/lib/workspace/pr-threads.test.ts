@@ -85,10 +85,28 @@ describe("parsePrView", () => {
 
   it("marks a bot author so it can be told from a person", () => {
     const raw = JSON.stringify({
-      data: { repository: { pullRequest: { reviewThreads: { nodes: [{
-        id: "PRRT_bot", isResolved: false, isOutdated: false, path: "a.ts", line: 1,
-        comments: { nodes: [{ url: "u", author: { login: "lint-helper", __typename: "Bot" }, body: "b", createdAt: "" }] },
-      }] } } } },
+      data: {
+        repository: {
+          pullRequest: {
+            reviewThreads: {
+              nodes: [
+                {
+                  id: "PRRT_bot",
+                  isResolved: false,
+                  isOutdated: false,
+                  path: "a.ts",
+                  line: 1,
+                  comments: {
+                    nodes: [
+                      { url: "u", author: { login: "lint-helper", __typename: "Bot" }, body: "b", createdAt: "" },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
     });
     expect(parseReviewThreads(raw)[0].comments[0].author).toBe("lint-helper[bot]");
   });
@@ -287,9 +305,7 @@ describe("parseConversationComments", () => {
   });
 
   it("drops a node with no id and survives malformed responses", () => {
-    expect(
-      parseConversationComments(response({ comments: { nodes: [{ body: "no id" }] } })),
-    ).toEqual([]);
+    expect(parseConversationComments(response({ comments: { nodes: [{ body: "no id" }] } }))).toEqual([]);
     expect(parseConversationComments("{oops")).toEqual([]);
     expect(parseConversationComments("{}")).toEqual([]);
   });
@@ -310,9 +326,7 @@ describe("parseStatusChecks", () => {
         repository: {
           pullRequest: {
             commits: {
-              nodes: [
-                { commit: { statusCheckRollup: { state: "FAILURE", contexts: { nodes: contexts } } } },
-              ],
+              nodes: [{ commit: { statusCheckRollup: { state: "FAILURE", contexts: { nodes: contexts } } } }],
             },
           },
         },
@@ -351,21 +365,16 @@ describe("parseStatusChecks", () => {
     expect(summary.counts).toMatchObject({ queued: 1, running: 1 });
   });
 
-  it.each(["WAITING", "PENDING", "REQUESTED"])(
-    "reads the %s status as queued rather than as running",
-    (status) => {
-      const raw = response([{ __typename: "CheckRun", name: "x", status, conclusion: null }]);
-      expect(parseStatusChecks(raw).checks[0].state).toBe("queued");
-    },
-  );
+  it.each(["WAITING", "PENDING", "REQUESTED"])("reads the %s status as queued rather than as running", (status) => {
+    const raw = response([{ __typename: "CheckRun", name: "x", status, conclusion: null }]);
+    expect(parseStatusChecks(raw).checks[0].state).toBe("queued");
+  });
 
   it("treats an unrecognized non-completed status as in flight, not as unknown", () => {
     // GitHub can add status values. What must survive is that the run is *not
     // finished*: calling it `unknown` would let the summary report "all passed"
     // while something is still outstanding.
-    const raw = response([
-      { __typename: "CheckRun", name: "new", status: "SOME_NEW_STATE", conclusion: null },
-    ]);
+    const raw = response([{ __typename: "CheckRun", name: "new", status: "SOME_NEW_STATE", conclusion: null }]);
     expect(parseStatusChecks(raw).checks[0].state).toBe("queued");
   });
 
@@ -376,12 +385,7 @@ describe("parseStatusChecks", () => {
       { __typename: "CheckRun", name: "lint", status: "COMPLETED", conclusion: "FAILURE" },
       { __typename: "CheckRun", name: "e2e", status: "IN_PROGRESS", conclusion: null },
     ]);
-    expect(parseStatusChecks(raw).checks.map((c) => c.name)).toEqual([
-      "lint",
-      "e2e",
-      "queued-job",
-      "unit",
-    ]);
+    expect(parseStatusChecks(raw).checks.map((c) => c.name)).toEqual(["lint", "e2e", "queued-job", "unit"]);
   });
 
   it("treats a completed run that needs a human as failing", () => {
@@ -408,13 +412,10 @@ describe("parseStatusChecks", () => {
     });
   });
 
-  it.each(["NEUTRAL", "STALE"])(
-    "leaves the %s conclusion unknown rather than guessing pass or fail",
-    (conclusion) => {
-      const raw = response([{ __typename: "CheckRun", name: "x", status: "COMPLETED", conclusion }]);
-      expect(parseStatusChecks(raw).counts).toMatchObject({ unknown: 1, success: 0, failure: 0 });
-    },
-  );
+  it.each(["NEUTRAL", "STALE"])("leaves the %s conclusion unknown rather than guessing pass or fail", (conclusion) => {
+    const raw = response([{ __typename: "CheckRun", name: "x", status: "COMPLETED", conclusion }]);
+    expect(parseStatusChecks(raw).counts).toMatchObject({ unknown: 1, success: 0, failure: 0 });
+  });
 
   it("reads a legacy StatusContext's own state vocabulary", () => {
     // A commit status has one field and a different enum. PENDING is what CI

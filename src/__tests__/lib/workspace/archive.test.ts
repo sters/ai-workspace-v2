@@ -7,12 +7,29 @@ import type { WorkspacePullRequest } from "@/types/pull-request";
 
 function pr(state: string, repoName = "widgets"): WorkspacePullRequest {
   return {
-    repoName, repoPath: `github.com/acme/${repoName}`, worktreePath: `/ws/${repoName}`,
-    host: "github.com", owner: "acme", repo: repoName, number: 1,
-    url: `https://github.com/acme/${repoName}/pull/1`, title: "t", state, isDraft: false,
-    headRefName: "feat", headSha: "aaa", baseRefName: "main", author: "me", updatedAt: "",
-    mergeable: "MERGEABLE", threads: [],
-    checks: { checks: [], counts: { success: 0, failure: 0, running: 0, queued: 0, skipped: 0, cancelled: 0, unknown: 0 }, reported: false },
+    repoName,
+    repoPath: `github.com/acme/${repoName}`,
+    worktreePath: `/ws/${repoName}`,
+    host: "github.com",
+    owner: "acme",
+    repo: repoName,
+    number: 1,
+    url: `https://github.com/acme/${repoName}/pull/1`,
+    title: "t",
+    state,
+    isDraft: false,
+    headRefName: "feat",
+    headSha: "aaa",
+    baseRefName: "main",
+    author: "me",
+    updatedAt: "",
+    mergeable: "MERGEABLE",
+    threads: [],
+    checks: {
+      checks: [],
+      counts: { success: 0, failure: 0, running: 0, queued: 0, skipped: 0, cancelled: 0, unknown: 0 },
+      reported: false,
+    },
   };
 }
 
@@ -42,14 +59,17 @@ describe("archiveWorkspaceWithPrs", () => {
     expect(d.startHarvest).not.toHaveBeenCalled();
   });
 
-  it.each(["review", "research"])("archives a %s workspace without touching the PRs it checked out", async (taskType) => {
-    const d = deps([pr("OPEN")], { taskType: async () => taskType });
-    const result = await archiveWorkspaceWithPrs("ws", { closeOpenPrs: true }, d);
-    expect(isWorkspaceArchived("ws")).toBe(true);
-    expect(d.closePullRequest).not.toHaveBeenCalled();
-    expect(d.deleteBranch).not.toHaveBeenCalled();
-    expect(result.closed).toEqual([]);
-  });
+  it.each(["review", "research"])(
+    "archives a %s workspace without touching the PRs it checked out",
+    async (taskType) => {
+      const d = deps([pr("OPEN")], { taskType: async () => taskType });
+      const result = await archiveWorkspaceWithPrs("ws", { closeOpenPrs: true }, d);
+      expect(isWorkspaceArchived("ws")).toBe(true);
+      expect(d.closePullRequest).not.toHaveBeenCalled();
+      expect(d.deleteBranch).not.toHaveBeenCalled();
+      expect(result.closed).toEqual([]);
+    },
+  );
 
   it("closes open PRs, deletes their branches, marks the close as aiw's, then archives and harvests", async () => {
     const d = deps([pr("OPEN")]);
@@ -63,20 +83,32 @@ describe("archiveWorkspaceWithPrs", () => {
   });
 
   it("stays unarchived when a close fails", async () => {
-    const d = deps([pr("OPEN")], { closePullRequest: async () => { throw new Error("gh: forbidden"); } });
+    const d = deps([pr("OPEN")], {
+      closePullRequest: async () => {
+        throw new Error("gh: forbidden");
+      },
+    });
     await expect(archiveWorkspaceWithPrs("ws", { closeOpenPrs: true }, d)).rejects.toThrow("forbidden");
     expect(isWorkspaceArchived("ws")).toBe(false);
   });
 
   it("archives anyway when only the branch deletion fails, and says so", async () => {
-    const d = deps([pr("OPEN")], { deleteBranch: async () => { throw new Error("protected"); } });
+    const d = deps([pr("OPEN")], {
+      deleteBranch: async () => {
+        throw new Error("protected");
+      },
+    });
     const result = await archiveWorkspaceWithPrs("ws", { closeOpenPrs: true }, d);
     expect(isWorkspaceArchived("ws")).toBe(true);
     expect(result.warnings[0]).toContain("protected");
   });
 
   it("archives even when the harvest cannot start", async () => {
-    const d = deps([], { startHarvest: () => { throw new Error("Too many concurrent operations"); } });
+    const d = deps([], {
+      startHarvest: () => {
+        throw new Error("Too many concurrent operations");
+      },
+    });
     const result = await archiveWorkspaceWithPrs("ws", {}, d);
     expect(isWorkspaceArchived("ws")).toBe(true);
     expect(result.harvest).toEqual({ error: "Too many concurrent operations" });

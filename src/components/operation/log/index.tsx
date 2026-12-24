@@ -8,28 +8,21 @@ import { EntryRow } from "./entries";
 import { AskInput } from "./ask-input";
 import { PhaseTabBar } from "./phase-tab-bar";
 
-export function OperationLog({
-  operationId,
-  events,
-  isRunning,
-}: OperationLogProps) {
+export function OperationLog({ operationId, events, isRunning }: OperationLogProps) {
   // null = auto mode (follow latest running phase), number/"all" = user-selected
   const [userSelectedTab, setUserSelectedTab] = useState<number | "all" | null>(null);
 
   const entries = useMemo(() => eventsToLogEntries(events), [events]);
 
   // Derive live phase statuses from __phaseUpdate events in the stream
-  const livePhases = useMemo(
-    () => parsePhaseUpdatesFromEntries(entries),
-    [entries],
-  );
+  const livePhases = useMemo(() => parsePhaseUpdatesFromEntries(entries), [entries]);
 
   // Derive active tab: user selection takes priority, otherwise follow latest running phase
   const activePhaseTab = useMemo(() => {
     if (userSelectedTab !== null) return userSelectedTab;
     if (!livePhases) return "all" as const;
     const running = livePhases.filter((p) => p.status === "running");
-    return running.length > 0 ? running[running.length - 1].index : "all" as const;
+    return running.length > 0 ? running[running.length - 1].index : ("all" as const);
   }, [userSelectedTab, livePhases]);
 
   const filteredEntries = useMemo(() => {
@@ -60,9 +53,10 @@ export function OperationLog({
   // then group by childLabel for operation groups/pipelines.
   const nodes = useMemo(() => {
     // In "all" view, filter out __phaseUpdate meta entries for cleaner display
-    const cleanEntries = activePhaseTab === "all" && livePhases
-      ? entries.filter((e) => !(e.kind === "system" && e.content.startsWith("__phaseUpdate:")))
-      : filteredEntries;
+    const cleanEntries =
+      activePhaseTab === "all" && livePhases
+        ? entries.filter((e) => !(e.kind === "system" && e.content.startsWith("__phaseUpdate:")))
+        : filteredEntries;
     const grouped = groupByChildLabel(buildDisplayNodes(cleanEntries), { phaseStatusByLabel });
     // In "all" view with multiple phases, group nodes into phase sections
     if (activePhaseTab === "all" && livePhases && livePhases.length > 1) {
@@ -70,7 +64,6 @@ export function OperationLog({
     }
     return grouped;
   }, [entries, filteredEntries, activePhaseTab, livePhases, phaseStatusByLabel]);
-
 
   if (events.length === 0) {
     return null;
@@ -86,16 +79,10 @@ export function OperationLog({
   return (
     <div className="space-y-2">
       {livePhases && livePhases.length > 0 && (
-        <PhaseTabBar
-          phases={livePhases}
-          activeTab={activePhaseTab}
-          onTabClick={handleTabClick}
-        />
+        <PhaseTabBar phases={livePhases} activeTab={activePhaseTab} onTabClick={handleTabClick} />
       )}
 
-      <div
-        className="max-h-[500px] overflow-y-auto overflow-x-hidden rounded-lg border bg-card p-3 text-sm"
-      >
+      <div className="max-h-[500px] overflow-y-auto overflow-x-hidden rounded-lg border bg-card p-3 text-sm">
         <div className="space-y-1.5">
           {nodes.map((node, i) =>
             node.type === "phase-group" ? (
@@ -106,7 +93,7 @@ export function OperationLog({
               <SubAgentSection key={node.toolUseId} group={node} />
             ) : node.type === "child-group" ? (
               <ChildGroupSection key={node.label} group={node} />
-            ) : null
+            ) : null,
           )}
         </div>
       </div>

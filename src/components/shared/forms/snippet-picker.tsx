@@ -17,10 +17,7 @@ interface SnippetPickerProps {
 export function SnippetPicker({ kind, onInsert, disabled }: SnippetPickerProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const { data } = useSWR<SnippetsResponse>(
-    open ? `/api/snippets?kind=${kind}` : null,
-    fetcher,
-  );
+  const { data } = useSWR<SnippetsResponse>(open ? `/api/snippets?kind=${kind}` : null, fetcher);
 
   const snippets = data?.snippets ?? [];
 

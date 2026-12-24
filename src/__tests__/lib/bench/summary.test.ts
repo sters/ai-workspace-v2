@@ -2,7 +2,14 @@ import { describe, expect, it } from "bun:test";
 import { summarizeBench } from "@/lib/bench/summary";
 
 const attempt = (config: string, n: number, ok: boolean, costUsd: number, outputTokens: number) => ({
-  label: `${config} #${n}`, config, ok, text: ok ? "{}" : "", costUsd, durationMs: costUsd * 1000, outputTokens, numTurns: n,
+  label: `${config} #${n}`,
+  config,
+  ok,
+  text: ok ? "{}" : "",
+  costUsd,
+  durationMs: costUsd * 1000,
+  outputTokens,
+  numTurns: n,
 });
 
 describe("summarizeBench", () => {

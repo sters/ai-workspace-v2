@@ -18,16 +18,19 @@ export const LESSON_DISTILLATION_SCHEMA = {
           section: {
             type: "string",
             enum: ["implementation", "review"],
-            description: "implementation: how to make changes here. review: what to check, or not flag, when reviewing changes here.",
+            description:
+              "implementation: how to make changes here. review: what to check, or not flag, when reviewing changes here.",
           },
           text: {
             type: "string",
-            description: "The lesson as one imperative sentence a future agent can act on, with the reason after a dash. Empty for reinforce and challenge.",
+            description:
+              "The lesson as one imperative sentence a future agent can act on, with the reason after a dash. Empty for reinforce and challenge.",
           },
           targetIds: {
             type: "array",
             items: { type: "string" },
-            description: "reinforce: exactly the one id it repeats. merge: the approved or candidate ids it replaces. challenge: exactly the one approved id it disputes. new: empty.",
+            description:
+              "reinforce: exactly the one id it repeats. merge: the approved or candidate ids it replaces. challenge: exactly the one approved id it disputes. new: empty.",
           },
           evidence: {
             type: "array",

@@ -14,7 +14,11 @@ export function PrEventTimeline({ workspaceName }: { workspaceName: string }) {
   if (events.length === 0) return null;
 
   return (
-    <CollapsibleSection title={<span className="text-sm font-medium">PR activity</span>} badge={<span className="text-xs text-muted-foreground">{events.length}</span>} defaultOpen={false}>
+    <CollapsibleSection
+      title={<span className="text-sm font-medium">PR activity</span>}
+      badge={<span className="text-xs text-muted-foreground">{events.length}</span>}
+      defaultOpen={false}
+    >
       <ul className="space-y-1 text-xs">
         {events.map((e) => (
           <li key={e.id} className="flex gap-2">

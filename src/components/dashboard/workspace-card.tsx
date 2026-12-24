@@ -34,16 +34,29 @@ export function WorkspaceCard({
   onArchive?: () => void;
   children?: React.ReactNode;
 }) {
-  const { name, title, taskType, ticketId, date, repoCount, overallProgress, totalCompleted, totalItems, lastModified } =
-    workspace;
+  const {
+    name,
+    title,
+    taskType,
+    ticketId,
+    date,
+    repoCount,
+    overallProgress,
+    totalCompleted,
+    totalItems,
+    lastModified,
+  } = workspace;
 
   return (
     <div className={`relative group${archived ? " opacity-60" : ""}`}>
       <Link
         href={`/workspace/${encodeURIComponent(name)}`}
-        className={cardVariants("default", `block transition-colors hover:bg-accent/50${
-          isAsking ? " border-orange-400/50" : isRunning ? " border-primary/50" : ""
-        }`)}
+        className={cardVariants(
+          "default",
+          `block transition-colors hover:bg-accent/50${
+            isAsking ? " border-orange-400/50" : isRunning ? " border-primary/50" : ""
+          }`,
+        )}
       >
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-2">
@@ -60,9 +73,7 @@ export function WorkspaceCard({
             <h3 className="truncate font-semibold">{title}</h3>
             <span className="shrink-0 text-sm text-muted-foreground">{name}</span>
             {archived && (
-              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                Archived
-              </span>
+              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">Archived</span>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -94,11 +105,7 @@ export function WorkspaceCard({
           title={archived ? "Unarchive workspace" : "Archive workspace"}
           className="absolute right-2 top-2 hidden rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground group-hover:block"
         >
-          {archived ? (
-            <ArchiveRestore className="h-4 w-4" />
-          ) : (
-            <Archive className="h-4 w-4" />
-          )}
+          {archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
         </button>
       )}
     </div>

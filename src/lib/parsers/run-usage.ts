@@ -20,7 +20,10 @@ type ModelUsage = z.infer<typeof modelUsageSchema>;
 export function totalModelUsage(byModel: ModelUsage): Omit<RunUsage, "durationMs" | "numTurns"> {
   const entries = Object.entries(byModel);
   const sum = (pick: (u: ModelUsage[string]) => number) => entries.reduce((n, [, u]) => n + pick(u), 0);
-  const top = entries.reduce<(typeof entries)[number] | undefined>((best, e) => (!best || e[1].costUSD > best[1].costUSD ? e : best), undefined);
+  const top = entries.reduce<(typeof entries)[number] | undefined>(
+    (best, e) => (!best || e[1].costUSD > best[1].costUSD ? e : best),
+    undefined,
+  );
   return {
     model: top?.[0] ?? null,
     costUsd: sum((u) => u.costUSD),

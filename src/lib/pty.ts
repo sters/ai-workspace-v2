@@ -67,11 +67,7 @@ export function spawnTerminal(
  * Collect output from the terminal, waiting until output stabilizes
  * (no new data for `settleMs`) or `maxMs` elapses.
  */
-export function collectOutput(
-  listeners: Set<DataListener>,
-  settleMs = 2000,
-  maxMs = 30000,
-): Promise<string> {
+export function collectOutput(listeners: Set<DataListener>, settleMs = 2000, maxMs = 30000): Promise<string> {
   return new Promise((resolve) => {
     let buffer = "";
     let settleTimer: ReturnType<typeof setTimeout> | undefined;

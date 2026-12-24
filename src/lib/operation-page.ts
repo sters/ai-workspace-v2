@@ -11,9 +11,7 @@ import type { OperationListItem } from "@/types/operation";
  * tasks, discovery, and operations of a deleted workspace — are filed under a
  * label that names no workspace and get a page of their own.
  */
-export type OperationPage =
-  | { kind: "workspace"; href: string }
-  | { kind: "standalone"; operation: OperationListItem };
+export type OperationPage = { kind: "workspace"; href: string } | { kind: "standalone"; operation: OperationListItem };
 
 /** Same test as the workspace listing: a directory with a README. */
 async function isWorkspace(name: string): Promise<boolean> {
@@ -22,8 +20,7 @@ async function isWorkspace(name: string): Promise<boolean> {
 }
 
 export async function resolveOperationPage(id: string): Promise<OperationPage | null> {
-  const operation =
-    getOperationSummaries().find((op) => op.id === id) ?? getOperationListItem(id);
+  const operation = getOperationSummaries().find((op) => op.id === id) ?? getOperationListItem(id);
   if (!operation) return null;
   if (await isWorkspace(operation.workspace)) {
     return {

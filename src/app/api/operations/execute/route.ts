@@ -15,15 +15,16 @@ export async function POST(request: Request) {
   const repos = await listWorkspaceRepos(workspace);
 
   if (repos.length === 0) {
-    return Response.json(
-      { error: "No repositories found in workspace" },
-      { status: 400 }
-    );
+    return Response.json({ error: "No repositories found in workspace" }, { status: 400 });
   }
 
   try {
     const phases = await buildExecutePipeline({ workspace, repository: data.repository });
-    const operation = startOperationPipeline("execute", workspace, phases, undefined,
+    const operation = startOperationPipeline(
+      "execute",
+      workspace,
+      phases,
+      undefined,
       data.repository ? { repo: data.repository } : undefined,
     );
     return Response.json(operation);

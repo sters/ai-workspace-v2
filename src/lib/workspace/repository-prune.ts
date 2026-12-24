@@ -15,11 +15,7 @@ import { getWorkspaceDir } from "../config";
 import { execArgs, repoDir } from "./helpers";
 import { listAllRepositories } from "./git";
 import { invalidateSelectableRepositories } from "./selectable-repositories";
-import type {
-  RepositoryPruneCandidate,
-  RepositoryPruneOutcome,
-  RepositoryUsage,
-} from "@/types/repository-prune";
+import type { RepositoryPruneCandidate, RepositoryPruneOutcome, RepositoryUsage } from "@/types/repository-prune";
 
 /**
  * Signals inside the clone that the tooling moves, newest wins. `FETCH_HEAD` is
@@ -92,23 +88,25 @@ export async function listRepositoryUsage(repoPath: string): Promise<RepositoryU
 
 /** Every clone under `repositories/`, least recently referenced first. */
 export async function listRepositoryPruneCandidates(): Promise<RepositoryPruneCandidate[]> {
-  const candidates = await Promise.all((await listAllRepositories()).map(async (repo) => {
-    const repoAbsPath = path.join(repoDir(), repo.repoPath);
-    let usedBy: RepositoryUsage[] = [];
-    let usageError: string | undefined;
-    try {
-      usedBy = await listRepositoryUsage(repo.repoPath);
-    } catch (err) {
-      usageError = err instanceof Error ? err.message : String(err);
-    }
-    return {
-      repoPath: repo.repoPath,
-      repoName: repo.repoName,
-      lastReferencedAt: (await lastReferencedAt(repoAbsPath)).toISOString(),
-      usedBy,
-      ...(usageError ? { usageError } : {}),
-    };
-  }));
+  const candidates = await Promise.all(
+    (await listAllRepositories()).map(async (repo) => {
+      const repoAbsPath = path.join(repoDir(), repo.repoPath);
+      let usedBy: RepositoryUsage[] = [];
+      let usageError: string | undefined;
+      try {
+        usedBy = await listRepositoryUsage(repo.repoPath);
+      } catch (err) {
+        usageError = err instanceof Error ? err.message : String(err);
+      }
+      return {
+        repoPath: repo.repoPath,
+        repoName: repo.repoName,
+        lastReferencedAt: (await lastReferencedAt(repoAbsPath)).toISOString(),
+        usedBy,
+        ...(usageError ? { usageError } : {}),
+      };
+    }),
+  );
 
   return candidates.sort((a, b) => a.lastReferencedAt.localeCompare(b.lastReferencedAt));
 }
@@ -157,11 +155,7 @@ export async function pruneRepositories(repoPaths: string[]): Promise<Repository
   return outcomes;
 }
 
-async function pruneRepository(
-  repoPath: string,
-  base: string,
-  resolvedBase: string,
-): Promise<RepositoryPruneOutcome> {
+async function pruneRepository(repoPath: string, base: string, resolvedBase: string): Promise<RepositoryPruneOutcome> {
   const repoAbsPath = path.resolve(base, repoPath);
   if (!isInside(base, repoAbsPath) || !isInside(resolvedBase, await realPathOrSelf(repoAbsPath))) {
     return refuse(repoPath, "Not a path inside repositories/.");

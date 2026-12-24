@@ -18,9 +18,7 @@ vi.mock("@/lib/api", () => ({
 
 import { RepositoryPruneList } from "@/components/utilities/repository-prune-list";
 
-function candidate(
-  overrides: Partial<RepositoryPruneCandidate> = {},
-): RepositoryPruneCandidate {
+function candidate(overrides: Partial<RepositoryPruneCandidate> = {}): RepositoryPruneCandidate {
   return {
     repoPath: "github.com/acme/widgets",
     repoName: "widgets",
@@ -88,10 +86,7 @@ describe("RepositoryPruneList", () => {
 
   it("posts only the ticked clones", async () => {
     const user = userEvent.setup();
-    listing([
-      candidate(),
-      candidate({ repoPath: "github.com/acme/gadgets", repoName: "gadgets" }),
-    ]);
+    listing([candidate(), candidate({ repoPath: "github.com/acme/gadgets", repoName: "gadgets" })]);
     render(<RepositoryPruneList />);
 
     await user.click(screen.getByRole("checkbox", { name: "github.com/acme/gadgets" }));

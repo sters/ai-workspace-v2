@@ -39,11 +39,9 @@ const ACTIVITY_RANK: Record<ChatActivity, number> = {
  * anything is working there, not whether everything is.
  */
 export function useChatSessions() {
-  const { data, mutate } = useSWR<ChatSessionInfo[]>(
-    "/api/chat-sessions",
-    fetcher,
-    { refreshInterval: REFRESH_INTERVAL_MS },
-  );
+  const { data, mutate } = useSWR<ChatSessionInfo[]>("/api/chat-sessions", fetcher, {
+    refreshInterval: REFRESH_INTERVAL_MS,
+  });
 
   const sessions = data ?? [];
   const chatActivity = new Map<string, ChatActivity>();

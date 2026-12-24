@@ -62,9 +62,7 @@ describe("quickSearchWorkspaces", () => {
     mockPathExists.mockImplementation((p: string) => {
       return p === "/mock/workspace" || p === "/mock/workspace/ws1/README.md";
     });
-    mockReaddir.mockReturnValue([
-      { name: "ws1", isDirectory: () => true },
-    ]);
+    mockReaddir.mockReturnValue([{ name: "ws1", isDirectory: () => true }]);
     setupBunFileMock({
       "/mock/workspace/ws1/README.md": "# My Project\nThis is a test workspace\nAnother line",
     });
@@ -83,9 +81,7 @@ describe("quickSearchWorkspaces", () => {
     mockPathExists.mockImplementation((p: string) => {
       return p === "/mock/workspace" || p === "/mock/workspace/ws1/README.md";
     });
-    mockReaddir.mockReturnValue([
-      { name: "ws1", isDirectory: () => true },
-    ]);
+    mockReaddir.mockReturnValue([{ name: "ws1", isDirectory: () => true }]);
     setupBunFileMock({
       "/mock/workspace/ws1/README.md": "# Title\nSome TEXT here\nMore text",
     });
@@ -101,9 +97,7 @@ describe("quickSearchWorkspaces", () => {
     mockPathExists.mockImplementation((p: string) => {
       return p === "/mock/workspace" || p === "/mock/workspace/ws1/README.md";
     });
-    mockReaddir.mockReturnValue([
-      { name: "ws1", isDirectory: () => true },
-    ]);
+    mockReaddir.mockReturnValue([{ name: "ws1", isDirectory: () => true }]);
     setupBunFileMock({
       "/mock/workspace/ws1/README.md": "# Title\nNo matching content here",
     });
@@ -114,11 +108,7 @@ describe("quickSearchWorkspaces", () => {
 
   it("searches across multiple workspaces", async () => {
     mockPathExists.mockImplementation((p: string) => {
-      return (
-        p === "/mock/workspace" ||
-        p === "/mock/workspace/ws1/README.md" ||
-        p === "/mock/workspace/ws2/README.md"
-      );
+      return p === "/mock/workspace" || p === "/mock/workspace/ws1/README.md" || p === "/mock/workspace/ws2/README.md";
     });
     mockReaddir.mockReturnValue([
       { name: "ws1", isDirectory: () => true },
@@ -136,9 +126,7 @@ describe("quickSearchWorkspaces", () => {
 
   it("skips non-directory entries", async () => {
     mockPathExists.mockReturnValue(true);
-    mockReaddir.mockReturnValue([
-      { name: "file.txt", isDirectory: () => false },
-    ]);
+    mockReaddir.mockReturnValue([{ name: "file.txt", isDirectory: () => false }]);
 
     const results = await quickSearchWorkspaces("anything");
     expect(results).toEqual([]);
@@ -148,9 +136,7 @@ describe("quickSearchWorkspaces", () => {
     mockPathExists.mockImplementation((p: string) => {
       return p === "/mock/workspace" || p === "/mock/workspace/ws1/README.md";
     });
-    mockReaddir.mockReturnValue([
-      { name: "ws1", isDirectory: () => true },
-    ]);
+    mockReaddir.mockReturnValue([{ name: "ws1", isDirectory: () => true }]);
     setupBunFileMock({
       "/mock/workspace/ws1/README.md": "# Task: My Cool Project\nSome searchable content",
     });

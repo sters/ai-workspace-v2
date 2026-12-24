@@ -1,11 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "bun:test";
 import { OperationCard } from "@/components/workspace/operation-card";
-import type {
-  OperationEvent,
-  OperationListItem,
-  OperationResultSummary,
-} from "@/types/operation";
+import type { OperationEvent, OperationListItem, OperationResultSummary } from "@/types/operation";
 
 let sseEvents: OperationEvent[] = [];
 vi.mock("@/hooks/use-sse", () => ({
@@ -23,10 +19,7 @@ function resultEvent(content: string, childLabel: string): OperationEvent {
   };
 }
 
-function renderCard(
-  resultSummary: OperationResultSummary,
-  events: OperationEvent[] = [],
-) {
+function renderCard(resultSummary: OperationResultSummary, events: OperationEvent[] = []) {
   sseEvents = events;
   const operation: OperationListItem = {
     id: "op-1",
@@ -37,13 +30,7 @@ function renderCard(
     completedAt: "2026-09-23T00:05:00.000Z",
     resultSummary,
   };
-  render(
-    <OperationCard
-      operation={operation}
-      onStartOperation={vi.fn()}
-      onCancel={vi.fn()}
-    />,
-  );
+  render(<OperationCard operation={operation} onStartOperation={vi.fn()} onCancel={vi.fn()} />);
 }
 
 describe("OperationCard results", () => {
@@ -113,9 +100,6 @@ describe("OperationCard retry", () => {
   });
 
   it("starts over when the init never created a workspace", () => {
-    expect(clickRetry({ inputs: initInputs })).toEqual([
-      "autonomous",
-      { workspace: "", ...initInputs },
-    ]);
+    expect(clickRetry({ inputs: initInputs })).toEqual(["autonomous", { workspace: "", ...initInputs }]);
   });
 });

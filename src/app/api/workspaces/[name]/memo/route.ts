@@ -9,10 +9,7 @@ function getMemoPath(name: string): string {
   return path.join(getWorkspaceDir(), name, "artifacts", "memo.md");
 }
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ name: string }> },
-) {
+export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name: rawName } = await params;
   const name = decodeURIComponent(rawName);
   if (name.includes("..") || name.includes("/") || name.includes("\\")) {
@@ -20,17 +17,12 @@ export async function GET(
   }
 
   const memoPath = getMemoPath(name);
-  const content = await pathExists(memoPath)
-    ? await readFile(memoPath, "utf-8")
-    : "";
+  const content = (await pathExists(memoPath)) ? await readFile(memoPath, "utf-8") : "";
 
   return Response.json({ content });
 }
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ name: string }> },
-) {
+export async function POST(request: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name: rawName } = await params;
   const name = decodeURIComponent(rawName);
   if (name.includes("..") || name.includes("/") || name.includes("\\")) {

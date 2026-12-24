@@ -28,11 +28,7 @@ describe("migration: documented defaults match the real defaults", () => {
 
 describe("migration: model support", () => {
   it("model is valid in operations section (not commented out)", () => {
-    const input = [
-      "operations:",
-      "  model: sonnet",
-      "",
-    ].join("\n");
+    const input = ["operations:", "  model: sonnet", ""].join("\n");
     const result = migrateConfigContent(input);
     const lines = result.split("\n");
     const activeLine = lines.find((l) => /^\s{2}model: sonnet$/.test(l));
@@ -76,22 +72,14 @@ describe("migration: model support", () => {
   });
 
   it("adds suggest section when missing", () => {
-    const input = [
-      "operations:",
-      "  bestOfN: 3",
-      "",
-    ].join("\n");
+    const input = ["operations:", "  bestOfN: 3", ""].join("\n");
     const result = migrateConfigContent(input);
     expect(result).toContain("# suggest:");
     expect(result).toContain("#   enabled: true");
   });
 
   it("preserves user-set suggest.enabled = false", () => {
-    const input = [
-      "suggest:",
-      "  enabled: false",
-      "",
-    ].join("\n");
+    const input = ["suggest:", "  enabled: false", ""].join("\n");
     const result = migrateConfigContent(input);
     expect(result).toContain("suggest:");
     expect(result).toContain("  enabled: false");
@@ -100,7 +88,10 @@ describe("migration: model support", () => {
   it("documents the default pairing of every step type", () => {
     const result = migrateConfigContent("operations:\n  maxConcurrent: 3\n");
     // A step type missing here means the hint block drifted from STEP_DEFAULT_MODELS.
-    const block = result.slice(result.indexOf("Built-in step defaults"), result.indexOf("Per-operation-type overrides"));
+    const block = result.slice(
+      result.indexOf("Built-in step defaults"),
+      result.indexOf("Per-operation-type overrides"),
+    );
     const named = new Set(block.match(/[a-z]+(?:-[a-z]+)+|\bexecute\b|\bresearch\b|(?<!-)\bverify\b(?!-)/g));
     for (const step of Object.values(STEP_TYPES)) expect(named, step).toContain(step);
     // The defaults pin full IDs, so no pairing names a bare alias.
@@ -153,14 +144,7 @@ describe("migration: old config upgrade", () => {
       ],
     },
   ])("replaces the $name with the current hint block", ({ oldHint }) => {
-    const input = [
-      "operations:",
-      "  bestOfN: 0",
-      ...oldHint,
-      "",
-      "editor: code {path}",
-      "",
-    ].join("\n");
+    const input = ["operations:", "  bestOfN: 0", ...oldHint, "", "editor: code {path}", ""].join("\n");
     const result = migrateConfigContent(input);
     expect(result).toContain("#   # Built-in step defaults");
     expect(result).toContain("cost-per-task");

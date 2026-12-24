@@ -37,15 +37,13 @@ type CheckoutGroup = { leader: Pending; followers: Repo[] };
  * that still need discovery. A README that cannot be read or written leaves
  * every repository to discovery.
  */
-async function applyCachedConstraints(
-  ctx: PhaseFunctionContext,
-  wsPath: string,
-  repos: Repo[],
-): Promise<Pending[]> {
-  const located = await Promise.all(repos.map(async (repo) => {
-    const entry = await locateRepoConstraintsCache(repo.worktreePath);
-    return { repo, entry, cached: entry ? await readRepoConstraintsCache(entry) : null };
-  }));
+async function applyCachedConstraints(ctx: PhaseFunctionContext, wsPath: string, repos: Repo[]): Promise<Pending[]> {
+  const located = await Promise.all(
+    repos.map(async (repo) => {
+      const entry = await locateRepoConstraintsCache(repo.worktreePath);
+      return { repo, entry, cached: entry ? await readRepoConstraintsCache(entry) : null };
+    }),
+  );
   const hits = located.filter((l) => l.cached);
   const misses = located.filter((l) => !l.cached).map(({ repo, entry }) => ({ repo, entry }));
   if (hits.length === 0) return misses;
@@ -146,9 +144,7 @@ export function buildDiscoverConstraintsPhase(input: {
         return true;
       }
       if (undeclared.length < input.repos.length) {
-        const skipped = input.repos
-          .filter((r) => declared.has(r.repoName))
-          .map((r) => r.repoName);
+        const skipped = input.repos.filter((r) => declared.has(r.repoName)).map((r) => r.repoName);
         ctx.emitStatus(`Constraints already declared for ${skipped.join(", ")}`);
       }
 

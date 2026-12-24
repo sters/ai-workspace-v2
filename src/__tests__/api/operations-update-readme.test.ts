@@ -7,7 +7,9 @@ const mockReleaseInterject = vi.fn();
 const mockKillAndAwait = vi.fn();
 const mockScheduleAutonomousRekick = vi.fn();
 class ConcurrencyLimitError extends Error {
-  constructor(n: number) { super(`limit ${n}`); }
+  constructor(n: number) {
+    super(`limit ${n}`);
+  }
 }
 
 vi.mock("@/lib/pipeline", () => ({

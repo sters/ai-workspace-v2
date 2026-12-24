@@ -22,17 +22,11 @@ export async function POST(request: Request) {
       data = JSON.parse(text);
     } catch {
       console.error(`[chat-sessions/kill] Non-JSON response (${res.status}): ${text}`);
-      return Response.json(
-        { error: `Chat server returned unexpected response: ${text}` },
-        { status: 502 }
-      );
+      return Response.json({ error: `Chat server returned unexpected response: ${text}` }, { status: 502 });
     }
     return Response.json(data, { status: res.status });
   } catch (err) {
     console.error("[chat-sessions/kill] Chat server unreachable:", err);
-    return Response.json(
-      { error: "Chat server unreachable" },
-      { status: 502 }
-    );
+    return Response.json({ error: "Chat server unreachable" }, { status: 502 });
   }
 }

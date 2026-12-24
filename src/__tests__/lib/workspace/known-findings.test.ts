@@ -178,9 +178,7 @@ describe("appendKnownFindings", () => {
   });
 
   it("drops entries with an empty summary", async () => {
-    const added = await appendKnownFindings("/ws/feature-x", [
-      { kind: "deferred", summary: "   ", reason: "nothing" },
-    ]);
+    const added = await appendKnownFindings("/ws/feature-x", [{ kind: "deferred", summary: "   ", reason: "nothing" }]);
     expect(added).toEqual([]);
     expect(mockBunWrite).not.toHaveBeenCalled();
   });

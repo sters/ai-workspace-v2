@@ -3,11 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { ARTIFACT_MAX_BYTES } from "@/lib/constants";
-import {
-  listArtifacts,
-  readArtifact,
-  resolveArtifactPath,
-} from "@/lib/workspace/artifacts";
+import { listArtifacts, readArtifact, resolveArtifactPath } from "@/lib/workspace/artifacts";
 
 let wsPath: string;
 let artifactsDir: string;
@@ -103,9 +99,7 @@ describe("listArtifacts", () => {
 
 describe("resolveArtifactPath", () => {
   it("resolves a path inside the artifacts directory", async () => {
-    expect(await resolveArtifactPath(wsPath, "reviews/SUMMARY.md")).toBe(
-      path.join(artifactsDir, "reviews/SUMMARY.md"),
-    );
+    expect(await resolveArtifactPath(wsPath, "reviews/SUMMARY.md")).toBe(path.join(artifactsDir, "reviews/SUMMARY.md"));
   });
 
   it("refuses a parent-directory escape", async () => {

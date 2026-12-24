@@ -33,17 +33,16 @@ export function startChatServer(port: number) {
   store.__chatGcTimer = setInterval(runGc, GC_INTERVAL_MS);
 
   const live = new Set([...store.__chatSessions!.values()].filter((s) => !s.exited).map((s) => s.cliSessionId));
-  settleOrphanedChatCosts(live).catch((err) => console.warn("[chat-server] Failed to settle orphaned chat costs:", err));
+  settleOrphanedChatCosts(live).catch((err) =>
+    console.warn("[chat-server] Failed to settle orphaned chat costs:", err),
+  );
 
   // Watch for sessions that stop working, so the sidebar's blue→muted flip also
   // reaches the user as a push notification.
   if (store.__chatWaitingTimer) {
     clearInterval(store.__chatWaitingTimer);
   }
-  store.__chatWaitingTimer = setInterval(
-    () => notifyWaitingSessions(),
-    CHAT_WAITING_POLL_MS,
-  );
+  store.__chatWaitingTimer = setInterval(() => notifyWaitingSessions(), CHAT_WAITING_POLL_MS);
 
   const server = Bun.serve<WsData>({
     port,

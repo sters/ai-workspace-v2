@@ -75,9 +75,7 @@ describe("pipeline GC", () => {
     expect(ops.has("old-1")).toBe(true);
 
     // Starting a new pipeline triggers GC
-    startOperationPipeline("init", "test2", [
-      { kind: "function", label: "test", fn: async () => true },
-    ]);
+    startOperationPipeline("init", "test2", [{ kind: "function", label: "test", fn: async () => true }]);
 
     expect(ops.has("old-1")).toBe(false);
   });
@@ -122,9 +120,7 @@ describe("pipeline concurrency", () => {
     }
 
     expect(() => {
-      startOperationPipeline("init", "one-too-many", [
-        { kind: "function", label: "test", fn: async () => true },
-      ]);
+      startOperationPipeline("init", "one-too-many", [{ kind: "function", label: "test", fn: async () => true }]);
     }).toThrow(ConcurrencyLimitError);
   });
 
@@ -146,9 +142,7 @@ describe("pipeline concurrency", () => {
     }
 
     expect(() => {
-      startOperationPipeline("init", "ok", [
-        { kind: "function", label: "test", fn: async () => true },
-      ]);
+      startOperationPipeline("init", "ok", [{ kind: "function", label: "test", fn: async () => true }]);
     }).not.toThrow();
   });
 });
@@ -164,9 +158,7 @@ describe("pipeline archive", () => {
   it("unarchives the workspace an operation starts on", () => {
     archiveWorkspace("ws-1");
 
-    startOperationPipeline("execute", "ws-1", [
-      { kind: "function", label: "test", fn: async () => true },
-    ]);
+    startOperationPipeline("execute", "ws-1", [{ kind: "function", label: "test", fn: async () => true }]);
 
     expect(isWorkspaceArchived("ws-1")).toBe(false);
   });
@@ -174,9 +166,7 @@ describe("pipeline archive", () => {
   it("keeps a workspace being deleted archived", () => {
     archiveWorkspace("ws-1");
 
-    startOperationPipeline("delete", "ws-1", [
-      { kind: "function", label: "test", fn: async () => true },
-    ]);
+    startOperationPipeline("delete", "ws-1", [{ kind: "function", label: "test", fn: async () => true }]);
 
     expect(isWorkspaceArchived("ws-1")).toBe(true);
   });
@@ -227,9 +217,7 @@ describe("pipeline killOperation", () => {
   });
 
   it("killOperation on already completed operation returns false", async () => {
-    const op = startOperationPipeline("init", "test", [
-      { kind: "function", label: "quick", fn: async () => true },
-    ]);
+    const op = startOperationPipeline("init", "test", [{ kind: "function", label: "quick", fn: async () => true }]);
 
     await new Promise((r) => setTimeout(r, 50));
     expect(op.status).toBe("completed");
@@ -284,7 +272,14 @@ describe("pipeline phase timeout", () => {
           // Work that respects the abort signal and outlasts the timeout.
           await new Promise<void>((resolve) => {
             const timer = setTimeout(resolve, 10_000);
-            ctx.signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+            ctx.signal.addEventListener(
+              "abort",
+              () => {
+                clearTimeout(timer);
+                resolve();
+              },
+              { once: true },
+            );
           });
           return !ctx.signal.aborted;
         },
@@ -300,9 +295,7 @@ describe("pipeline phase timeout", () => {
 
     expect(op.status).toBe("failed");
 
-    const timedOutEvent = capturedEvents.find((e) =>
-      e.data.includes("timed out after 50ms"),
-    );
+    const timedOutEvent = capturedEvents.find((e) => e.data.includes("timed out after 50ms"));
     expect(timedOutEvent).toBeDefined();
   });
 });
@@ -317,9 +310,9 @@ describe("pipeline workspace conflicts", () => {
   it("refuses a second operation on a repository that already has one running", () => {
     startOperationPipeline("execute", "ws-1", phases(), undefined, { repo: "github.com/acme/widgets" });
 
-    expect(() =>
-      startOperationPipeline("review", "ws-1", phases(), undefined, { repo: "widgets" }),
-    ).toThrow(WorkspaceBusyError);
+    expect(() => startOperationPipeline("review", "ws-1", phases(), undefined, { repo: "widgets" })).toThrow(
+      WorkspaceBusyError,
+    );
     expect(() => startOperationPipeline("delete", "ws-1", phases())).toThrow(WorkspaceBusyError);
     expect(() =>
       startOperationPipeline("execute", "ws-1", phases(), undefined, { repo: "github.com/acme/gadgets" }),
@@ -329,9 +322,9 @@ describe("pipeline workspace conflicts", () => {
   it("refuses any operation on a workspace running a workspace-wide one", () => {
     startOperationPipeline("autonomous", "ws-1", phases());
 
-    expect(() =>
-      startOperationPipeline("execute", "ws-1", phases(), undefined, { repo: "widgets" }),
-    ).toThrow(WorkspaceBusyError);
+    expect(() => startOperationPipeline("execute", "ws-1", phases(), undefined, { repo: "widgets" })).toThrow(
+      WorkspaceBusyError,
+    );
     expect(() => startOperationPipeline("execute", "ws-2", phases())).not.toThrow();
   });
 });

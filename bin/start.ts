@@ -50,7 +50,7 @@ if (process.argv.includes("--self-update")) {
   });
   process.on("SIGINT", () => child.kill("SIGINT"));
   process.on("SIGTERM", () => child.kill("SIGTERM"));
-  process.exit(await child.exited ?? 0);
+  process.exit((await child.exited) ?? 0);
 }
 
 // When run via bunx, the package lives inside node_modules/, where its own
@@ -105,7 +105,7 @@ if (isBunx && resolvedGitHash) {
     if (result.updateAvailable && result.latestHash) {
       console.log(
         `\nUpdate available! (current: ${resolvedGitHash}, latest: ${result.latestHash.slice(0, 7)})\n` +
-        `  Run: bunx github:sters/ai-workspace-v2 --self-update\n`
+          `  Run: bunx github:sters/ai-workspace-v2 --self-update\n`,
       );
     }
   };
@@ -216,8 +216,7 @@ const chatServer = Bun.spawn(["bun", "--bun", ...hotFlag, "run", "bin/chat-serve
 // Optionally start the Slack bot server (only when enabled + tokens present).
 // We re-check tokens here (rather than relying solely on the child) so a
 // disabled or misconfigured bot doesn't even spawn a process.
-const slackEnabled =
-  appConfig.slack.enabled && !!appConfig.slack.botToken && !!appConfig.slack.appToken;
+const slackEnabled = appConfig.slack.enabled && !!appConfig.slack.botToken && !!appConfig.slack.appToken;
 if (appConfig.slack.enabled && !slackEnabled) {
   console.log(
     "[slack] enabled in config but botToken or appToken is empty after env substitution; not spawning slack-server",

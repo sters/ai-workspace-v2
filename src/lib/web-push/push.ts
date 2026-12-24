@@ -1,10 +1,6 @@
 import webPush from "web-push";
 import { getVapidDetails } from "./vapid";
-import {
-  addPushSubscription,
-  removePushSubscription,
-  getAllPushSubscriptions,
-} from "@/lib/db/push";
+import { addPushSubscription, removePushSubscription, getAllPushSubscriptions } from "@/lib/db/push";
 import { insertNotificationLog } from "@/lib/db/notification-logs";
 import { getConfig } from "@/lib/config";
 
@@ -70,18 +66,12 @@ function buildAbsoluteUrl(path: string): string {
   return `http://localhost:${port}${path}`;
 }
 
-export function sendCompletionNotification(
-  operationId: string,
-  success: boolean,
-  workspace?: string,
-): void {
+export function sendCompletionNotification(operationId: string, success: boolean, workspace?: string): void {
   const status = success ? "completed" : "failed";
   const path = `/operations/${encodeURIComponent(operationId)}`;
   broadcastNotification({
     title: `ai-workspace: Operation ${status}`,
-    body: workspace
-      ? `Operation in "${workspace}" ${status}`
-      : `An operation ${status}`,
+    body: workspace ? `Operation in "${workspace}" ${status}` : `An operation ${status}`,
     tag: `complete-${operationId}`,
     url: buildAbsoluteUrl(path),
   });
@@ -106,25 +96,23 @@ export function sendChatWaitingNotification(sessionId: string, workspace: string
  * its wait ended and it is running again (`null`). One tag per operation, so
  * the resume replaces the wait notice.
  */
-export function sendUsageLimitNotification(
-  operationId: string,
-  workspace: string,
-  resumeAt: number | null,
-): void {
+export function sendUsageLimitNotification(operationId: string, workspace: string, resumeAt: number | null): void {
   const path = `/operations/${encodeURIComponent(operationId)}`;
-  broadcastNotification(resumeAt === null
-    ? {
-      title: "ai-workspace: Operation resumed",
-      body: `Usage limit reset — the operation in "${workspace}" is running again`,
-      tag: `usage-limit-${operationId}`,
-      url: buildAbsoluteUrl(path),
-    }
-    : {
-      title: "ai-workspace: Waiting for usage limit",
-      body: `Operation in "${workspace}" will retry after ${new Date(resumeAt).toLocaleTimeString()}`,
-      tag: `usage-limit-${operationId}`,
-      url: buildAbsoluteUrl(path),
-    });
+  broadcastNotification(
+    resumeAt === null
+      ? {
+          title: "ai-workspace: Operation resumed",
+          body: `Usage limit reset — the operation in "${workspace}" is running again`,
+          tag: `usage-limit-${operationId}`,
+          url: buildAbsoluteUrl(path),
+        }
+      : {
+          title: "ai-workspace: Waiting for usage limit",
+          body: `Operation in "${workspace}" will retry after ${new Date(resumeAt).toLocaleTimeString()}`,
+          tag: `usage-limit-${operationId}`,
+          url: buildAbsoluteUrl(path),
+        },
+  );
 }
 
 /** One run of a scheduled task finished; replaces that task's previous notice. */
@@ -141,9 +129,7 @@ export function sendAskNotification(operationId: string, workspace?: string): vo
   const path = `/operations/${encodeURIComponent(operationId)}`;
   broadcastNotification({
     title: "ai-workspace: Input Required",
-    body: workspace
-      ? `Operation in "${workspace}" needs your input`
-      : "An operation needs your input",
+    body: workspace ? `Operation in "${workspace}" needs your input` : "An operation needs your input",
     tag: `ask-${operationId}`,
     url: buildAbsoluteUrl(path),
   });

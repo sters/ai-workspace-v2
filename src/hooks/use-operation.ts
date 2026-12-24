@@ -46,9 +46,7 @@ export function useOperation(storageKey?: string) {
     setHydrated(true);
   }, [storageKey]);
 
-  const { events, connected, error: sseError, notFound: sseNotFound, clear } = useSSE(
-    baseOperation?.id ?? null
-  );
+  const { events, connected, error: sseError, notFound: sseNotFound, clear } = useSSE(baseOperation?.id ?? null);
 
   // Clear stale operation during render when SSE reports errors
   if ((sseNotFound || sseError) && baseOperation) {
@@ -73,9 +71,7 @@ export function useOperation(storageKey?: string) {
 
     // Detect pipeline-level complete (no childLabel)
     if (result.status === "running") {
-      const completeEvent = events.findLast(
-        (e) => e.type === "complete" && !e.childLabel
-      );
+      const completeEvent = events.findLast((e) => e.type === "complete" && !e.childLabel);
       if (completeEvent) {
         try {
           const d = JSON.parse(completeEvent.data);
@@ -99,10 +95,7 @@ export function useOperation(storageKey?: string) {
     // erase the operation we're about to reconnect to.
     if (!hydrated) return;
     if (operation) {
-      localStorage.setItem(
-        `${STORAGE_PREFIX}${storageKey}`,
-        JSON.stringify(operation)
-      );
+      localStorage.setItem(`${STORAGE_PREFIX}${storageKey}`, JSON.stringify(operation));
     } else {
       localStorage.removeItem(`${STORAGE_PREFIX}${storageKey}`);
     }
@@ -128,7 +121,7 @@ export function useOperation(storageKey?: string) {
       setBaseOperation(op);
       return op;
     },
-    [clear]
+    [clear],
   );
 
   const cancel = useCallback(async () => {
@@ -148,8 +141,7 @@ export function useOperation(storageKey?: string) {
     }
   }, [clear, storageKey]);
 
-  const isRunning =
-    operation?.status === "running" && (connected || !sseError);
+  const isRunning = operation?.status === "running" && (connected || !sseError);
 
   return { operation, events, connected, isRunning, start, cancel, reset };
 }

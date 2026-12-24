@@ -4,11 +4,7 @@ import { buildPruneSuggestionsPipeline } from "@/lib/pipelines/prune-suggestions
 export async function POST() {
   try {
     const phases = buildPruneSuggestionsPipeline();
-    const operation = startOperationPipeline(
-      "prune-suggestions",
-      "prune-suggestions",
-      phases,
-    );
+    const operation = startOperationPipeline("prune-suggestions", "prune-suggestions", phases);
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

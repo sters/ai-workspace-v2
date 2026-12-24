@@ -51,8 +51,7 @@ export function parseReadmeMeta(content: string): WorkspaceMeta {
   const dateMatch = content.match(/\*\*Date\*\*:\s*(\S+)/);
 
   const repositories: WorkspaceMeta["repositories"] = [];
-  const repoPattern =
-    /- \*\*([^*]+?)\*\*:\s*`([^`]+)`\s*\(base:\s*`([^`]+)`\)/g;
+  const repoPattern = /- \*\*([^*]+?)\*\*:\s*`([^`]+)`\s*\(base:\s*`([^`]+)`\)/g;
   let match;
   while ((match = repoPattern.exec(content)) !== null) {
     repositories.push({

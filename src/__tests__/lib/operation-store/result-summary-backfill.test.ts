@@ -63,9 +63,7 @@ describe("backfillResultSummary", () => {
     const filled = backfillResultSummary(OP_ID);
 
     expect(filled?.content).toBe("Implemented 3 of 5 TODO items.");
-    expect(listRecentFinishedOperations(10)[0].resultSummary?.content).toBe(
-      "Implemented 3 of 5 TODO items.",
-    );
+    expect(listRecentFinishedOperations(10)[0].resultSummary?.content).toBe("Implemented 3 of 5 TODO items.");
   });
 
   it("keeps every child's result of the final phase", () => {
@@ -84,16 +82,12 @@ describe("backfillResultSummary", () => {
     appendEvents([resultEvent("derived later")]);
 
     expect(backfillResultSummary(OP_ID)).toBeUndefined();
-    expect(listRecentFinishedOperations(10)[0].resultSummary?.content).toBe(
-      "written at completion",
-    );
+    expect(listRecentFinishedOperations(10)[0].resultSummary?.content).toBe("written at completion");
   });
 
   it("does nothing for an operation whose events carry no result", () => {
     insertOperation(makeOp());
-    appendEvents([
-      { type: "status", operationId: OP_ID, data: "Phase 1/1", timestamp: "2026-09-23T14:00:00.000Z" },
-    ]);
+    appendEvents([{ type: "status", operationId: OP_ID, data: "Phase 1/1", timestamp: "2026-09-23T14:00:00.000Z" }]);
 
     expect(backfillResultSummary(OP_ID)).toBeUndefined();
     expect(listRecentFinishedOperations(10)[0].resultSummary).toBeUndefined();

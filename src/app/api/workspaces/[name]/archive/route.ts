@@ -7,18 +7,12 @@ import { archiveWorkspaceWithPrs, OpenPullRequestsError } from "@/lib/workspace/
  * Toggle archive status for a workspace. Archiving with open PRs answers 409
  * with the list unless the body says `closeOpenPrs: true`.
  */
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ name: string }> },
-) {
+export async function POST(request: Request, { params }: { params: Promise<{ name: string }> }) {
   try {
     const { name: rawName } = await params;
     const name = decodeURIComponent(rawName);
     if (name.includes("..") || name.includes("/") || name.includes("\\")) {
-      return Response.json(
-        { error: "Invalid workspace name" },
-        { status: 400 },
-      );
+      return Response.json({ error: "Invalid workspace name" }, { status: 400 });
     }
 
     if (isWorkspaceArchived(name)) {
@@ -32,10 +26,7 @@ export async function POST(
     return Response.json({ archived: true, ...result });
   } catch (err) {
     if (err instanceof OpenPullRequestsError) {
-      return Response.json(
-        { error: err.message, openPullRequests: err.pullRequests },
-        { status: 409 },
-      );
+      return Response.json({ error: err.message, openPullRequests: err.pullRequests }, { status: 409 });
     }
     return Response.json({ error: String(err) }, { status: 500 });
   }

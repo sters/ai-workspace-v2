@@ -17,9 +17,7 @@ export function resolveWorkspaceName(input: string): string {
  */
 export function resolveWorkspacePath(input: string): string | null {
   const root = getResolvedWorkspaceRoot();
-  const resolved = path.isAbsolute(input)
-    ? path.resolve(input)
-    : path.resolve(getWorkspaceDir(), input);
+  const resolved = path.isAbsolute(input) ? path.resolve(input) : path.resolve(getWorkspaceDir(), input);
   // Ensure the path is within the workspace root (prevent traversal)
   if (!resolved.startsWith(root + path.sep) && resolved !== root) return null;
   return resolved;

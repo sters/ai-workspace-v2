@@ -90,7 +90,11 @@ export function replaceReadmeSections(content: string, input: ReadmeSectionsInpu
     if (text !== undefined) bodies.set(heading, sectionBody(text));
   }
   if (input.acceptanceCriteria) {
-    const checked = new Set(parseAcceptanceCriteria(content).filter((c) => c.checked).map((c) => c.text));
+    const checked = new Set(
+      parseAcceptanceCriteria(content)
+        .filter((c) => c.checked)
+        .map((c) => c.text),
+    );
     const lines = input.acceptanceCriteria.map((c) => {
       const text = singleLine(c.text);
       return `- [${(c.checked ?? checked.has(text)) ? "x" : " "}] (${c.kind}) ${text}`;
@@ -104,9 +108,7 @@ export function replaceReadmeSections(content: string, input: ReadmeSectionsInpu
     else insertSection(sections, { heading, body }, ["Repository Constraints", "Related Resources"]);
   }
 
-  const head = input.title
-    ? preamble.replace(/^# Task:.*$/m, `# Task: ${singleLine(input.title)}`)
-    : preamble;
+  const head = input.title ? preamble.replace(/^# Task:.*$/m, `# Task: ${singleLine(input.title)}`) : preamble;
   return joinSections(head, sections);
 }
 
@@ -136,9 +138,7 @@ function renderTodoItem(item: TodoItemInput): string {
 
 /** The template's `- [ ] **[TBD]** …` items, each with its indented lines. */
 function withoutPlaceholderItems(template: string): string {
-  return template
-    .replace(/^- \[ \] \*\*\[TBD\]\*\*.*\n(?:[ \t]+\S.*\n)*\n?/gm, "")
-    .replace(/\n{3,}/g, "\n\n");
+  return template.replace(/^- \[ \] \*\*\[TBD\]\*\*.*\n(?:[ \t]+\S.*\n)*\n?/gm, "").replace(/\n{3,}/g, "\n\n");
 }
 
 /**
@@ -151,13 +151,19 @@ export function appendTodoItems(
   input: { repoName: string; taskType: string; section: string; items: TodoItemInput[] },
 ): string {
   const source =
-    content ?? withoutPlaceholderItems(selectTodoTemplate(input.taskType).replace("{{REPOSITORY_NAME}}", input.repoName));
+    content ??
+    withoutPlaceholderItems(selectTodoTemplate(input.taskType).replace("{{REPOSITORY_NAME}}", input.repoName));
   const { preamble, sections } = splitSections(source);
   const items = input.items.map(renderTodoItem).join("\n");
 
   const existing = sections.find((s) => s.heading === input.section);
   if (existing) existing.body = `${existing.body.trimEnd()}\n\n${items}\n\n`.replace(/^\n+/, "\n");
-  else insertSection(sections, { heading: input.section, body: sectionBody(items) }, ["Verification", "Finalize", "Notes"]);
+  else
+    insertSection(sections, { heading: input.section, body: sectionBody(items) }, [
+      "Verification",
+      "Finalize",
+      "Notes",
+    ]);
 
   return joinSections(preamble, sections);
 }

@@ -22,10 +22,7 @@
 
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
-import {
-  buildConflictResolverPrompt,
-  CONFLICT_RESOLUTION_SCHEMA,
-} from "@/lib/templates/prompts/conflict-resolver";
+import { buildConflictResolverPrompt, CONFLICT_RESOLUTION_SCHEMA } from "@/lib/templates/prompts/conflict-resolver";
 import {
   abortMerge,
   finalizeConflictedMerge,
@@ -104,9 +101,7 @@ export function parseConflictResolution(raw: string): ConflictResolutionReport |
 
   const str = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
   const objects = (value: unknown): Record<string, unknown>[] =>
-    Array.isArray(value)
-      ? value.filter((v): v is Record<string, unknown> => typeof v === "object" && v !== null)
-      : [];
+    Array.isArray(value) ? value.filter((v): v is Record<string, unknown> => typeof v === "object" && v !== null) : [];
 
   return {
     resolvedFiles: objects(json.resolvedFiles)
@@ -148,9 +143,7 @@ export async function buildResolveBaseConflictsPipeline(input: {
 
   /** Repositories whose merge is still open, i.e. awaiting the push phase. */
   const openMerges = () =>
-    run.attempts.filter(
-      ({ pr, attempt }) => attempt.stage === "conflicted" && !run.rolledBack.has(pr.repoName),
-    );
+    run.attempts.filter(({ pr, attempt }) => attempt.stage === "conflicted" && !run.rolledBack.has(pr.repoName));
 
   return [
     {
@@ -228,7 +221,10 @@ export async function buildResolveBaseConflictsPipeline(input: {
         const rollbackOpen = async (why: string) => {
           for (const { pr } of openMerges()) {
             await abortMerge({ worktreePath: pr.worktreePath });
-            run.rolledBack.set(pr.repoName, `${pr.repoName}: ${why} The merge was rolled back, so the branch is unchanged.`);
+            run.rolledBack.set(
+              pr.repoName,
+              `${pr.repoName}: ${why} The merge was rolled back, so the branch is unchanged.`,
+            );
             ctx.emitStatus(`${pr.repoName}: the in-progress merge was rolled back`);
           }
         };
@@ -259,12 +255,12 @@ export async function buildResolveBaseConflictsPipeline(input: {
           stepType: STEP_TYPES.RESOLVE_CONFLICTS,
           appendSystemPromptFile: systemPromptFile,
           skipAskUserQuestion: true,
-          onResultText: (text) => { resultTexts.set(pr.repoName, text); },
+          onResultText: (text) => {
+            resultTexts.set(pr.repoName, text);
+          },
         }));
 
-        ctx.emitStatus(
-          `Resolving conflicts in ${children.length} repositor${children.length === 1 ? "y" : "ies"}...`,
-        );
+        ctx.emitStatus(`Resolving conflicts in ${children.length} repositor${children.length === 1 ? "y" : "ies"}...`);
 
         try {
           await ctx.runChildGroup(children);
@@ -296,9 +292,7 @@ export async function buildResolveBaseConflictsPipeline(input: {
             continue;
           }
 
-          ctx.emitStatus(
-            `${pr.repoName}: ${report.summary || `${report.resolvedFiles.length} file(s) resolved`}`,
-          );
+          ctx.emitStatus(`${pr.repoName}: ${report.summary || `${report.resolvedFiles.length} file(s) resolved`}`);
           lines.push(
             `- **${pr.repoName}** — ${report.summary || `${report.resolvedFiles.length} of ${attempt.conflictedFiles.length} file(s) resolved`}`,
           );
@@ -350,10 +344,13 @@ export async function buildResolveBaseConflictsPipeline(input: {
           // is behind the pushed head, which is a state to fix, not a merge that
           // happened.
           const settled =
-            attempt.stage === "already-current" ? ("already-current" as const)
-            : attempt.stage === "dirty" ? ("dirty" as const)
-            : attempt.stage === "failed" || attempt.stage === "stale" ? ("failed" as const)
-            : null;
+            attempt.stage === "already-current"
+              ? ("already-current" as const)
+              : attempt.stage === "dirty"
+                ? ("dirty" as const)
+                : attempt.stage === "failed" || attempt.stage === "stale"
+                  ? ("failed" as const)
+                  : null;
           if (settled) {
             outcomes.push({ ...record, status: settled, aiResolved: false, detail: attempt.detail });
             continue;

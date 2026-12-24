@@ -83,9 +83,7 @@ function makeFunctionPhase(
 }
 
 function statusMessages(capturedEvents: { type: string; data: string }[]): string[] {
-  return capturedEvents
-    .filter((e) => e.type === "status")
-    .map((e) => e.data);
+  return capturedEvents.filter((e) => e.type === "status").map((e) => e.data);
 }
 
 describe("execute-phases retry logic", () => {
@@ -95,10 +93,13 @@ describe("execute-phases retry logic", () => {
 
   it("no retry when maxRetries is explicitly 0", async () => {
     let callCount = 0;
-    const phase = makeFunctionPhase(async () => {
-      callCount++;
-      return false;
-    }, { maxRetries: 0 });
+    const phase = makeFunctionPhase(
+      async () => {
+        callCount++;
+        return false;
+      },
+      { maxRetries: 0 },
+    );
 
     const { managed, phaseInfos, capturedEvents } = makeManagedOperation([phase]);
     await executePipelinePhases({
@@ -117,10 +118,13 @@ describe("execute-phases retry logic", () => {
 
   it("default maxRetries is 2 (retries twice)", async () => {
     let callCount = 0;
-    const phase = makeFunctionPhase(async () => {
-      callCount++;
-      return false;
-    }, { retryDelayMs: 10 }); // no maxRetries specified — uses default
+    const phase = makeFunctionPhase(
+      async () => {
+        callCount++;
+        return false;
+      },
+      { retryDelayMs: 10 },
+    ); // no maxRetries specified — uses default
 
     const { managed, phaseInfos } = makeManagedOperation([phase]);
     await executePipelinePhases({
@@ -203,13 +207,13 @@ describe("execute-phases retry logic", () => {
 
     expect(callCount).toBe(3);
 
-    const phaseUpdateEvents = statusMessages(capturedEvents).filter((m) =>
-      m.startsWith("__phaseUpdate:") && m.includes('"retrying"'),
+    const phaseUpdateEvents = statusMessages(capturedEvents).filter(
+      (m) => m.startsWith("__phaseUpdate:") && m.includes('"retrying"'),
     );
     expect(phaseUpdateEvents.length).toBeGreaterThanOrEqual(1);
 
-    const retryMessages = statusMessages(capturedEvents).filter((m) =>
-      m.includes("retry") && !m.startsWith("__phaseUpdate:"),
+    const retryMessages = statusMessages(capturedEvents).filter(
+      (m) => m.includes("retry") && !m.startsWith("__phaseUpdate:"),
     );
     expect(retryMessages).toHaveLength(2); // retry 1/2, retry 2/2
   });

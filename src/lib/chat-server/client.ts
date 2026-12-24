@@ -10,10 +10,7 @@ export type StartChatResult = { ok: true; sessionId: string } | { ok: false; err
  * Start a task chat no browser is attached to. The chat page resumes it like
  * any live session, replaying what it wrote meanwhile.
  */
-export async function startTaskChatSession(
-  workspaceId: string,
-  task: string,
-): Promise<StartChatResult> {
+export async function startTaskChatSession(workspaceId: string, task: string): Promise<StartChatResult> {
   const chatPort = getConfig().server.chatPort;
   let res: Response;
   try {

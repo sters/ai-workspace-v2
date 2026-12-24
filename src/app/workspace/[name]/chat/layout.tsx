@@ -2,9 +2,7 @@ import Link from "@/lib/router/link";
 import { usePathname, useParams } from "@/lib/router/navigation";
 import { cn } from "@/lib/utils";
 
-const SUB_TABS = [
-  { label: "Interactive Chat", segment: "interactive" },
-] as const;
+const SUB_TABS = [{ label: "Interactive Chat", segment: "interactive" }] as const;
 
 export default function ChatLayout({ children }: { children: React.ReactNode }) {
   const { name } = useParams<{ name: string }>();
@@ -26,7 +24,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                 "border-b-2 px-4 py-2 text-sm font-medium transition-colors",
                 isActive
                   ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               {tab.label}

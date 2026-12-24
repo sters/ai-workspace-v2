@@ -58,7 +58,12 @@ describe("RepoLessonsBrowser", () => {
   });
 
   it("opens on approved when there are no candidates", () => {
-    render(<RepoLessonsBrowser lessons={[lesson({ id: "a1", status: "approved", text: "Only approved" })]} onChanged={vi.fn()} />);
+    render(
+      <RepoLessonsBrowser
+        lessons={[lesson({ id: "a1", status: "approved", text: "Only approved" })]}
+        onChanged={vi.fn()}
+      />,
+    );
     expect(screen.getByText("Only approved")).toBeInTheDocument();
   });
 
@@ -78,7 +83,12 @@ describe("RepoLessonsBrowser", () => {
       <RepoLessonsBrowser
         lessons={[
           lesson({ id: "a1", status: "approved", text: "Undisputed" }),
-          lesson({ id: "a2", status: "approved", text: "Disputed one", challenges: [{ workspace: "fix-orders", note: "Reviewer undid it" }] }),
+          lesson({
+            id: "a2",
+            status: "approved",
+            text: "Disputed one",
+            challenges: [{ workspace: "fix-orders", note: "Reviewer undid it" }],
+          }),
         ]}
         onChanged={onChanged}
       />,

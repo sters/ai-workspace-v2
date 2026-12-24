@@ -1,9 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import {
-  loadChangeComments,
-  saveChangeComments,
-  type ChangeComment,
-} from "@/lib/change-comments";
+import { loadChangeComments, saveChangeComments, type ChangeComment } from "@/lib/change-comments";
 
 /**
  * The Changes tab's comments, per workspace. `sessionStorage` is where they are
@@ -58,7 +54,11 @@ export function useChangeComments(workspaceName: string) {
     [workspaceName],
   );
   const remove = useCallback(
-    (id: string) => write(workspaceName, read(workspaceName).filter((i) => i.id !== id)),
+    (id: string) =>
+      write(
+        workspaceName,
+        read(workspaceName).filter((i) => i.id !== id),
+      ),
     [workspaceName],
   );
   const clear = useCallback(() => write(workspaceName, []), [workspaceName]);

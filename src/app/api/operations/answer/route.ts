@@ -11,10 +11,7 @@ export async function POST(request: Request) {
 
   const ok = submitAnswer(operationId, toolUseId, answers);
   if (!ok) {
-    return Response.json(
-      { error: "Operation not found, not running, or no pending question" },
-      { status: 404 }
-    );
+    return Response.json({ error: "Operation not found, not running, or no pending question" }, { status: 404 });
   }
 
   return Response.json({ ok: true });

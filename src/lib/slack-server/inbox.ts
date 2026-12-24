@@ -12,7 +12,13 @@
 
 import type { App } from "@slack/bolt";
 import { isSlackThreadOfMine, recordInboxHeartbeat, startInboxReceiver } from "@/lib/db/inbox";
-import { applySlackAction, classifySlackMessage, type SlackActionDetails, type SlackInboxAction, type SlackMessageEvent } from "@/lib/inbox/slack";
+import {
+  applySlackAction,
+  classifySlackMessage,
+  type SlackActionDetails,
+  type SlackInboxAction,
+  type SlackMessageEvent,
+} from "@/lib/inbox/slack";
 import { formatSlackMentions, slackMentionedUsers } from "@/lib/inbox/slack-text";
 
 const HEARTBEAT_MS = 60_000;
@@ -108,7 +114,13 @@ export function attachInboxReceiver(app: App, opts: InboxReceiverOptions): { sto
     const rootTs = action.threadTs ?? action.entry.key;
     return {
       title: await channelTitle(action.channel, action.channelType, action.entry.author),
-      itemUrl: teamUrl ? slackPermalink(teamUrl, action.channel, action.channelType === "im" || action.channelType === "mpim" ? action.entry.key : rootTs) : null,
+      itemUrl: teamUrl
+        ? slackPermalink(
+            teamUrl,
+            action.channel,
+            action.channelType === "im" || action.channelType === "mpim" ? action.entry.key : rootTs,
+          )
+        : null,
       entryUrl: teamUrl ? slackPermalink(teamUrl, action.channel, action.entry.key, action.threadTs) : null,
       authorName: await userName(action.entry.author),
     };

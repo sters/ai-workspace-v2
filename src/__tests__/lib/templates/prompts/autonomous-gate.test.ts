@@ -18,9 +18,7 @@ describe("AUTONOMOUS_GATE_SCHEMA", () => {
     const dismissed = AUTONOMOUS_GATE_SCHEMA.properties.dismissedFindings as {
       items: { required: string[]; properties: { kind: { enum: string[] } } };
     };
-    expect(dismissed.items.required).toEqual(
-      expect.arrayContaining(["summary", "reason", "kind"]),
-    );
+    expect(dismissed.items.required).toEqual(expect.arrayContaining(["summary", "reason", "kind"]));
     // The enum must match the ledger's kinds, or entries land on the fallback.
     expect(dismissed.items.properties.kind.enum).toEqual([...KNOWN_FINDING_KINDS]);
   });
@@ -30,12 +28,8 @@ describe("buildAutonomousGatePrompt", () => {
   const baseInput = {
     workspaceName: "test-ws",
     reviewSummary: "# Review Summary\n2 critical issues found.",
-    reviewFiles: [
-      { name: "review-repo-a.md", content: "Critical: missing error handling" },
-    ],
-    todoFiles: [
-      { repoName: "repo-a", content: "- [ ] Add error handling\n- [x] Setup project" },
-    ],
+    reviewFiles: [{ name: "review-repo-a.md", content: "Critical: missing error handling" }],
+    todoFiles: [{ repoName: "repo-a", content: "- [ ] Add error handling\n- [x] Setup project" }],
     readmeContent: "# Test Workspace\nFix bugs in repo-a.",
     loopIteration: 1,
     maxLoops: 3,
@@ -96,9 +90,7 @@ describe("buildAutonomousGatePrompt", () => {
     const prompt = buildAutonomousGatePrompt({
       ...baseInput,
       loopIteration: 2,
-      previousGateResults: [
-        { cycle: 1, reason: "Fix typo found", fixableIssues: ["Fix typo in main.go"] },
-      ],
+      previousGateResults: [{ cycle: 1, reason: "Fix typo found", fixableIssues: ["Fix typo in main.go"] }],
     });
     expect(prompt).toContain("Previous Gate Decisions");
     expect(prompt).toContain("Cycle 1");
@@ -106,13 +98,10 @@ describe("buildAutonomousGatePrompt", () => {
     expect(prompt).toContain("Fix typo in main.go");
   });
 
-  it.each([[[]], [undefined]])(
-    "does not include previous gate results section for %p",
-    (previousGateResults) => {
-      const prompt = buildAutonomousGatePrompt({ ...baseInput, previousGateResults });
-      expect(prompt).not.toContain("Previous Gate Decisions");
-    },
-  );
+  it.each([[[]], [undefined]])("does not include previous gate results section for %p", (previousGateResults) => {
+    const prompt = buildAutonomousGatePrompt({ ...baseInput, previousGateResults });
+    expect(prompt).not.toContain("Previous Gate Decisions");
+  });
 
   describe("known / accepted findings", () => {
     it("includes the ledger when the workspace has one", () => {

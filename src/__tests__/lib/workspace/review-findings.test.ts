@@ -55,9 +55,7 @@ describe("findingId", () => {
   // The id is what matches an already-posted comment, and only the body's first
   // line survives into the comment's marker-bearing text unchanged.
   it("ignores everything after the body's first line", () => {
-    expect(findingId("w", "a.ts", 1, "RIGHT", "one\ntwo")).toBe(
-      findingId("w", "a.ts", 1, "RIGHT", "one\nthree"),
-    );
+    expect(findingId("w", "a.ts", 1, "RIGHT", "one\ntwo")).toBe(findingId("w", "a.ts", 1, "RIGHT", "one\nthree"));
   });
 });
 
@@ -76,9 +74,7 @@ describe("parseFindingsFile", () => {
       title: "Unhandled rejection",
       suggestion: "await fetchUser().catch(report)",
     });
-    expect(findings[0].id).toBe(
-      findingId("widgets", "src/a.ts", 11, "RIGHT", findings[0].body),
-    );
+    expect(findings[0].id).toBe(findingId("widgets", "src/a.ts", 11, "RIGHT", findings[0].body));
   });
 
   it("lowercases a severity the reviewer capitalised", () => {
@@ -100,9 +96,7 @@ describe("parseFindingsFile", () => {
   // An unknown severity renders but stays unchecked by default. Guessing
   // "warning" would tick a comment onto someone's PR on an unparsed label.
   it("falls back to suggestion for an unknown severity", () => {
-    const raw = JSON.stringify([
-      { path: "a.ts", line: 1, severity: "blocker", title: "t", body: "b" },
-    ]);
+    const raw = JSON.stringify([{ path: "a.ts", line: 1, severity: "blocker", title: "t", body: "b" }]);
     expect(parseFindingsFile(raw, "w")[0].severity).toBe("suggestion");
   });
 
@@ -117,9 +111,7 @@ describe("parseFindingsFile", () => {
   });
 
   it("reads LEFT when the finding is about removed code", () => {
-    const raw = JSON.stringify([
-      { path: "a.ts", line: 1, side: "left", title: "t", body: "b" },
-    ]);
+    const raw = JSON.stringify([{ path: "a.ts", line: 1, side: "left", title: "t", body: "b" }]);
     expect(parseFindingsFile(raw, "w")[0].side).toBe("LEFT");
   });
 
@@ -153,9 +145,7 @@ describe("parseFindingsFile", () => {
   });
 
   it("drops a blank suggestion rather than posting an empty code block", () => {
-    const raw = JSON.stringify([
-      { path: "a.ts", line: 1, title: "t", body: "b", suggestion: "   " },
-    ]);
+    const raw = JSON.stringify([{ path: "a.ts", line: 1, title: "t", body: "b", suggestion: "   " }]);
     expect(parseFindingsFile(raw, "w")[0].suggestion).toBeNull();
   });
 
@@ -187,7 +177,10 @@ describe("readLatestReviewFindings", () => {
     fs.writeFileSync(path.join(worktree, ".git"), "gitdir: elsewhere\n");
     _resetConfig();
     setWorkspaceRoot(root);
-    for (const [ts, title] of [["20261201-000000", "Old"], ["20261202-000000", "New"]]) {
+    for (const [ts, title] of [
+      ["20261201-000000", "Old"],
+      ["20261202-000000", "New"],
+    ]) {
       const dir = path.join(ws, "artifacts", "reviews", ts);
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, "SUMMARY.md"), "# Review\n");

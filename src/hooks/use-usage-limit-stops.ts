@@ -12,11 +12,9 @@ import { fetcher } from "@/lib/api";
  * something else runs there.
  */
 export function useUsageLimitStops() {
-  const { data, mutate } = useSWR<UsageLimitStop[]>(
-    "/api/operations/usage-limit",
-    fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL },
-  );
+  const { data, mutate } = useSWR<UsageLimitStop[]>("/api/operations/usage-limit", fetcher, {
+    refreshInterval: SWR_REFRESH_INTERVAL,
+  });
 
   const usageLimitStops = new Map<string, UsageLimitStop>();
   for (const stop of data ?? []) usageLimitStops.set(stop.workspace, stop);

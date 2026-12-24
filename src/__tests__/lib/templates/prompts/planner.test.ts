@@ -1,8 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  getPlannerSystemPrompt,
-  buildPlannerPrompt,
-} from "@/lib/templates/prompts/planner";
+import { getPlannerSystemPrompt, buildPlannerPrompt } from "@/lib/templates/prompts/planner";
 
 describe("getPlannerSystemPrompt", () => {
   const prompt = getPlannerSystemPrompt();
@@ -40,12 +37,8 @@ describe("buildPlannerPrompt", () => {
     expect(out).toContain("Focus TODOs on adding tests");
   });
 
-  it.each([undefined, "   "])(
-    "omits the User Instruction section for instruction %p",
-    (instruction) => {
-      const out = buildPlannerPrompt({ ...baseInput, instruction });
-      expect(out).not.toContain("User Instruction");
-    }
-  );
+  it.each([undefined, "   "])("omits the User Instruction section for instruction %p", (instruction) => {
+    const out = buildPlannerPrompt({ ...baseInput, instruction });
+    expect(out).not.toContain("User Instruction");
+  });
 });
-

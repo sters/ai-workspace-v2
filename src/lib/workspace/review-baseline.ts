@@ -74,9 +74,7 @@ async function findBaseline(
       const parsed = JSON.parse(await file.text()) as ReviewBaseline;
       const heads = parsed?.heads;
       if (!heads || typeof heads !== "object") continue;
-      const entries = Object.entries(heads).filter(
-        ([, sha]) => typeof sha === "string" && sha.trim() !== "",
-      );
+      const entries = Object.entries(heads).filter(([, sha]) => typeof sha === "string" && sha.trim() !== "");
       if (entries.length === 0) continue;
       return { timestamp, heads: Object.fromEntries(entries) };
     } catch {

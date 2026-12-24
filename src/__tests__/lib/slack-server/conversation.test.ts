@@ -36,12 +36,7 @@ interface FakeEvent {
 }
 
 /** A stub ClaudeProcess that replays scripted events when onEvent is attached. */
-function fakeProc(opts: {
-  sessionId?: string;
-  resultText?: string;
-  assistantText?: string;
-  events: FakeEvent[];
-}) {
+function fakeProc(opts: { sessionId?: string; resultText?: string; assistantText?: string; events: FakeEvent[] }) {
   return {
     id: "slack-chat",
     onEvent: (handler: (e: FakeEvent) => void) => {
@@ -62,7 +57,9 @@ const complete = (exitCode = 0): FakeEvent => ({
 });
 const output = (data: string): FakeEvent => ({ type: "output", data, timestamp: "2026-12-04T00:00:00.000Z" });
 
-const staleSession = output(JSON.stringify({ type: "result", is_error: true, errors: ["No conversation found with session ID: old-sess"] }));
+const staleSession = output(
+  JSON.stringify({ type: "result", is_error: true, errors: ["No conversation found with session ID: old-sess"] }),
+);
 
 function lastPrompt(): string {
   return runClaudeMock.mock.calls.at(-1)![1] as string;
@@ -94,9 +91,7 @@ describe("converse", () => {
   });
 
   it("runs a first turn without resume and persists the session id", async () => {
-    runClaudeMock.mockReturnValue(
-      fakeProc({ sessionId: "sess-1", resultText: "hello!", events: [complete(0)] }),
-    );
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "sess-1", resultText: "hello!", events: [complete(0)] }));
 
     const reply = await converse("thread-1", "hi", { userId: "U1" });
 
@@ -106,9 +101,7 @@ describe("converse", () => {
   });
 
   it("folds per-user memory into the first-turn prompt when enabled", async () => {
-    runClaudeMock.mockReturnValue(
-      fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }),
-    );
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }));
 
     await converse("t", "hi", { userId: "U9" });
 
@@ -128,9 +121,7 @@ describe("converse", () => {
         chatProgressModel: "haiku",
       },
     });
-    runClaudeMock.mockReturnValue(
-      fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }),
-    );
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }));
 
     await converse("t", "hi", { userId: "U9" });
 
@@ -139,9 +130,7 @@ describe("converse", () => {
   });
 
   it("omits memory when the user id is unknown", async () => {
-    runClaudeMock.mockReturnValue(
-      fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }),
-    );
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }));
 
     await converse("t", "hi", {});
 
@@ -150,9 +139,7 @@ describe("converse", () => {
   });
 
   it("points the first turn at this thread's scratch directory", async () => {
-    runClaudeMock.mockReturnValue(
-      fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }),
-    );
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", resultText: "ok", events: [complete(0)] }));
 
     await converse("1712345678.123456", "keep a note", { userId: "U9" });
 
@@ -161,9 +148,7 @@ describe("converse", () => {
 
   it("does not repeat the scratch directory on resume turns", async () => {
     setSession("t-resume", "sess", Date.now());
-    runClaudeMock.mockReturnValue(
-      fakeProc({ sessionId: "sess", resultText: "ok", events: [complete(0)] }),
-    );
+    runClaudeMock.mockReturnValue(fakeProc({ sessionId: "sess", resultText: "ok", events: [complete(0)] }));
 
     await converse("t-resume", "and again", { userId: "U9" });
 
@@ -174,11 +159,12 @@ describe("converse", () => {
     setSession("thread-1", "old-sess", Date.now());
     runClaudeMock
       .mockReturnValueOnce(fakeProc({ resultText: undefined, events: [staleSession, complete(1)] }))
-      .mockReturnValueOnce(
-        fakeProc({ sessionId: "new-sess", resultText: "recovered", events: [complete(0)] }),
-      );
+      .mockReturnValueOnce(fakeProc({ sessionId: "new-sess", resultText: "recovered", events: [complete(0)] }));
 
-    const reply = await converse("thread-1", "hi", { userId: "U1", fetchThreadContext: async () => "@U2: earlier talk" });
+    const reply = await converse("thread-1", "hi", {
+      userId: "U1",
+      fetchThreadContext: async () => "@U2: earlier talk",
+    });
 
     expect(lastPrompt()).toContain("@U2: earlier talk");
     expect(reply).toBe("recovered");
@@ -210,9 +196,7 @@ describe("converse", () => {
     vi.useFakeTimers();
     try {
       // No complete event → the turn never settles on its own and hits the cap.
-      runClaudeMock.mockReturnValue(
-        fakeProc({ sessionId: "sess-timeout", events: [] }),
-      );
+      runClaudeMock.mockReturnValue(fakeProc({ sessionId: "sess-timeout", events: [] }));
 
       const promise = converse("thread-timeout", "a big investigation", { userId: "U1" });
       await advanceTimersByTimeAsync(18 * 60 * 1000);
@@ -249,9 +233,7 @@ describe("converse", () => {
   it("summarizes progress on the heartbeat and posts the summary", async () => {
     vi.useFakeTimers();
     try {
-      runClaudeMock.mockReturnValue(
-        fakeProc({ sessionId: "s", assistantText: "grepping the logs…", events: [] }),
-      );
+      runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", assistantText: "grepping the logs…", events: [] }));
       summarizeMock.mockResolvedValue("Reading the auth logs.");
       const onProgress = vi.fn();
 
@@ -302,9 +284,7 @@ describe("converse", () => {
           chatProgressModel: null,
         },
       });
-      runClaudeMock.mockReturnValue(
-        fakeProc({ sessionId: "s", assistantText: "grepping the logs…", events: [] }),
-      );
+      runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", assistantText: "grepping the logs…", events: [] }));
       const onProgress = vi.fn();
 
       const promise = converse("thread-null", "investigate", { userId: "U1", onProgress });
@@ -322,8 +302,7 @@ describe("converse", () => {
 
   describe("in a thread bound to a workspace", () => {
     const workspace = { path: "/ws/workspace/feature-login-20261020" };
-    const callOpts = (i: number) =>
-      runClaudeMock.mock.calls[i][2] as { cwd: string; appendSystemPromptFile: string };
+    const callOpts = (i: number) => runClaudeMock.mock.calls[i][2] as { cwd: string; appendSystemPromptFile: string };
 
     it("runs inside the workspace under the workspace-bound system prompt", async () => {
       runClaudeMock.mockReturnValue(fakeProc({ sessionId: "s", resultText: "done", events: [complete(0)] }));
@@ -409,7 +388,11 @@ describe("converse", () => {
 
       const ops = listOperations("slack-chat");
       expect(ops.map((op) => op.status)).toEqual(["failed"]);
-      expect(getEvents(ops[0].id).filter((e) => e.type === "output").map((e) => e.data)).toEqual([staleSession.data, "second"]);
+      expect(
+        getEvents(ops[0].id)
+          .filter((e) => e.type === "output")
+          .map((e) => e.data),
+      ).toEqual([staleSession.data, "second"]);
     });
   });
 });

@@ -4,7 +4,8 @@ import type { ScheduledTaskStep } from "@/types/scheduled-task";
 export function formatScheduledTaskSteps(steps: ScheduledTaskStep[]): string {
   return steps
     .map((step, i) => {
-      const pin = step.kind === "prompt" ? ` · model: ${step.model ?? "default"} · effort: ${step.effort ?? "default"}` : "";
+      const pin =
+        step.kind === "prompt" ? ` · model: ${step.model ?? "default"} · effort: ${step.effort ?? "default"}` : "";
       return `#### Step ${i + 1}: ${step.kind}${pin}\n\n${step.run}`;
     })
     .join("\n\n");

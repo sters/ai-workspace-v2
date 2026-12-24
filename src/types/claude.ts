@@ -235,10 +235,7 @@ export type McpHttpServerConfig = {
   headers?: Record<string, string>;
 };
 
-export type McpServerConfig =
-  | McpStdioServerConfig
-  | McpSSEServerConfig
-  | McpHttpServerConfig;
+export type McpServerConfig = McpStdioServerConfig | McpSSEServerConfig | McpHttpServerConfig;
 
 export type McpAuthStatus = {
   hasAuth: boolean;

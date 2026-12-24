@@ -68,10 +68,9 @@ describe("handleMcpMessage", () => {
 
   it("reports invalid arguments as a tool error without calling the tool", async () => {
     const call = vi.fn();
-    const res = (await handleMcpMessage(
-      rpc("tools/call", { name: "spy", arguments: {} }),
-      [{ ...echo, name: "spy", call }],
-    )) as { result: { content: { text: string }[]; isError: boolean } };
+    const res = (await handleMcpMessage(rpc("tools/call", { name: "spy", arguments: {} }), [
+      { ...echo, name: "spy", call },
+    ])) as { result: { content: { text: string }[]; isError: boolean } };
     expect(call).not.toHaveBeenCalled();
     expect(res.result.isError).toBe(true);
     expect(res.result.content[0].text).toMatch(/^text: /);

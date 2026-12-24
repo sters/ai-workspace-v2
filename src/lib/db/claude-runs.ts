@@ -87,19 +87,25 @@ export interface PendingChatCost {
 
 export function insertPendingChatCost(p: PendingChatCost): void {
   getDb()
-    .prepare("INSERT OR REPLACE INTO chat_cost_pending (cli_session_id, workspace, agent_name, baseline_json) VALUES (?, ?, ?, ?)")
+    .prepare(
+      "INSERT OR REPLACE INTO chat_cost_pending (cli_session_id, workspace, agent_name, baseline_json) VALUES (?, ?, ?, ?)",
+    )
     .run(p.cliSessionId, p.workspace, p.agentName, p.baseline);
 }
 
 /** Remove and return the pending entry, so a chat is settled at most once. */
 export function takePendingChatCost(cliSessionId: string): PendingChatCost | null {
   const row = getDb()
-    .prepare(`DELETE FROM chat_cost_pending WHERE cli_session_id = ?
-      RETURNING cli_session_id AS cliSessionId, workspace, agent_name AS agentName, baseline_json AS baseline`)
+    .prepare(
+      `DELETE FROM chat_cost_pending WHERE cli_session_id = ?
+      RETURNING cli_session_id AS cliSessionId, workspace, agent_name AS agentName, baseline_json AS baseline`,
+    )
     .get(cliSessionId) as PendingChatCost | null;
   return row ?? null;
 }
 
 export function listPendingChatCostIds(): string[] {
-  return (getDb().prepare("SELECT cli_session_id AS id FROM chat_cost_pending").all() as { id: string }[]).map((r) => r.id);
+  return (getDb().prepare("SELECT cli_session_id AS id FROM chat_cost_pending").all() as { id: string }[]).map(
+    (r) => r.id,
+  );
 }

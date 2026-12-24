@@ -35,8 +35,7 @@ beforeEach(() => {
     const repo = new URL(url, "http://x").searchParams.get("repo");
     if (repo === "github.com/acme/gadgets") {
       return new Promise((resolve) => {
-        releaseGadgets = () =>
-          resolve(json({ problem: { repoName: "gadgets", reason: "no pull requests found" } }));
+        releaseGadgets = () => resolve(json({ problem: { repoName: "gadgets", reason: "no pull requests found" } }));
       });
     }
     return Promise.resolve(json({ pr: { repoName: "widgets", title: "Add widget cache" } }));
@@ -70,9 +69,7 @@ describe("usePullRequests", () => {
 
     await act(() => result.current.refresh());
 
-    await waitFor(() =>
-      expect(mockFetch.mock.calls.map(([url]) => url).filter((u) => u !== LIST_URL)).toHaveLength(2),
-    );
+    await waitFor(() => expect(mockFetch.mock.calls.map(([url]) => url).filter((u) => u !== LIST_URL)).toHaveLength(2));
     for (const [url] of mockFetch.mock.calls) {
       if (url !== LIST_URL) expect(url).toContain("refresh=1");
     }
@@ -134,7 +131,9 @@ describe("usePullRequests", () => {
   it("reports a repository whose request failed rather than leaving it loading", async () => {
     mockFetch.mockImplementation((url: string) =>
       url === LIST_URL
-        ? Promise.resolve(json({ repos: [{ repoName: "widgets", repoPath: "github.com/acme/widgets" }], validations: {} }))
+        ? Promise.resolve(
+            json({ repos: [{ repoName: "widgets", repoPath: "github.com/acme/widgets" }], validations: {} }),
+          )
         : Promise.resolve({ ok: false, status: 500, json: async () => ({}) }),
     );
     const { result } = renderHook(() => usePullRequests("feat"), { wrapper });

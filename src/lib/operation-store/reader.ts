@@ -1,8 +1,5 @@
 import type { StoredOperationLog } from "./types";
-import {
-  getOperation as dbGetOperation,
-  getEvents,
-} from "../db";
+import { getOperation as dbGetOperation, getEvents } from "../db";
 import { validateId } from "./constants";
 
 /**

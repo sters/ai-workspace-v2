@@ -1,10 +1,7 @@
 import { findWorkspaceSlackThread } from "@/lib/chat-server/slack-thread";
 
 /** The Slack thread working in this workspace, for the chat page to offer continuing its conversation. */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ name: string }> },
-) {
+export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name: rawName } = await params;
   const name = decodeURIComponent(rawName);
   if (name.includes("..") || name.includes("/") || name.includes("\\")) {

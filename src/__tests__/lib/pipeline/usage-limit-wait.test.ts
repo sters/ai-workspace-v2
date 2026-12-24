@@ -129,17 +129,21 @@ describe("runChildWaitingOutUsageLimit", () => {
 
   it("notifies once when the operation starts waiting and once when it resumes", async () => {
     const managed = makeManaged();
-    const spawnA = vi.fn().mockReturnValueOnce(limited(NOW + 30 * MINUTE)).mockReturnValueOnce(succeeds());
-    const spawnB = vi.fn().mockReturnValueOnce(limited(NOW + 30 * MINUTE)).mockReturnValueOnce(succeeds());
+    const spawnA = vi
+      .fn()
+      .mockReturnValueOnce(limited(NOW + 30 * MINUTE))
+      .mockReturnValueOnce(succeeds());
+    const spawnB = vi
+      .fn()
+      .mockReturnValueOnce(limited(NOW + 30 * MINUTE))
+      .mockReturnValueOnce(succeeds());
 
     const pending = Promise.all([
       runChildWaitingOutUsageLimit(managed, "a", "A", spawnA),
       runChildWaitingOutUsageLimit(managed, "b", "B", spawnB),
     ]);
     await advanceTimersByTimeAsync(MINUTE);
-    expect(mocked(sendUsageLimitNotification).mock.calls).toEqual([
-      ["op-1", "ws-1", expect.any(Number)],
-    ]);
+    expect(mocked(sendUsageLimitNotification).mock.calls).toEqual([["op-1", "ws-1", expect.any(Number)]]);
 
     await advanceTimersByTimeAsync(40 * MINUTE);
     await pending;
@@ -158,14 +162,13 @@ describe("runChildWaitingOutUsageLimit", () => {
     managed.abortController.abort();
     await pending;
 
-    expect(mocked(sendUsageLimitNotification).mock.calls).toEqual([
-      ["op-1", "ws-1", expect.any(Number)],
-    ]);
+    expect(mocked(sendUsageLimitNotification).mock.calls).toEqual([["op-1", "ws-1", expect.any(Number)]]);
   });
 
   it("waits for the reset and runs the child again", async () => {
     const managed = makeManaged();
-    const spawn = vi.fn()
+    const spawn = vi
+      .fn()
       .mockReturnValueOnce(limited(NOW + 30 * MINUTE))
       .mockReturnValueOnce(succeeds());
 
@@ -185,7 +188,8 @@ describe("runChildWaitingOutUsageLimit", () => {
     const managed = makeManaged();
     operations.set(managed.operation.id, managed);
     const summary = () => getOperationSummaries().find((o) => o.id === managed.operation.id);
-    const spawn = vi.fn()
+    const spawn = vi
+      .fn()
       .mockReturnValueOnce(limited(NOW + 30 * MINUTE))
       .mockReturnValueOnce(succeeds());
 
@@ -205,9 +209,7 @@ describe("runChildWaitingOutUsageLimit", () => {
 
   it("does not wait on a failure without a rejected rate-limit event", async () => {
     const managed = makeManaged();
-    const spawn = vi.fn().mockReturnValue(
-      fakeProcess([rateLimitEvent("allowed", NOW + 30 * MINUTE)], 1),
-    );
+    const spawn = vi.fn().mockReturnValue(fakeProcess([rateLimitEvent("allowed", NOW + 30 * MINUTE)], 1));
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
     await advanceTimersByTimeAsync(10);

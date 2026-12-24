@@ -1,7 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { priceRun } from "@/lib/pricing";
 
-const tokens = { inputTokens: 1_000_000, cacheCreationTokens: 1_000_000, cacheReadTokens: 1_000_000, outputTokens: 1_000_000 };
+const tokens = {
+  inputTokens: 1_000_000,
+  cacheCreationTokens: 1_000_000,
+  cacheReadTokens: 1_000_000,
+  outputTokens: 1_000_000,
+};
 
 describe("priceRun", () => {
   it("prices each model at its own list rates, whatever the CLI reported", () => {

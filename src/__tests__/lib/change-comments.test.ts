@@ -47,10 +47,7 @@ describe("buildCommentsTopic", () => {
   });
 
   it("keeps every selection, in the order they were added", () => {
-    const topic = buildCommentsTopic([
-      base,
-      { ...base, id: "2", filePath: "src/b.ts", newRange: [3, 3], text: "+b" },
-    ]);
+    const topic = buildCommentsTopic([base, { ...base, id: "2", filePath: "src/b.ts", newRange: [3, 3], text: "+b" }]);
     expect(topic.indexOf("src/a.ts")).toBeLessThan(topic.indexOf("src/b.ts"));
     expect(topic).toMatch(/1\. .*src\/a\.ts/);
     expect(topic).toMatch(/2\. .*src\/b\.ts, line 3/);
@@ -77,7 +74,11 @@ describe("anchorComment", () => {
   });
 
   it("tells identical text in two hunks apart by its line numbers", () => {
-    const second = { oldRange: [41, 41] as [number, number], newRange: [42, 42] as [number, number], text: "-old\n+new" };
+    const second = {
+      oldRange: [41, 41] as [number, number],
+      newRange: [42, 42] as [number, number],
+      text: "-old\n+new",
+    };
     expect(anchorComment(lines, second)).toEqual({ fromLine: 9, toLine: 10 });
   });
 

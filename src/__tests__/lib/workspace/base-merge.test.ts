@@ -18,9 +18,7 @@ import {
  * can assert what was *not* run — which is the point of the dirty case and of
  * every rollback below.
  */
-function fakeGit(
-  answers: Record<string, { ok: boolean; out: string }>,
-): GitExec & { calls: string[] } {
+function fakeGit(answers: Record<string, { ok: boolean; out: string }>): GitExec & { calls: string[] } {
   const calls: string[] = [];
   const git = (async (args: string[]) => {
     calls.push(args.join(" "));
@@ -73,11 +71,7 @@ describe("mergeBaseIntoBranch", () => {
   it("reports already-current only when the pull request holds that commit too", async () => {
     const git = upToMerge({ [IS_ANCESTOR]: { ok: true, out: "" } });
 
-    const attempt = await mergeBaseIntoBranch(
-      repo,
-      { baseBranch: "main", prHeadSha: HEAD_SHA },
-      git,
-    );
+    const attempt = await mergeBaseIntoBranch(repo, { baseBranch: "main", prHeadSha: HEAD_SHA }, git);
 
     expect(attempt.stage).toBe("already-current");
     // A branch with nothing to merge must not be judged for local edits: a dirty
@@ -94,11 +88,7 @@ describe("mergeBaseIntoBranch", () => {
       [PUSHED_IS_BEHIND]: { ok: true, out: "" },
     });
 
-    const attempt = await mergeBaseIntoBranch(
-      repo,
-      { baseBranch: "main", prHeadSha: PUSHED_SHA },
-      git,
-    );
+    const attempt = await mergeBaseIntoBranch(repo, { baseBranch: "main", prHeadSha: PUSHED_SHA }, git);
 
     expect(attempt.stage).toBe("unpushed");
     expect(attempt.detail).toContain("local only");
@@ -109,11 +99,7 @@ describe("mergeBaseIntoBranch", () => {
   it("names the shas every verdict rests on", async () => {
     const git = upToMerge({ [IS_ANCESTOR]: { ok: true, out: "" } });
 
-    const attempt = await mergeBaseIntoBranch(
-      repo,
-      { baseBranch: "main", prHeadSha: HEAD_SHA },
-      git,
-    );
+    const attempt = await mergeBaseIntoBranch(repo, { baseBranch: "main", prHeadSha: HEAD_SHA }, git);
 
     expect(attempt.detail).toContain("2".repeat(8));
     expect(attempt.detail).toContain("1".repeat(8));
@@ -124,11 +110,7 @@ describe("mergeBaseIntoBranch", () => {
     // out afterwards costs a conflict resolution against code that is not current.
     const git = upToMerge({ [PUSHED_IS_BEHIND]: { ok: false, out: "" } });
 
-    const attempt = await mergeBaseIntoBranch(
-      repo,
-      { baseBranch: "main", prHeadSha: PUSHED_SHA },
-      git,
-    );
+    const attempt = await mergeBaseIntoBranch(repo, { baseBranch: "main", prHeadSha: PUSHED_SHA }, git);
 
     expect(attempt.stage).toBe("stale");
     expect(git.calls).not.toContain(MERGE);
@@ -208,11 +190,7 @@ describe("mergeBaseIntoBranch", () => {
     // this branch's commits on that PR.
     const git = upToMerge({});
 
-    const attempt = await mergeBaseIntoBranch(
-      repo,
-      { baseBranch: "main", expectedBranch: "feature/other" },
-      git,
-    );
+    const attempt = await mergeBaseIntoBranch(repo, { baseBranch: "main", expectedBranch: "feature/other" }, git);
 
     expect(attempt.stage).toBe("failed");
     expect(attempt.detail).toContain("feature/other");
@@ -222,11 +200,7 @@ describe("mergeBaseIntoBranch", () => {
   it("accepts a worktree that is on the pull request's head branch", async () => {
     const git = upToMerge({ [MERGE]: { ok: true, out: "" } });
 
-    const attempt = await mergeBaseIntoBranch(
-      repo,
-      { baseBranch: "main", expectedBranch: "feature/widget-x" },
-      git,
-    );
+    const attempt = await mergeBaseIntoBranch(repo, { baseBranch: "main", expectedBranch: "feature/widget-x" }, git);
 
     expect(attempt.stage).toBe("clean");
   });
@@ -437,11 +411,7 @@ describe("summarizeBaseMergeAttempts", () => {
   });
 
   it("groups the three untouched states as left alone", async () => {
-    const text = summarizeBaseMergeAttempts([
-      attempt("dirty"),
-      attempt("stale", "api"),
-      attempt("failed", "web"),
-    ]);
+    const text = summarizeBaseMergeAttempts([attempt("dirty"), attempt("stale", "api"), attempt("failed", "web")]);
     expect(text).toContain("3 left alone");
   });
 

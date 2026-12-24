@@ -2,10 +2,7 @@ import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
 import { buildReadmeUpdaterPrompt } from "@/lib/templates";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
-import {
-  syncReadmeRepositories,
-  discoverConstraintsForNewRepos,
-} from "./actions/ensure-repositories";
+import { syncReadmeRepositories, discoverConstraintsForNewRepos } from "./actions/ensure-repositories";
 import { buildCriteriaFeasibilityPhase } from "./actions/criteria-feasibility";
 import { scheduleAutonomousRekick, scheduleUpdateTodo } from "@/lib/pipeline/interject";
 import { getReadme, getTodos } from "@/lib/workspace/reader";
@@ -32,9 +29,7 @@ export async function buildUpdateReadmePipeline(input: {
   const workspacePath = path.join(getWorkspaceDir(), workspace);
 
   const readmeFile = Bun.file(path.join(workspacePath, "README.md"));
-  const readmeContent = (await readmeFile.exists())
-    ? await readmeFile.text()
-    : "";
+  const readmeContent = (await readmeFile.exists()) ? await readmeFile.text() : "";
 
   const prompt = buildReadmeUpdaterPrompt({
     workspaceName: workspace,
@@ -76,9 +71,7 @@ export async function buildUpdateReadmePipeline(input: {
         const res = await syncReadmeRepositories(workspace, ctx.emitStatus, ctx.signal);
 
         if (res.readError) {
-          ctx.emitStatus(
-            `Skipped repository setup — could not read README: ${res.readError}`,
-          );
+          ctx.emitStatus(`Skipped repository setup — could not read README: ${res.readError}`);
           return true;
         }
         if (res.setUp.length > 0) {
@@ -158,7 +151,9 @@ function buildFollowUpPhase(
           jsonSchema: README_FOLLOW_UP_SCHEMA,
           stepType: STEP_TYPES.README_FOLLOW_UP,
           appendSystemPromptFile: await ensureSystemPrompt(workspacePath, "readme-follow-up"),
-          onResultText: (text) => { resultText = text; },
+          onResultText: (text) => {
+            resultText = text;
+          },
           skipAskUserQuestion: true,
           noTools: true,
         },
@@ -183,8 +178,7 @@ function buildFollowUpPhase(
       const updateTodo = verdict ? verdict.updateTodo : mustRunAutonomous;
       const autonomous = mustRunAutonomous || (verdict?.autonomous ?? false);
       const reason = verdict?.reason ? ` ${verdict.reason}` : "";
-      const todoInstruction =
-        `The README was updated (${instruction}).${reason} Re-plan the TODO items to match the updated README.`;
+      const todoInstruction = `The README was updated (${instruction}).${reason} Re-plan the TODO items to match the updated README.`;
 
       if (autonomous) {
         const startWith = updateTodo ? "update-todo" : "execute";
@@ -197,9 +191,7 @@ function buildFollowUpPhase(
         ctx.emitResult(`**TODOs will be re-planned once this update completes.**${reason}`);
       } else {
         ctx.emitResult(
-          verdict
-            ? `**No follow-up needed.**${reason}`
-            : "Follow-up judge returned no verdict — no follow-up started.",
+          verdict ? `**No follow-up needed.**${reason}` : "Follow-up judge returned no verdict — no follow-up started.",
         );
       }
       return true;

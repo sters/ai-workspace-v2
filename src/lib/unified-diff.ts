@@ -104,11 +104,7 @@ export interface LineRangeDescription {
 }
 
 /** What editor lines `startLine..endLine` (1-based, inclusive) cover in the file. */
-export function describeLineRange(
-  lines: DiffLine[],
-  startLine: number,
-  endLine: number,
-): LineRangeDescription {
+export function describeLineRange(lines: DiffLine[], startLine: number, endLine: number): LineRangeDescription {
   const picked = lines.slice(Math.max(0, startLine - 1), Math.min(lines.length, endLine));
   const span = (values: (number | null)[]): [number, number] | null => {
     const present = values.filter((v): v is number => v !== null);

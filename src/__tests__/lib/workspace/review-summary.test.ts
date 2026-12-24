@@ -10,7 +10,6 @@ import type { RepoSummaryInput } from "@/lib/workspace/review-summary";
 import { parseReviewSummary } from "@/lib/parsers/review";
 import type { CompletionVerification } from "@/types/review-verification";
 
-
 const verification: CompletionVerification = {
   requirements: [
     { requirement: "Endpoint returns 404 for unknown ids", kind: "auto", status: "SATISFIED", evidence: "src/a.ts:10" },
@@ -49,14 +48,25 @@ describe("renderTodoVerification", () => {
 describe("parseReportItems", () => {
   it("counts top-level items under each heading, not their sub-bullets or a 'None.'", () => {
     const md = [
-      "## Critical Issues", "", "None.", "",
-      "## Warnings", "", "- None", "",
-      "## Suggestions", "",
+      "## Critical Issues",
+      "",
+      "None.",
+      "",
+      "## Warnings",
+      "",
+      "- None",
+      "",
+      "## Suggestions",
+      "",
       "1. **Retention equals lifetime.** (Confidence: medium)",
       "   detail line",
       "   - Exposure: sub-bullet",
-      "2. **Prefix differs.** (Confidence: high)", "",
-      "## Recurring (previously accepted)", "", "- (Recurring) stale refs", "",
+      "2. **Prefix differs.** (Confidence: high)",
+      "",
+      "## Recurring (previously accepted)",
+      "",
+      "- (Recurring) stale refs",
+      "",
     ].join("\n");
 
     const items = parseReportItems(md);
@@ -71,14 +81,25 @@ describe("parseReportItems", () => {
 
   it("counts a sub-heading under a section as one item, and its bullets as its detail", () => {
     const md = [
-      "## Critical Issues", "",
-      "### C1. prod is missing dev's fix", "",
-      "- **dev-add**:", "  - filters the list", "- **Fix**: port it", "",
-      "## Warnings", "",
+      "## Critical Issues",
+      "",
+      "### C1. prod is missing dev's fix",
+      "",
+      "- **dev-add**:",
+      "  - filters the list",
+      "- **Fix**: port it",
+      "",
+      "## Warnings",
+      "",
       // A "None" that goes on to list what was checked still means no warnings.
-      "None. I checked the other boundaries in scope:", "",
-      "- **prod-add ↔ prod-delete**: fine", "",
-      "## Suggestions", "", "None.", "",
+      "None. I checked the other boundaries in scope:",
+      "",
+      "- **prod-add ↔ prod-delete**: fine",
+      "",
+      "## Suggestions",
+      "",
+      "None.",
+      "",
     ].join("\n");
 
     const items = parseReportItems(md);
@@ -88,11 +109,24 @@ describe("parseReportItems", () => {
 
   it("reads the per-file sections of a code review, including a finding tied to no file", () => {
     const md = [
-      "## Detailed Review", "",
-      "### src/a.ts", "", "#### Warnings", "- **Fallback misjudged.** (Confidence: high)", "",
-      "#### Positive Feedback", "- Reads are batched.", "",
-      "### Spec §8 validation (no file)", "", "#### Warnings", "- **No validation at import.** (Confidence: medium)", "",
-      "#### Suggestions", "- None", "",
+      "## Detailed Review",
+      "",
+      "### src/a.ts",
+      "",
+      "#### Warnings",
+      "- **Fallback misjudged.** (Confidence: high)",
+      "",
+      "#### Positive Feedback",
+      "- Reads are batched.",
+      "",
+      "### Spec §8 validation (no file)",
+      "",
+      "#### Warnings",
+      "- **No validation at import.** (Confidence: medium)",
+      "",
+      "#### Suggestions",
+      "- None",
+      "",
     ].join("\n");
 
     const items = parseReportItems(md);
@@ -133,7 +167,17 @@ describe("buildReviewSummary", () => {
     constraints: {
       file: "CONSTRAINTS-org_api.md",
       results: [
-        { label: "test", command: "bun test", exitCode: 1, passed: false, stdout: "", stderr: "", timedOut: false, durationMs: 2000, status: "FAIL" },
+        {
+          label: "test",
+          command: "bun test",
+          exitCode: 1,
+          passed: false,
+          stdout: "",
+          stderr: "",
+          timedOut: false,
+          durationMs: 2000,
+          status: "FAIL",
+        },
       ],
     },
     fixes: { file: "VERIFY-FIXES-org_api.md", rows: [{ number: "1", ask: "Add test", status: "NOT LANDED" }] },
@@ -173,7 +217,12 @@ describe("buildReviewSummary", () => {
       repos: [repo],
       crossRepository: {
         file: "REVIEW-cross-repository.md",
-        items: { critical: [{ text: "Contract drift", confidence: "high" }], warning: [], suggestion: [], recurring: [] },
+        items: {
+          critical: [{ text: "Contract drift", confidence: "high" }],
+          warning: [],
+          suggestion: [],
+          recurring: [],
+        },
       },
     });
     expect(parseReviewSummary("t", md).critical).toBe(2);

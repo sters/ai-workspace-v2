@@ -10,7 +10,8 @@ export const DISCOVERY_SCHEMA = {
         properties: {
           targetRepository: {
             type: "string",
-            description: "Name of the primary target repository for this suggestion. Use the repository alias/short name.",
+            description:
+              "Name of the primary target repository for this suggestion. Use the repository alias/short name.",
           },
           title: {
             type: "string",
@@ -38,11 +39,12 @@ function truncate(text: string, maxLen: number): string {
 }
 
 function formatWorkspace(ws: DiscoveryInput["workspace"]): string {
-  const todoSummary = ws.todos.length > 0
-    ? ws.todos.map((t) =>
-        `  - ${t.repoName}: ${t.completed}/${t.total} done, ${t.pending} pending, ${t.blocked} blocked`,
-      ).join("\n")
-    : "  (no TODOs)";
+  const todoSummary =
+    ws.todos.length > 0
+      ? ws.todos
+          .map((t) => `  - ${t.repoName}: ${t.completed}/${t.total} done, ${t.pending} pending, ${t.blocked} blocked`)
+          .join("\n")
+      : "  (no TODOs)";
 
   return `- **Name:** ${ws.name}
 - **Title:** ${ws.title}
@@ -62,15 +64,15 @@ ${truncate(ws.readmeContent, 2000)}
 function formatOperations(ops: DiscoveryInput["operations"]): string {
   if (ops.length === 0) return "(no operations recorded)";
 
-  return ops.map((op, i) => {
-    const inputDesc = op.inputs.description ?? op.inputs.instruction ?? "";
-    const inputLine = inputDesc ? `\n**Input:** ${truncate(String(inputDesc), 300)}` : "";
-    const summary = op.resultSummary
-      ? truncate(op.resultSummary, MAX_SUMMARY_LENGTH)
-      : "(no summary)";
-    return `${i + 1}. **[${op.type}]** ${op.completedAt}${inputLine}
+  return ops
+    .map((op, i) => {
+      const inputDesc = op.inputs.description ?? op.inputs.instruction ?? "";
+      const inputLine = inputDesc ? `\n**Input:** ${truncate(String(inputDesc), 300)}` : "";
+      const summary = op.resultSummary ? truncate(op.resultSummary, MAX_SUMMARY_LENGTH) : "(no summary)";
+      return `${i + 1}. **[${op.type}]** ${op.completedAt}${inputLine}
    **Result:** ${summary}`;
-  }).join("\n\n");
+    })
+    .join("\n\n");
 }
 
 export function getDiscoverySystemPrompt(): string {
@@ -99,9 +101,7 @@ Each suggestion must have:
 }
 
 export function buildDiscoveryPrompt(input: DiscoveryInput): string {
-  const otherWs = input.otherWorkspaceNames.length > 0
-    ? input.otherWorkspaceNames.join(", ")
-    : "(none)";
+  const otherWs = input.otherWorkspaceNames.length > 0 ? input.otherWorkspaceNames.join(", ") : "(none)";
 
   return `# Workspace Discovery
 

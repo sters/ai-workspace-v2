@@ -1,7 +1,4 @@
-import {
-  getCodeReviewerSystemPrompt,
-  buildCodeReviewerPrompt,
-} from "@/lib/templates/prompts/code-reviewer";
+import { getCodeReviewerSystemPrompt, buildCodeReviewerPrompt } from "@/lib/templates/prompts/code-reviewer";
 import type { CodeReviewerInput } from "@/types/prompts";
 
 describe("getCodeReviewerSystemPrompt", () => {
@@ -52,9 +49,7 @@ describe("buildCodeReviewerPrompt", () => {
 
   it("omits the known-findings section when the ledger is absent or empty", () => {
     expect(buildCodeReviewerPrompt(baseInput)).not.toContain("Known / Accepted Findings");
-    expect(
-      buildCodeReviewerPrompt({ ...baseInput, knownFindings: "  \n" }),
-    ).not.toContain("Known / Accepted Findings");
+    expect(buildCodeReviewerPrompt({ ...baseInput, knownFindings: "  \n" })).not.toContain("Known / Accepted Findings");
   });
 
   describe("incremental review scope", () => {
@@ -96,4 +91,3 @@ describe("buildCodeReviewerPrompt", () => {
     });
   });
 });
-

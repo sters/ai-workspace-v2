@@ -17,19 +17,15 @@ export function buildSearchPipeline(query: string): PipelinePhase[] {
         ctx.emitStatus("Searching workspaces...");
 
         let resultText = "";
-        const success = await ctx.runChild(
-          "deep-search",
-          buildSearchPrompt(query, getWorkspaceDir()),
-          {
-            cwd: getWorkspaceDir(),
-            jsonSchema: DEEP_SEARCH_SCHEMA as Record<string, unknown>,
-            stepType: STEP_TYPES.DEEP_SEARCH,
-            appendSystemPromptFile: await ensureGlobalSystemPrompt("search"),
-            onResultText: (text) => {
-              resultText = text;
-            },
+        const success = await ctx.runChild("deep-search", buildSearchPrompt(query, getWorkspaceDir()), {
+          cwd: getWorkspaceDir(),
+          jsonSchema: DEEP_SEARCH_SCHEMA as Record<string, unknown>,
+          stepType: STEP_TYPES.DEEP_SEARCH,
+          appendSystemPromptFile: await ensureGlobalSystemPrompt("search"),
+          onResultText: (text) => {
+            resultText = text;
           },
-        );
+        });
 
         if (!success) {
           ctx.emitResult(JSON.stringify({ results: [], error: "Search failed" }));
@@ -47,13 +43,20 @@ export function buildSearchPipeline(query: string): PipelinePhase[] {
           );
 
           // Sort by last modified (most recent first), same as listWorkspaces()
-          const mtimes = new Map(await Promise.all(results.map(async (r) => {
-            try {
-              return [r.workspaceName, (await stat(path.join(getWorkspaceDir(), r.workspaceName))).mtime.getTime()] as const;
-            } catch {
-              return [r.workspaceName, null] as const;
-            }
-          })));
+          const mtimes = new Map(
+            await Promise.all(
+              results.map(async (r) => {
+                try {
+                  return [
+                    r.workspaceName,
+                    (await stat(path.join(getWorkspaceDir(), r.workspaceName))).mtime.getTime(),
+                  ] as const;
+                } catch {
+                  return [r.workspaceName, null] as const;
+                }
+              }),
+            ),
+          );
           results.sort((a, b) => {
             const mtimeA = mtimes.get(a.workspaceName);
             const mtimeB = mtimes.get(b.workspaceName);

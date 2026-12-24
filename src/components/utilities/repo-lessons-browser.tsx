@@ -21,7 +21,17 @@ async function patchLesson(id: string, body: LessonPatch) {
   }
 }
 
-function EvidenceList({ title, items, sourceWorkspace, open }: { title: string; items: LessonEvidence[]; sourceWorkspace: string; open?: boolean }) {
+function EvidenceList({
+  title,
+  items,
+  sourceWorkspace,
+  open,
+}: {
+  title: string;
+  items: LessonEvidence[];
+  sourceWorkspace: string;
+  open?: boolean;
+}) {
   if (items.length === 0) return null;
   return (
     <details open={open} className="text-xs text-muted-foreground">
@@ -83,7 +93,13 @@ function LessonRow({
               <Button variant="outline" onClick={() => act({ text })} disabled={!text.trim()}>
                 Save
               </Button>
-              <Button variant="outline-muted" onClick={() => { setText(lesson.text); setEditing(false); }}>
+              <Button
+                variant="outline-muted"
+                onClick={() => {
+                  setText(lesson.text);
+                  setEditing(false);
+                }}
+              >
                 Cancel
               </Button>
             </>
@@ -132,14 +148,20 @@ function LessonRow({
           Replaces: {lesson.replaces.map((id) => byId.get(id)?.text ?? id).join(" / ")}
         </p>
       )}
-      {disputed && <EvidenceList title="Against" items={lesson.challenges} sourceWorkspace={lesson.sourceWorkspace} open />}
+      {disputed && (
+        <EvidenceList title="Against" items={lesson.challenges} sourceWorkspace={lesson.sourceWorkspace} open />
+      )}
       <EvidenceList title="Evidence" items={lesson.evidence} sourceWorkspace={lesson.sourceWorkspace} />
     </li>
   );
 }
 
 const TABS: { status: LessonStatus; title: string; hint: string }[] = [
-  { status: "candidate", title: "Candidates", hint: "Waiting for a decision. Nothing here reaches agents; one that a second workspace yields again is approved on its own." },
+  {
+    status: "candidate",
+    title: "Candidates",
+    hint: "Waiting for a decision. Nothing here reaches agents; one that a second workspace yields again is approved on its own.",
+  },
   {
     status: "approved",
     title: "Approved",

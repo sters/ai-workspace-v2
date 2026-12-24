@@ -40,7 +40,16 @@ describe("db/settings-lists", () => {
   });
 
   it("takes the openers config.yml had, leaving out entries that would not open anything", () => {
-    freshDb(["openers:", "  - name: Cursor", "    command: cursor {path}", "  - name: Broken", "    command: cursor", ""].join("\n"));
+    freshDb(
+      [
+        "openers:",
+        "  - name: Cursor",
+        "    command: cursor {path}",
+        "  - name: Broken",
+        "    command: cursor",
+        "",
+      ].join("\n"),
+    );
     expect(listOpeners()).toEqual([{ name: "Cursor", command: "cursor {path}" }]);
   });
 
@@ -50,7 +59,10 @@ describe("db/settings-lists", () => {
   });
 
   it("keeps the openers in the order given", () => {
-    setOpeners([{ name: "B", command: "b {path}" }, { name: "A", command: "a {path}" }]);
+    setOpeners([
+      { name: "B", command: "b {path}" },
+      { name: "A", command: "a {path}" },
+    ]);
     expect(listOpeners().map((o) => o.name)).toEqual(["B", "A"]);
   });
 });

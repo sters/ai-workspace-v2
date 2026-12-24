@@ -13,8 +13,8 @@ export function ArchiveOpenPrsConfirm({
   return (
     <Callout variant="warning" className="space-y-2 text-sm">
       <p className="font-medium">
-        This workspace still has {prs.length} open pull request{prs.length === 1 ? "" : "s"}.
-        Archiving closes {prs.length === 1 ? "it" : "them"} and deletes the branch{prs.length === 1 ? "" : "es"}.
+        This workspace still has {prs.length} open pull request{prs.length === 1 ? "" : "s"}. Archiving closes{" "}
+        {prs.length === 1 ? "it" : "them"} and deletes the branch{prs.length === 1 ? "" : "es"}.
       </p>
       <ul className="list-disc pl-5">
         {prs.map((pr) => (

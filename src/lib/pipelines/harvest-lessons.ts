@@ -56,7 +56,10 @@ export function buildHarvestLessonsPipeline(
           const material = await gatherLessonMaterial(workspace, repo, await lessonRepoKey(repo));
           recordLessonFindings(material.repoKey, workspace, material.findings);
           if (!hasLessonSignal(material)) continue;
-          if (opts.skipUnchanged && getHarvestedMaterialHash(workspace, repo.repoName) === lessonMaterialHash(material)) {
+          if (
+            opts.skipUnchanged &&
+            getHarvestedMaterialHash(workspace, repo.repoName) === lessonMaterialHash(material)
+          ) {
             lines.push(`[${repo.repoName}] unchanged since the last harvest; skipped`);
             continue;
           }
@@ -106,7 +109,9 @@ export function buildHarvestLessonsPipeline(
               const r = applyDistilledLessons(material.repoKey, workspace, parsed.data.lessons);
               saveHarvestedMaterialHash(workspace, material.repoName, lessonMaterialHash(material));
               distilled.set(material.repoKey, material.repoName);
-              lines.push(`[${material.repoName}] ${r.added} new candidate(s), ${r.reinforced} reinforced, ${r.challenged} challenged, ${r.dropped} dropped, ${r.approved} approved as recurring`);
+              lines.push(
+                `[${material.repoName}] ${r.added} new candidate(s), ${r.reinforced} reinforced, ${r.challenged} challenged, ${r.dropped} dropped, ${r.approved} approved as recurring`,
+              );
             },
           };
         });
@@ -157,7 +162,9 @@ export function buildHarvestLessonsPipeline(
                 return;
               }
               const r = applyDistilledLessons(repoKey, workspace, consolidationMerges(live, parsed.data.lessons));
-              lines.push(`[${repoName}] ${r.added} merged lesson(s), ${r.dropped} dropped, ${r.approved} approved as recurring`);
+              lines.push(
+                `[${repoName}] ${r.added} merged lesson(s), ${r.dropped} dropped, ${r.approved} approved as recurring`,
+              );
             },
           });
         }
@@ -165,7 +172,9 @@ export function buildHarvestLessonsPipeline(
           ctx.emitResult("No repository distilled in this run has two lessons in one section to compare.");
           return true;
         }
-        ctx.emitStatus(`Consolidating lessons of ${children.length} repositor${children.length === 1 ? "y" : "ies"}...`);
+        ctx.emitStatus(
+          `Consolidating lessons of ${children.length} repositor${children.length === 1 ? "y" : "ies"}...`,
+        );
         const results = await ctx.runChildGroup(children);
         for (const repoKey of distilled.keys()) await writeLessonsFile(repoKey);
         ctx.emitResult(lines.join("\n") || "No output.");

@@ -11,10 +11,7 @@ interface RepositoriesResponse {
  * in-memory list (`selectable-repositories.ts`), which it keeps current itself.
  */
 export function useRepositories() {
-  const { data, error, isLoading, mutate } = useSWR<RepositoriesResponse>(
-    "/api/repositories",
-    fetcher,
-  );
+  const { data, error, isLoading, mutate } = useSWR<RepositoriesResponse>("/api/repositories", fetcher);
 
   return {
     repositories: data?.repositories ?? [],

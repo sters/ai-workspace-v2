@@ -28,7 +28,9 @@ const TICK_MS = 60 * 1000;
 
 // A config.yml that still has `watcher.enabled` / `watcher.intervalMinutes`
 // seeds the first registration; after that the task is the only setting.
-const legacy = (loadConfigFile(getConfigFilePath()) as { watcher?: { enabled?: boolean; intervalMinutes?: number } } | null)?.watcher;
+const legacy = (
+  loadConfigFile(getConfigFilePath()) as { watcher?: { enabled?: boolean; intervalMinutes?: number } } | null
+)?.watcher;
 ensureBuiltinScheduledTask("pr-watcher", {
   title: "PR watcher",
   request: "",

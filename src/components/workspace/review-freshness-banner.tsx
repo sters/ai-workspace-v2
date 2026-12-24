@@ -29,8 +29,7 @@ function repoLine(repo: RepoReviewFreshness): string {
  */
 export function ReviewFreshnessBanner({ workspaceName }: { workspaceName: string }) {
   const { workspace } = useWorkspace(workspaceName);
-  const { repos, anyUpdatedSinceReview, isLoading, refresh } =
-    useReviewFreshness(workspaceName);
+  const { repos, anyUpdatedSinceReview, isLoading, refresh } = useReviewFreshness(workspaceName);
   const { isWorkspaceRunning } = useRunningOperations();
   const startAndNavigate = useStartAndNavigate(workspaceName);
 
@@ -76,8 +75,8 @@ export function ReviewFreshnessBanner({ workspaceName }: { workspaceName: string
             ))}
           </ul>
           <div className="text-xs text-muted-foreground">
-            Re-review fetches each worktree onto its tracked branch first, then reviews only
-            what changed since the last review.
+            Re-review fetches each worktree onto its tracked branch first, then reviews only what changed since the last
+            review.
           </div>
         </div>
         <div className="flex items-center gap-2">

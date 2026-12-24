@@ -27,9 +27,7 @@ vi.mock("@/lib/parsers/readme", () => ({
   renderAcceptanceCriteria: vi.fn(() => ""),
 }));
 vi.mock("@/lib/workspace/git", () => ({
-  listWorkspaceRepos: vi.fn(() => [
-    { repoPath: "github.com/acme/repo", repoName: "repo", worktreePath: "/x" },
-  ]),
+  listWorkspaceRepos: vi.fn(() => [{ repoPath: "github.com/acme/repo", repoName: "repo", worktreePath: "/x" }]),
 }));
 const mockGetReadme = vi.fn(async () => "# README");
 const mockGetTodos = vi.fn(async () => [] as { filename: string }[]);
@@ -152,11 +150,7 @@ describe("buildUpdateReadmePipeline", () => {
       const result = await phase.fn(ctx);
 
       expect(result).toBe(true);
-      expect(mockSyncReadmeRepositories).toHaveBeenCalledWith(
-        "test-ws",
-        ctx.emitStatus,
-        ctx.signal,
-      );
+      expect(mockSyncReadmeRepositories).toHaveBeenCalledWith("test-ws", ctx.emitStatus, ctx.signal);
       expect(ctx.emitResult).toHaveBeenCalledWith(expect.stringContaining("github.com/a/new"));
     });
 
@@ -221,11 +215,7 @@ describe("buildUpdateReadmePipeline", () => {
       const ctx = createMockCtx();
 
       expect(await phase.fn(ctx)).toBe(true);
-      expect(mockDiscoverConstraints).toHaveBeenCalledWith(
-        ctx,
-        "test-ws",
-        [{ repoName: "new", worktreePath: "/b" }],
-      );
+      expect(mockDiscoverConstraints).toHaveBeenCalledWith(ctx, "test-ws", [{ repoName: "new", worktreePath: "/b" }]);
     });
 
     it("reports but does not fail on incomplete constraint discovery", async () => {
@@ -241,9 +231,7 @@ describe("buildUpdateReadmePipeline", () => {
       const ctx = createMockCtx();
 
       expect(await phase.fn(ctx)).toBe(true);
-      expect(ctx.emitResult).toHaveBeenCalledWith(
-        expect.stringContaining("Repository Constraints"),
-      );
+      expect(ctx.emitResult).toHaveBeenCalledWith(expect.stringContaining("Repository Constraints"));
     });
   });
 
@@ -354,9 +342,7 @@ describe("buildUpdateReadmePipeline", () => {
     });
 
     it("skips the judge entirely when the README has no (auto) criteria", async () => {
-      mockParseAcceptanceCriteria.mockReturnValue([
-        { text: "Figma comparison", kind: "manual", checked: false },
-      ]);
+      mockParseAcceptanceCriteria.mockReturnValue([{ text: "Figma comparison", kind: "manual", checked: false }]);
       const phase = await getFeasibilityPhase();
       const ctx = createMockCtx();
 
@@ -365,8 +351,15 @@ describe("buildUpdateReadmePipeline", () => {
     });
   });
   describe("follow-up judge", () => {
-    async function getFollowUpPhase(extra?: { interruptedAutonomous?: Record<string, string>; startAutonomous?: boolean }) {
-      const phases = await buildUpdateReadmePipeline({ workspace: "test-ws", instruction: "drop the CSV export", ...extra });
+    async function getFollowUpPhase(extra?: {
+      interruptedAutonomous?: Record<string, string>;
+      startAutonomous?: boolean;
+    }) {
+      const phases = await buildUpdateReadmePipeline({
+        workspace: "test-ws",
+        instruction: "drop the CSV export",
+        ...extra,
+      });
       const phase = phases.find((p) => p.label === "Decide follow-up");
       if (!phase || phase.kind !== "function") throw new Error("follow-up phase not found");
       return phase;
@@ -431,7 +424,11 @@ describe("buildUpdateReadmePipeline", () => {
       const ctx = ctxReturning({ updateTodo: true, autonomous: false, reason: "" });
 
       await phase.fn(ctx);
-      expect(mockScheduleUpdateTodo).toHaveBeenCalledWith("test-op", "test-ws", expect.stringContaining("drop the CSV export"));
+      expect(mockScheduleUpdateTodo).toHaveBeenCalledWith(
+        "test-op",
+        "test-ws",
+        expect.stringContaining("drop the CSV export"),
+      );
       expect(mockScheduleAutonomousRekick).not.toHaveBeenCalled();
     });
 

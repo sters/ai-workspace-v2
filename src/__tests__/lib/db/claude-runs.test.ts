@@ -44,7 +44,9 @@ describe("db/claude-runs", () => {
 
   it("keeps runs when their operation's log is deleted", () => {
     const db = getDb();
-    db.prepare("INSERT INTO operations (id, type, workspace, status, started_at) VALUES ('op-1', 'autonomous', 'ws-1', 'completed', '2026-10-20T00:00:00Z')").run();
+    db.prepare(
+      "INSERT INTO operations (id, type, workspace, status, started_at) VALUES ('op-1', 'autonomous', 'ws-1', 'completed', '2026-10-20T00:00:00Z')",
+    ).run();
     insertClaudeRun(run());
     db.prepare("DELETE FROM operations WHERE id = 'op-1'").run();
 
@@ -59,31 +61,57 @@ describe("claude_runs backfill migration", () => {
     runMigrations(db);
     db.exec("DROP TABLE claude_runs; DROP TABLE chat_cost_pending; DELETE FROM schema_migrations WHERE version >= 14;");
 
-    db.prepare("INSERT INTO operations (id, type, workspace, status, started_at) VALUES ('op-1', 'review', 'ws-1', 'completed', '2026-10-20T00:00:00Z')").run();
-    const insertEvent = db.prepare("INSERT INTO operation_events (operation_id, type, data, timestamp, child_label, phase_label) VALUES ('op-1', ?, ?, ?, ?, ?)");
-    insertEvent.run("output", JSON.stringify({
-      type: "result",
-      total_cost_usd: 0.25,
-      duration_ms: 500,
-      num_turns: 2,
-      modelUsage: { "claude-sonnet-5-5": { inputTokens: 1, outputTokens: 2, cacheReadInputTokens: 3, cacheCreationInputTokens: 4, costUSD: 0.25 } },
-    }), "2026-10-20T00:05:00Z", "verify-todo-repo", "Phase 2: verify");
-    insertEvent.run("output", JSON.stringify({ type: "assistant", message: { content: [] } }), "2026-10-20T00:04:00Z", "verify-todo-repo", "Phase 2: verify");
+    db.prepare(
+      "INSERT INTO operations (id, type, workspace, status, started_at) VALUES ('op-1', 'review', 'ws-1', 'completed', '2026-10-20T00:00:00Z')",
+    ).run();
+    const insertEvent = db.prepare(
+      "INSERT INTO operation_events (operation_id, type, data, timestamp, child_label, phase_label) VALUES ('op-1', ?, ?, ?, ?, ?)",
+    );
+    insertEvent.run(
+      "output",
+      JSON.stringify({
+        type: "result",
+        total_cost_usd: 0.25,
+        duration_ms: 500,
+        num_turns: 2,
+        modelUsage: {
+          "claude-sonnet-5-5": {
+            inputTokens: 1,
+            outputTokens: 2,
+            cacheReadInputTokens: 3,
+            cacheCreationInputTokens: 4,
+            costUSD: 0.25,
+          },
+        },
+      }),
+      "2026-10-20T00:05:00Z",
+      "verify-todo-repo",
+      "Phase 2: verify",
+    );
+    insertEvent.run(
+      "output",
+      JSON.stringify({ type: "assistant", message: { content: [] } }),
+      "2026-10-20T00:04:00Z",
+      "verify-todo-repo",
+      "Phase 2: verify",
+    );
 
     runMigrations(db);
 
     const rows = db.query("SELECT * FROM claude_runs").all();
-    expect(rows).toEqual([expect.objectContaining({
-      operation_id: "op-1",
-      operation_type: "review",
-      workspace: "ws-1",
-      phase_label: "Phase 2: verify",
-      child_label: "verify-todo-repo",
-      step_type: null,
-      effort: null,
-      model: "claude-sonnet-5-5",
-      cost_usd: 0.25,
-      created_at: "2026-10-20T00:05:00Z",
-    })]);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        operation_id: "op-1",
+        operation_type: "review",
+        workspace: "ws-1",
+        phase_label: "Phase 2: verify",
+        child_label: "verify-todo-repo",
+        step_type: null,
+        effort: null,
+        model: "claude-sonnet-5-5",
+        cost_usd: 0.25,
+        created_at: "2026-10-20T00:05:00Z",
+      }),
+    ]);
   });
 });

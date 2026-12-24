@@ -28,9 +28,7 @@ export interface ConstraintScope {
   baseFiles: string[];
 }
 
-export type ExpandedConstraint =
-  | { kind: "run"; command: string }
-  | { kind: "skip"; reason: string };
+export type ExpandedConstraint = { kind: "run"; command: string } | { kind: "skip"; reason: string };
 
 export function usesScope(command: string): boolean {
   return command.includes(BASE_PLACEHOLDER) || command.includes(CHANGED_FILES_PLACEHOLDER);

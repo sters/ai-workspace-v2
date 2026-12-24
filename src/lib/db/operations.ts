@@ -30,9 +30,7 @@ function stmts(db: Database) {
     `);
   }
   if (!_updateWorkspace) {
-    _updateWorkspace = db.prepare(
-      "UPDATE operations SET workspace = $workspace WHERE id = $id",
-    );
+    _updateWorkspace = db.prepare("UPDATE operations SET workspace = $workspace WHERE id = $id");
   }
   if (!_updateMeta) {
     _updateMeta = db.prepare(`
@@ -61,22 +59,16 @@ function stmts(db: Database) {
     _list = db.prepare("SELECT * FROM operations ORDER BY started_at DESC");
   }
   if (!_listByWorkspace) {
-    _listByWorkspace = db.prepare(
-      "SELECT * FROM operations WHERE workspace = ? ORDER BY started_at DESC",
-    );
+    _listByWorkspace = db.prepare("SELECT * FROM operations WHERE workspace = ? ORDER BY started_at DESC");
   }
   if (!_listByStatus) {
-    _listByStatus = db.prepare(
-      "SELECT * FROM operations WHERE status = ? ORDER BY started_at DESC",
-    );
+    _listByStatus = db.prepare("SELECT * FROM operations WHERE status = ? ORDER BY started_at DESC");
   }
   if (!_deleteById) {
     _deleteById = db.prepare("DELETE FROM operations WHERE id = ?");
   }
   if (!_listWithAge) {
-    _listWithAge = db.prepare(
-      "SELECT id, type, workspace, started_at FROM operations ORDER BY started_at ASC",
-    );
+    _listWithAge = db.prepare("SELECT id, type, workspace, started_at FROM operations ORDER BY started_at ASC");
   }
   if (!_listRecentFinished) {
     _listRecentFinished = db.prepare(
@@ -182,7 +174,9 @@ function rowToListItem(row: OperationRow): OperationListItem {
     startedAt: row.started_at,
     ...(row.completed_at && { completedAt: row.completed_at }),
     ...(row.inputs_json && { inputs: safeJsonParse(row.inputs_json, {}) }),
-    ...(row.result_summary && { resultSummary: safeJsonParse<OperationListItem["resultSummary"]>(row.result_summary, undefined) }),
+    ...(row.result_summary && {
+      resultSummary: safeJsonParse<OperationListItem["resultSummary"]>(row.result_summary, undefined),
+    }),
   };
 }
 
@@ -203,11 +197,7 @@ export function insertOperation(op: Operation): void {
   });
 }
 
-export function updateOperationStatus(
-  id: string,
-  status: Operation["status"],
-  completedAt?: string,
-): void {
+export function updateOperationStatus(id: string, status: Operation["status"], completedAt?: string): void {
   const db = getDb();
   const s = stmts(db);
   s.updateStatus.run({
@@ -248,10 +238,7 @@ export function updateOperationMeta(
  * The guard is in SQL because the operation's own completion may write the row at
  * the same time.
  */
-export function fillMissingOperationResultSummary(
-  id: string,
-  resultSummary: OperationResultSummary,
-): boolean {
+export function fillMissingOperationResultSummary(id: string, resultSummary: OperationResultSummary): boolean {
   const db = getDb();
   const s = stmts(db);
   const result = s.fillMissingSummary.run({
@@ -278,9 +265,7 @@ export function getOperationListItem(id: string): OperationListItem | null {
 export function listOperations(workspace?: string): OperationListItem[] {
   const db = getDb();
   const s = stmts(db);
-  const rows = workspace
-    ? (s.listByWorkspace.all(workspace) as OperationRow[])
-    : (s.list.all() as OperationRow[]);
+  const rows = workspace ? (s.listByWorkspace.all(workspace) as OperationRow[]) : (s.list.all() as OperationRow[]);
   return rows.map(rowToListItem);
 }
 
@@ -319,7 +304,10 @@ export function deleteOperation(id: string): boolean {
 }
 
 /** Filtered before the limit, so `limit` matching rows come back however many others are newer. */
-export function listRecentFinishedOperations(limit: number = 50, filter: OperationListFilter = {}): OperationListItem[] {
+export function listRecentFinishedOperations(
+  limit: number = 50,
+  filter: OperationListFilter = {},
+): OperationListItem[] {
   const db = getDb();
   const s = stmts(db);
   const rows = s.listRecentFinished.all({
@@ -332,7 +320,9 @@ export function listRecentFinishedOperations(limit: number = 50, filter: Operati
 }
 
 export function listOperationTypes(): string[] {
-  return (getDb().query("SELECT DISTINCT type FROM operations ORDER BY type").all() as { type: string }[]).map((r) => r.type);
+  return (getDb().query("SELECT DISTINCT type FROM operations ORDER BY type").all() as { type: string }[]).map(
+    (r) => r.type,
+  );
 }
 
 /**
@@ -346,16 +336,11 @@ export function listLatestOperationPerWorkspace(): OperationListItem[] {
   return rows.map(rowToListItem);
 }
 
-export function listRecentOperationsByTypes(
-  types: readonly string[],
-  limit: number,
-): OperationListItem[] {
+export function listRecentOperationsByTypes(types: readonly string[], limit: number): OperationListItem[] {
   if (types.length === 0) return [];
   const db = getDb();
   const placeholders = types.map(() => "?").join(",");
-  const stmt = db.prepare(
-    `SELECT * FROM operations WHERE type IN (${placeholders}) ORDER BY started_at DESC LIMIT ?`,
-  );
+  const stmt = db.prepare(`SELECT * FROM operations WHERE type IN (${placeholders}) ORDER BY started_at DESC LIMIT ?`);
   const rows = stmt.all(...types, limit) as OperationRow[];
   return rows.map(rowToListItem);
 }

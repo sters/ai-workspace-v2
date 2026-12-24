@@ -76,9 +76,7 @@ export function parseValidationResult(
     interpretation: str(json.interpretation),
     reasoning: str(json.reasoning),
     recommendation: str(json.recommendation),
-    evidence: Array.isArray(json.evidence)
-      ? json.evidence.filter((e): e is string => typeof e === "string")
-      : [],
+    evidence: Array.isArray(json.evidence) ? json.evidence.filter((e): e is string => typeof e === "string") : [],
     validatedAt: context.validatedAt,
   };
 }
@@ -134,18 +132,12 @@ export function buildValidatePrCommentsPipeline(input: {
           ...pickTriageTargets(pullRequests, { commentUrls, failingRepos: [] }).threads.map((t) => t.thread.id),
         ]);
         const targets = pullRequests.flatMap((pr) =>
-          pr.threads
-            .filter((thread) => wanted.has(thread.id))
-            .map((thread) => ({ pr, thread })),
+          pr.threads.filter((thread) => wanted.has(thread.id)).map((thread) => ({ pr, thread })),
         );
 
-        const missing = threadIds.filter(
-          (id) => !targets.some((t) => t.thread.id === id),
-        );
+        const missing = threadIds.filter((id) => !targets.some((t) => t.thread.id === id));
         if (missing.length > 0) {
-          ctx.emitStatus(
-            `${missing.length} selected thread(s) are no longer on the PR and were skipped`,
-          );
+          ctx.emitStatus(`${missing.length} selected thread(s) are no longer on the PR and were skipped`);
         }
 
         if (targets.length === 0) {
@@ -181,7 +173,9 @@ export function buildValidatePrCommentsPipeline(input: {
           stepType: STEP_TYPES.VALIDATE_PR_COMMENT,
           appendSystemPromptFile: systemPromptFile,
           skipAskUserQuestion: true,
-          onResultText: (text) => { resultTexts.set(thread.id, text); },
+          onResultText: (text) => {
+            resultTexts.set(thread.id, text);
+          },
         }));
 
         ctx.emitStatus(`Validating ${children.length} review comment(s)...`);

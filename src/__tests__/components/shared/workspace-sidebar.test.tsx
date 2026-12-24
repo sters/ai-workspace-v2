@@ -5,15 +5,7 @@ import type { WorkspaceListItem } from "@/types/workspace";
 import type { UsageLimitStop } from "@/types/operation";
 
 vi.mock("@/lib/router/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-    className?: string;
-  }) => (
+  default: ({ href, children, ...props }: { href: string; children: React.ReactNode; className?: string }) => (
     <a href={href} {...props}>
       {children}
     </a>
@@ -51,27 +43,19 @@ vi.mock("@/hooks/use-running-operations", () => ({
 
 type ChatActivity = "busy" | "waiting" | "unknown";
 
-const mockUseChatSessions = vi.fn<
-  () => { chatActivity: Map<string, ChatActivity> }
->();
+const mockUseChatSessions = vi.fn<() => { chatActivity: Map<string, ChatActivity> }>();
 vi.mock("@/hooks/use-chat-sessions", () => ({
   useChatSessions: () => mockUseChatSessions(),
 }));
 
-const mockUseUsageLimitStops = vi.fn<
-  () => { usageLimitStops: Map<string, UsageLimitStop> }
->();
+const mockUseUsageLimitStops = vi.fn<() => { usageLimitStops: Map<string, UsageLimitStop> }>();
 vi.mock("@/hooks/use-usage-limit-stops", () => ({
   useUsageLimitStops: () => mockUseUsageLimitStops(),
 }));
 
 import { WorkspaceSidebar } from "@/components/shared/workspace-sidebar";
 
-function makeWorkspace(
-  name: string,
-  title: string,
-  extra: Partial<WorkspaceListItem> = {},
-): WorkspaceListItem {
+function makeWorkspace(name: string, title: string, extra: Partial<WorkspaceListItem> = {}): WorkspaceListItem {
   return {
     name,
     title,
@@ -87,10 +71,7 @@ function makeWorkspace(
   };
 }
 
-function mockWorkspaces(
-  workspaces: WorkspaceListItem[],
-  counts: { olderCount?: number; archivedCount?: number } = {},
-) {
+function mockWorkspaces(workspaces: WorkspaceListItem[], counts: { olderCount?: number; archivedCount?: number } = {}) {
   mockUseWorkspaces.mockReturnValue({
     workspaces,
     olderCount: counts.olderCount ?? 0,
@@ -145,19 +126,11 @@ describe("WorkspaceSidebar", () => {
 
   it("marks the workspace of the current route as current", () => {
     mockPathname.mockReturnValue("/workspace/ws-beta/todo");
-    mockWorkspaces([
-      makeWorkspace("ws-alpha", "Alpha Project"),
-      makeWorkspace("ws-beta", "Beta Project"),
-    ]);
+    mockWorkspaces([makeWorkspace("ws-alpha", "Alpha Project"), makeWorkspace("ws-beta", "Beta Project")]);
     render(<WorkspaceSidebar />);
 
-    expect(screen.getByRole("link", { name: /Beta Project/ })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(
-      screen.getByRole("link", { name: /Alpha Project/ }),
-    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: /Beta Project/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /Alpha Project/ })).not.toHaveAttribute("aria-current");
   });
 
   it("matches the active workspace through a URL-encoded path segment", () => {
@@ -165,10 +138,7 @@ describe("WorkspaceSidebar", () => {
     mockWorkspaces([makeWorkspace("fix login", "Fix login")]);
     render(<WorkspaceSidebar />);
 
-    expect(screen.getByRole("link", { name: /Fix login/ })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: /Fix login/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("opens the running operation straight from its indicator", () => {
@@ -210,10 +180,7 @@ describe("WorkspaceSidebar", () => {
     mockWorkspaces([makeWorkspace("ws-run", "Running")]);
     render(<WorkspaceSidebar />);
 
-    expect(screen.getByLabelText("Operation running")).toHaveAttribute(
-      "href",
-      "/workspace/ws-run/operations",
-    );
+    expect(screen.getByLabelText("Operation running")).toHaveAttribute("href", "/workspace/ws-run/operations");
   });
 
   it("opens the chat straight from its indicator", () => {
@@ -224,10 +191,7 @@ describe("WorkspaceSidebar", () => {
     render(<WorkspaceSidebar />);
 
     // The chat tab has no index route — `/chat` alone is a 404.
-    expect(screen.getByLabelText("Chat working")).toHaveAttribute(
-      "href",
-      "/workspace/ws%20chat/chat/interactive",
-    );
+    expect(screen.getByLabelText("Chat working")).toHaveAttribute("href", "/workspace/ws%20chat/chat/interactive");
   });
 
   it("keeps the row itself a link to the workspace", () => {
@@ -243,10 +207,7 @@ describe("WorkspaceSidebar", () => {
 
     // An <a> inside an <a> is invalid and browsers drop the inner one, so the
     // row's link is an overlay named by the title rather than a wrapper.
-    expect(screen.getByRole("link", { name: "Alpha Project" })).toHaveAttribute(
-      "href",
-      "/workspace/ws",
-    );
+    expect(screen.getByRole("link", { name: "Alpha Project" })).toHaveAttribute("href", "/workspace/ws");
   });
 
   it("flags workspaces with a chat session by what the chat is doing", () => {
@@ -292,9 +253,7 @@ describe("WorkspaceSidebar", () => {
     render(<WorkspaceSidebar />);
 
     expect(screen.getByLabelText("Chat open")).toBeInTheDocument();
-    expect(
-      screen.queryByLabelText("Chat waiting for input"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Chat waiting for input")).not.toBeInTheDocument();
   });
 
   it("says nothing about chat for a workspace with no session", () => {
@@ -306,21 +265,13 @@ describe("WorkspaceSidebar", () => {
 
   it("flags a workspace whose run was stopped by a usage limit", () => {
     mockUsageLimitStop("ws-limited", "op-77");
-    mockWorkspaces([
-      makeWorkspace("ws-fine", "Fine one"),
-      makeWorkspace("ws-limited", "Stopped one"),
-    ]);
+    mockWorkspaces([makeWorkspace("ws-fine", "Fine one"), makeWorkspace("ws-limited", "Stopped one")]);
     render(<WorkspaceSidebar />);
 
     // The CLI's own wording carries the reset time, which is the one thing the
     // user needs before deciding to wait or restart.
-    const indicator = screen.getByLabelText(
-      "Stopped: You've hit your session limit · resets 9:40pm (Asia/Tokyo)",
-    );
-    expect(indicator).toHaveAttribute(
-      "href",
-      "/workspace/ws-limited/operations?operationId=op-77",
-    );
+    const indicator = screen.getByLabelText("Stopped: You've hit your session limit · resets 9:40pm (Asia/Tokyo)");
+    expect(indicator).toHaveAttribute("href", "/workspace/ws-limited/operations?operationId=op-77");
   });
 
   it("says nothing about a limit once the workspace is running again", () => {

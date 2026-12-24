@@ -11,9 +11,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
         </div>
       }
     >
-      <WorkspaceLayoutContent>
-        {children}
-      </WorkspaceLayoutContent>
+      <WorkspaceLayoutContent>{children}</WorkspaceLayoutContent>
     </Suspense>
   );
 }

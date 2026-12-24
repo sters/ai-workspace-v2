@@ -48,9 +48,7 @@ export { sanitizeSlug } from "@/lib/naming";
  */
 export async function remoteBranchExists(repoAbsPath: string, branch: string): Promise<boolean> {
   try {
-    await exec(
-      `git -C "${repoAbsPath}" show-ref --verify --quiet "refs/remotes/origin/${branch}"`,
-    );
+    await exec(`git -C "${repoAbsPath}" show-ref --verify --quiet "refs/remotes/origin/${branch}"`);
     return true;
   } catch {
     return false;
@@ -72,48 +70,54 @@ export async function localBaseBranch(repoAbsPath: string): Promise<string> {
     const ref = await exec(`git -C "${repoAbsPath}" symbolic-ref refs/remotes/origin/HEAD`);
     const branch = ref.replace(/^refs\/remotes\/origin\//, "");
     if (branch) return branch;
-  } catch { /* fall through to the common names */ }
+  } catch {
+    /* fall through to the common names */
+  }
 
   for (const branch of COMMON_BASE_BRANCHES) {
     try {
       await exec(`git -C "${repoAbsPath}" show-ref --verify --quiet refs/remotes/origin/${branch}`);
       return branch;
-    } catch { /* try the next one */ }
+    } catch {
+      /* try the next one */
+    }
   }
   return "";
 }
 
 export async function detectBaseBranch(repoAbsPath: string): Promise<string> {
   try {
-    const ref = await exec(
-      `git -C "${repoAbsPath}" symbolic-ref refs/remotes/origin/HEAD`,
-    );
+    const ref = await exec(`git -C "${repoAbsPath}" symbolic-ref refs/remotes/origin/HEAD`);
     const branch = ref.replace(/^refs\/remotes\/origin\//, "");
     if (branch) return branch;
-  } catch { /* continue */ }
+  } catch {
+    /* continue */
+  }
 
   try {
     await exec(`git -C "${repoAbsPath}" remote set-head origin --auto`);
-    const ref = await exec(
-      `git -C "${repoAbsPath}" symbolic-ref refs/remotes/origin/HEAD`,
-    );
+    const ref = await exec(`git -C "${repoAbsPath}" symbolic-ref refs/remotes/origin/HEAD`);
     const branch = ref.replace(/^refs\/remotes\/origin\//, "");
     if (branch) return branch;
-  } catch { /* continue */ }
+  } catch {
+    /* continue */
+  }
 
   for (const b of ["main", "master", "develop", "development"]) {
     try {
-      await exec(
-        `git -C "${repoAbsPath}" show-ref --verify --quiet refs/remotes/origin/${b}`,
-      );
+      await exec(`git -C "${repoAbsPath}" show-ref --verify --quiet refs/remotes/origin/${b}`);
       return b;
-    } catch { /* continue */ }
+    } catch {
+      /* continue */
+    }
   }
 
   try {
     const current = await exec(`git -C "${repoAbsPath}" rev-parse --abbrev-ref HEAD`);
     if (current && current !== "HEAD") return current;
-  } catch { /* continue */ }
+  } catch {
+    /* continue */
+  }
 
   throw new Error(`Could not determine base branch for ${repoAbsPath}`);
 }

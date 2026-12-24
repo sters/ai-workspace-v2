@@ -48,9 +48,7 @@ export function buildAddRepositoryPipeline(input: {
         );
 
         if (!(await discoverConstraintsForNewRepos(ctx, workspace, [result]))) {
-          ctx.emitResult(
-            "Constraint discovery did not complete — check `## Repository Constraints` in README.md.",
-          );
+          ctx.emitResult("Constraint discovery did not complete — check `## Repository Constraints` in README.md.");
         }
         await commitWorkspaceSnapshot(workspace, `Add repository ${result.repoPath}`);
         return true;

@@ -46,11 +46,7 @@ export function normalizeScope(scope: string | undefined): GroundingScope {
  * branch or only reproduces locally is real and still not this PR's business.
  */
 export function shouldPost(grounding: FindingGrounding): boolean {
-  return (
-    grounding.holds === "yes" &&
-    grounding.scope === "pr" &&
-    grounding.comment.trim() !== ""
-  );
+  return grounding.holds === "yes" && grounding.scope === "pr" && grounding.comment.trim() !== "";
 }
 
 function normalizeEntry(findingId: string, raw: unknown): FindingGrounding | null {
@@ -67,9 +63,7 @@ function normalizeEntry(findingId: string, raw: unknown): FindingGrounding | nul
     repoName: str(entry.repoName),
     holds: normalizeHolds(typeof entry.holds === "string" ? entry.holds : undefined),
     scope: normalizeScope(typeof entry.scope === "string" ? entry.scope : undefined),
-    evidence: Array.isArray(entry.evidence)
-      ? entry.evidence.filter((e): e is string => typeof e === "string")
-      : [],
+    evidence: Array.isArray(entry.evidence) ? entry.evidence.filter((e): e is string => typeof e === "string") : [],
     comment: str(entry.comment),
     reason: str(entry.reason),
     posted: entry.posted === true,
@@ -116,9 +110,7 @@ export function mergeGroundings(
   return { version: 1, groundings };
 }
 
-export async function readFindingGroundings(
-  wsPath: string,
-): Promise<FindingGroundingStore> {
+export async function readFindingGroundings(wsPath: string): Promise<FindingGroundingStore> {
   const file = Bun.file(getGroundingsPath(wsPath));
   try {
     if (!(await file.exists())) return { version: 1, groundings: {} };

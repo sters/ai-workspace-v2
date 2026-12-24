@@ -35,10 +35,7 @@ describe("useChatSessions", () => {
   });
 
   it("maps a busy session to busy and a quiet one to waiting", () => {
-    const activity = activityFor([
-      session("ws-busy", true),
-      session("ws-quiet", false),
-    ]);
+    const activity = activityFor([session("ws-busy", true), session("ws-quiet", false)]);
 
     expect(activity.get("ws-busy")).toBe("busy");
     expect(activity.get("ws-quiet")).toBe("waiting");
@@ -51,19 +48,13 @@ describe("useChatSessions", () => {
   });
 
   it("lets a working session outrank a quiet one in the same workspace", () => {
-    const activity = activityFor([
-      session("ws", false, "chat-1"),
-      session("ws", true, "chat-2"),
-    ]);
+    const activity = activityFor([session("ws", false, "chat-1"), session("ws", true, "chat-2")]);
 
     expect(activity.get("ws")).toBe("busy");
   });
 
   it("lets a known state outrank an unknown one in the same workspace", () => {
-    const activity = activityFor([
-      session("ws", undefined, "chat-1"),
-      session("ws", false, "chat-2"),
-    ]);
+    const activity = activityFor([session("ws", undefined, "chat-1"), session("ws", false, "chat-2")]);
 
     expect(activity.get("ws")).toBe("waiting");
   });

@@ -71,10 +71,7 @@ export function UpdateForm({
               items={items}
             />
           ) : (
-            <Button
-              onClick={handleSubmit}
-              disabled={disabled || !instruction.trim()}
-            >
+            <Button onClick={handleSubmit} disabled={disabled || !instruction.trim()}>
               {label}
             </Button>
           )}

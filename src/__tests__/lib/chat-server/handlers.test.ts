@@ -51,10 +51,8 @@ vi.mock("@/lib/templates", async (importOriginal) => ({
   buildReviewChatPrompt: () => "review-prompt-body",
   buildResearchChatPrompt: () => "research-prompt-body",
   buildTaskChatPrompt: (_id: string, _path: string, task: string) => `task-prompt-body:${task}`,
-  buildDiscussionChatPrompt: (_id: string, _path: string, topic: string) =>
-    `discussion-prompt-body:${topic}`,
-  buildStartPromptChatPrompt: (_id: string, _path: string, content: string) =>
-    `start-prompt-body:${content}`,
+  buildDiscussionChatPrompt: (_id: string, _path: string, topic: string) => `discussion-prompt-body:${topic}`,
+  buildStartPromptChatPrompt: (_id: string, _path: string, content: string) => `start-prompt-body:${content}`,
 }));
 
 vi.mock("@/lib/workspace/prompts", async (importOriginal) => ({
@@ -102,7 +100,11 @@ vi.mock("@/lib/db/slack-sessions", async (importOriginal) => ({
 const SLACK_MAX_TURN_MS = 60_000;
 
 function setChatModel(model: ClaudeModel | null) {
-  mockGetConfig.mockReturnValue({ chat: { model }, slack: { chatMaxTurnMs: SLACK_MAX_TURN_MS }, server: { port: 4321 } });
+  mockGetConfig.mockReturnValue({
+    chat: { model },
+    slack: { chatMaxTurnMs: SLACK_MAX_TURN_MS },
+    server: { port: 4321 },
+  });
 }
 
 let mockPtyResize: ReturnType<typeof vi.fn>;
@@ -120,7 +122,9 @@ beforeEach(() => {
   mockSpawnClaudeTerminal.mockReturnValue({
     terminal: { write: vi.fn(), resize: mockPtyResize },
     kill: vi.fn(),
-    exited: new Promise<number>((resolve) => { exitSpawnedProcess = resolve; }),
+    exited: new Promise<number>((resolve) => {
+      exitSpawnedProcess = resolve;
+    }),
   });
   mockGetConfig.mockReset();
   mockEnsureSessionSystemPrompt.mockReset();
@@ -183,9 +187,7 @@ describe("handleStart", () => {
 
     expect(mockSpawnClaudeTerminal).toHaveBeenCalledTimes(1);
     const [opts] = mockSpawnClaudeTerminal.mock.calls[0];
-    expect(opts.args).toEqual(
-      expect.arrayContaining(["--model", "sonnet"]),
-    );
+    expect(opts.args).toEqual(expect.arrayContaining(["--model", "sonnet"]));
 
     // Model flag must come before the positional initial prompt.
     const modelIdx = opts.args.indexOf("--model");
@@ -275,9 +277,7 @@ describe("handleStart", () => {
     await handleStart(ws, { type: "start", workspaceId: WITHOUT_README });
 
     expect(mockSpawnClaudeTerminal).not.toHaveBeenCalled();
-    const errors = ws.sent
-      .map((m) => JSON.parse(m))
-      .filter((m) => m.type === "error");
+    const errors = ws.sent.map((m) => JSON.parse(m)).filter((m) => m.type === "error");
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toMatch(/README/);
   });
@@ -302,8 +302,7 @@ describe("handleStart", () => {
     const { handleStart } = await import("@/lib/chat-server/handlers");
     await handleStart(ws, { type: "start", workspaceId: WITHOUT_README });
 
-    const sessions = (globalThis as unknown as { __chatSessions: Map<string, unknown> })
-      .__chatSessions;
+    const sessions = (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions;
     expect(sessions.has(liveSessionId)).toBe(true);
     expect(ws.data.sessionId).toBe(liveSessionId);
   });
@@ -323,8 +322,7 @@ describe("handleStart", () => {
       });
       return kills;
     }
-    const sessions = () =>
-      (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions;
+    const sessions = () => (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions;
 
     it("kills the session a fresh start on a new connection displaces", async () => {
       // A new chat opens a new WebSocket, whose connection holds no session, so
@@ -676,12 +674,14 @@ describe("PTY activity clock", () => {
     startedAt: number;
     progress: { inFlight: boolean | null };
   } {
-    const sessions = (globalThis as unknown as {
-      __chatSessions: Map<
-        string,
-        { lastOutputAt: number; startedAt: number; progress: { inFlight: boolean | null } }
-      >;
-    }).__chatSessions;
+    const sessions = (
+      globalThis as unknown as {
+        __chatSessions: Map<
+          string,
+          { lastOutputAt: number; startedAt: number; progress: { inFlight: boolean | null } }
+        >;
+      }
+    ).__chatSessions;
     return [...sessions.values()][0];
   }
 
@@ -742,7 +742,7 @@ describe("handleResume", () => {
     expect(mockPtyResize).toHaveBeenCalledWith(140, 45);
     // The repaint SIGWINCH must land after the old-width buffer has been
     // replayed, or Claude's redraw is overwritten by history.
-    expect(sentWhenResized.some(m => JSON.parse(m).type === "replay_done")).toBe(true);
+    expect(sentWhenResized.some((m) => JSON.parse(m).type === "replay_done")).toBe(true);
   });
 
   it("does not resize when the reconnecting browser has the same size", async () => {

@@ -61,7 +61,16 @@ describe("MCP tools", () => {
       result: { tools: { name: string; inputSchema: { type: string } }[] };
     };
     expect(res.result.tools.map((t) => t.name)).toEqual(
-      expect.arrayContaining(["init_only", "autonomous", "execute", "review", "create_pr", "add_repository", "list_workspaces", "archive_workspace"]),
+      expect.arrayContaining([
+        "init_only",
+        "autonomous",
+        "execute",
+        "review",
+        "create_pr",
+        "add_repository",
+        "list_workspaces",
+        "archive_workspace",
+      ]),
     );
     for (const tool of res.result.tools) expect(tool.inputSchema.type).toBe("object");
   });
@@ -69,7 +78,7 @@ describe("MCP tools", () => {
   it("add_repository refuses a repository or branch that is not a plain path", async () => {
     // The values reach git through a shell.
     for (const args of [
-      { workspace: "ws", repository: "github.com/acme/web\"; rm -rf ~; \"" },
+      { workspace: "ws", repository: 'github.com/acme/web"; rm -rf ~; "' },
       { workspace: "ws", repository: "github.com/acme/web", branch: "$(id)" },
     ]) {
       expect((await callTool("add_repository", args)).isError).toBe(true);
@@ -103,8 +112,15 @@ describe("MCP tools", () => {
       mockWorkspaceSummary.mockResolvedValue({ name: "ws" });
       const file = path.join(root, "workspace", "ws", "artifacts", "alerts", "2026-11-19.md");
 
-      expect((await callTool("write_artifact", { workspace: "ws", path: "alerts/2026-11-19.md", content: "# A\n" })).isError).toBe(false);
-      await callTool("write_artifact", { workspace: "ws", path: "alerts/2026-11-19.md", content: "more\n", append: true });
+      expect(
+        (await callTool("write_artifact", { workspace: "ws", path: "alerts/2026-11-19.md", content: "# A\n" })).isError,
+      ).toBe(false);
+      await callTool("write_artifact", {
+        workspace: "ws",
+        path: "alerts/2026-11-19.md",
+        content: "more\n",
+        append: true,
+      });
       expect(await readFile(file, "utf-8")).toBe("# A\nmore\n");
       await callTool("write_artifact", { workspace: "ws", path: "alerts/2026-11-19.md", content: "# B\n" });
       expect(await readFile(file, "utf-8")).toBe("# B\n");
@@ -163,7 +179,13 @@ describe("MCP tools", () => {
   });
 
   it("get_operation with waitSeconds answers once a running operation finishes", async () => {
-    const running = { id: "op-1", type: "init", workspace: "ws", status: "running", startedAt: "2026-01-01T00:00:00Z" } as OperationListItem;
+    const running = {
+      id: "op-1",
+      type: "init",
+      workspace: "ws",
+      status: "running",
+      startedAt: "2026-01-01T00:00:00Z",
+    } as OperationListItem;
     let reads = 0;
     mockSummaries.mockImplementation(() => [reads++ < 2 ? running : { ...running, status: "completed" }]);
     const { data } = await callTool("get_operation", { operationId: "op-1", waitSeconds: 30 });
@@ -172,7 +194,14 @@ describe("MCP tools", () => {
 
   it("get_operation reports a running operation's unanswered question with its toolUseId", async () => {
     mockSummaries.mockReturnValue([
-      { id: "op-1", type: "execute", workspace: "ws", status: "running", startedAt: "2026-01-01T00:00:00Z", hasPendingAsk: true },
+      {
+        id: "op-1",
+        type: "execute",
+        workspace: "ws",
+        status: "running",
+        startedAt: "2026-01-01T00:00:00Z",
+        hasPendingAsk: true,
+      },
     ]);
     const ask = {
       type: "assistant",
@@ -182,7 +211,16 @@ describe("MCP tools", () => {
             type: "tool_use",
             id: "tu-1",
             name: "AskUserQuestion",
-            input: { questions: [{ question: "Which DB?", header: "DB", options: [{ label: "MySQL", description: "" }], multiSelect: false }] },
+            input: {
+              questions: [
+                {
+                  question: "Which DB?",
+                  header: "DB",
+                  options: [{ label: "MySQL", description: "" }],
+                  multiSelect: false,
+                },
+              ],
+            },
           },
         ],
       },
@@ -248,7 +286,11 @@ describe("MCP tools", () => {
 
   it("get_operation carries the last status and error lines, which say why a run failed", async () => {
     const ev = (type: OperationEvent["type"], data: string, childLabel?: string): OperationEvent => ({
-      type, operationId: "op-3", data, timestamp: "t", childLabel,
+      type,
+      operationId: "op-3",
+      data,
+      timestamp: "t",
+      childLabel,
     });
     mockReadLog.mockReturnValue({
       operation: { id: "op-3", type: "autonomous", workspace: "ws", status: "failed", startedAt: "t" },
@@ -288,7 +330,13 @@ describe("MCP tools", () => {
     mockArchive.mockResolvedValue({ closed: [], warnings: [], harvest: { operationId: "op-9" } });
     const { data } = await callTool("archive_workspace", { workspace: "/root/workspace/ws" });
     expect(mockArchive).toHaveBeenCalledWith("ws", { closeOpenPrs: undefined });
-    expect(data).toEqual({ workspace: "ws", archived: true, closed: [], warnings: [], harvest: { operationId: "op-9" } });
+    expect(data).toEqual({
+      workspace: "ws",
+      archived: true,
+      closed: [],
+      warnings: [],
+      harvest: { operationId: "op-9" },
+    });
   });
 
   it("archive_workspace reports open PRs as an error instead of closing them unasked", async () => {
@@ -311,7 +359,13 @@ describe("MCP tools", () => {
 describe("POST /api/mcp", () => {
   const post = async (body: string, headers: Record<string, string> = {}) => {
     const { POST } = await import("@/app/api/mcp/route");
-    return POST(new Request("http://localhost/api/mcp", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body }));
+    return POST(
+      new Request("http://localhost/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body,
+      }),
+    );
   };
 
   it("answers a request with JSON", async () => {
@@ -326,7 +380,9 @@ describe("POST /api/mcp", () => {
   });
 
   it("refuses a request from a non-local web origin", async () => {
-    const res = await post(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }), { Origin: "https://evil.example.com" });
+    const res = await post(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }), {
+      Origin: "https://evil.example.com",
+    });
     expect(res.status).toBe(403);
   });
 

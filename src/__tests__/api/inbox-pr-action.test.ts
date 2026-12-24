@@ -12,9 +12,18 @@ import type { PrReviewThread, WorkspacePullRequest } from "@/types/pull-request"
 const startOperationPipeline = vi.hoisted(() => vi.fn());
 const listWorkspacePullRequests = vi.hoisted(() => vi.fn());
 const fetchPrCheckFailureLogs = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/pipeline", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/pipeline")>()), startOperationPipeline }));
-vi.mock("@/lib/workspace/pr-threads", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/workspace/pr-threads")>()), listWorkspacePullRequests }));
-vi.mock("@/lib/workspace/pr-check-logs", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/workspace/pr-check-logs")>()), fetchPrCheckFailureLogs }));
+vi.mock("@/lib/pipeline", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pipeline")>()),
+  startOperationPipeline,
+}));
+vi.mock("@/lib/workspace/pr-threads", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/pr-threads")>()),
+  listWorkspacePullRequests,
+}));
+vi.mock("@/lib/workspace/pr-check-logs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/pr-check-logs")>()),
+  fetchPrCheckFailureLogs,
+}));
 
 const { POST } = await import("@/app/api/inbox/pr-action/route");
 
@@ -43,9 +52,24 @@ const widgets = {
 } as unknown as WorkspacePullRequest;
 
 function prItem() {
-  const id = upsertInboxItem({ source: "pr", key: "feat", section: "pr", workspace: "feat", title: "feat", url: null, meta: {} });
+  const id = upsertInboxItem({
+    source: "pr",
+    key: "feat",
+    section: "pr",
+    workspace: "feat",
+    title: "feat",
+    url: null,
+    meta: {},
+  });
   const entry = (key: string, state: "open" | "done") => ({
-    key, author: "reviewer", authorName: null, body: key, url: key, occurredAt: "2026-12-01T00:00:00.000Z", state, settledBy: state === "done" ? ("github" as const) : null,
+    key,
+    author: "reviewer",
+    authorName: null,
+    body: key,
+    url: key,
+    occurredAt: "2026-12-01T00:00:00.000Z",
+    state,
+    settledBy: state === "done" ? ("github" as const) : null,
   });
   addInboxEntry(id, entry("u1", "open"));
   addInboxEntry(id, entry("u2", "done"));
@@ -70,7 +94,9 @@ describe("/api/inbox/pr-action", () => {
     listWorkspacePullRequests.mockReset();
     listWorkspacePullRequests.mockResolvedValue({ pullRequests: [widgets], problems: [] });
     fetchPrCheckFailureLogs.mockReset();
-    fetchPrCheckFailureLogs.mockResolvedValue([{ repoName: "widgets", name: "test", url: "https://ci/1", excerpt: "FAIL cache.test.ts", truncated: false }]);
+    fetchPrCheckFailureLogs.mockResolvedValue([
+      { repoName: "widgets", name: "test", url: "https://ci/1", excerpt: "FAIL cache.test.ts", truncated: false },
+    ]);
   });
 
   it("triages the open comments and failing CI in one run scoped to their repository", async () => {
@@ -114,7 +140,14 @@ describe("/api/inbox/pr-action", () => {
   });
 
   it("acts only on a PR item", async () => {
-    const id = upsertInboxItem({ source: "slack", key: "C1:1.0", section: "personal", title: "#general", url: null, meta: {} });
+    const id = upsertInboxItem({
+      source: "slack",
+      key: "C1:1.0",
+      section: "personal",
+      title: "#general",
+      url: null,
+      meta: {},
+    });
     expect((await act(id, "check")).status).toBe(404);
   });
 });

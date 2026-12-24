@@ -99,19 +99,13 @@ describe("working-directory conventions", () => {
     ...researchPrompts,
   };
 
-  it.each(Object.entries(cdPrompts))(
-    "%s carries the canonical worktree cd rule",
-    (_name, prompt) => {
-      expect(prompt).toMatch(/Bash call that is only `cd`/);
-    },
-  );
+  it.each(Object.entries(cdPrompts))("%s carries the canonical worktree cd rule", (_name, prompt) => {
+    expect(prompt).toMatch(/Bash call that is only `cd`/);
+  });
 
-  it.each(Object.entries(noCdPrompts))(
-    "%s carries the canonical no-cd rule",
-    (_name, prompt) => {
-      expect(prompt).toContain(NO_CD_RULES);
-    },
-  );
+  it.each(Object.entries(noCdPrompts))("%s carries the canonical no-cd rule", (_name, prompt) => {
+    expect(prompt).toContain(NO_CD_RULES);
+  });
 
   it("gives the guidance discoverer, which has no shell, neither convention", () => {
     // Its child is granted only Write / Edit on its output file; a Bash rule
@@ -142,12 +136,9 @@ describe("WRITTEN_DELIVERABLE_LENGTH", () => {
     ...researchPrompts,
   };
 
-  it.each(Object.entries(reportWriters))(
-    "%s calibrates the length of the file it writes",
-    (_name, prompt) => {
-      expect(prompt).toContain(WRITTEN_DELIVERABLE_LENGTH);
-    },
-  );
+  it.each(Object.entries(reportWriters))("%s calibrates the length of the file it writes", (_name, prompt) => {
+    expect(prompt).toContain(WRITTEN_DELIVERABLE_LENGTH);
+  });
 });
 
 describe("REPO_SEARCH_EFFICIENCY", () => {
@@ -159,10 +150,12 @@ describe("REPO_SEARCH_EFFICIENCY", () => {
     expect(getPrCommentValidatorSystemPrompt()).toContain(REPO_SEARCH_EFFICIENCY);
   });
 
-  it.each(Object.entries({
-    fixVerifier: getFixVerifierSystemPrompt(),
-    criteriaFeasibility: getCriteriaFeasibilitySystemPrompt(),
-  }))("is applied to %s, which explores to settle a fixed list", (_name, prompt) => {
+  it.each(
+    Object.entries({
+      fixVerifier: getFixVerifierSystemPrompt(),
+      criteriaFeasibility: getCriteriaFeasibilitySystemPrompt(),
+    }),
+  )("is applied to %s, which explores to settle a fixed list", (_name, prompt) => {
     expect(prompt).toContain(REPO_SEARCH_EFFICIENCY);
   });
 
@@ -184,12 +177,9 @@ describe("REPO_SEARCH_EFFICIENCY", () => {
     expect(REPO_SEARCH_EFFICIENCY).toMatch(/is \*\*not\*\* the same thing/);
   });
 
-  it.each(["sed", "head", "awk", "wc", "find", "cat"])(
-    "covers the %s idiom the transcript actually used",
-    (cmd) => {
-      expect(REPO_SEARCH_EFFICIENCY).toContain(cmd);
-    },
-  );
+  it.each(["sed", "head", "awk", "wc", "find", "cat"])("covers the %s idiom the transcript actually used", (cmd) => {
+    expect(REPO_SEARCH_EFFICIENCY).toContain(cmd);
+  });
 
   it("marks its shell-to-tool table non-exhaustive", () => {
     // Claude reads enumerations literally: the closed list `grep`/`find`/`ls`/`cat`
@@ -200,9 +190,7 @@ describe("REPO_SEARCH_EFFICIENCY", () => {
   it("renders after the cd rule in the planner, not before it", () => {
     // The cd rule opens with a Bash call, so whichever comes second gets the last word on how to touch the repo.
     const prompt = getPlannerSystemPrompt();
-    expect(prompt.indexOf("### Working Directory")).toBeLessThan(
-      prompt.indexOf("### Searching the Repository"),
-    );
+    expect(prompt.indexOf("### Working Directory")).toBeLessThan(prompt.indexOf("### Searching the Repository"));
   });
 });
 
@@ -214,12 +202,9 @@ describe("GIT_HISTORY_BOUNDS", () => {
     completionVerifier: getCompletionVerifierSystemPrompt(),
   };
 
-  it.each(Object.entries(historyReaders))(
-    "%s bounds the git history it reads",
-    (_name, prompt) => {
-      expect(prompt).toContain(GIT_HISTORY_BOUNDS);
-    },
-  );
+  it.each(Object.entries(historyReaders))("%s bounds the git history it reads", (_name, prompt) => {
+    expect(prompt).toContain(GIT_HISTORY_BOUNDS);
+  });
 
   it("agrees with the PR creator that a TODO item missing from the file is finished", () => {
     // The PR creator replies to a review thread as addressed when its TODO item
@@ -239,12 +224,9 @@ describe("STOP_WHEN_ANSWERED", () => {
     completionVerifier: getCompletionVerifierSystemPrompt(),
   };
 
-  it.each(Object.entries(answerSeekers))(
-    "%s states when to stop gathering evidence",
-    (_name, prompt) => {
-      expect(prompt).toContain(STOP_WHEN_ANSWERED);
-    },
-  );
+  it.each(Object.entries(answerSeekers))("%s states when to stop gathering evidence", (_name, prompt) => {
+    expect(prompt).toContain(STOP_WHEN_ANSWERED);
+  });
 });
 
 describe("SUBAGENT_DELEGATION_POLICY", () => {
@@ -256,12 +238,9 @@ describe("SUBAGENT_DELEGATION_POLICY", () => {
     ...researchPrompts,
   };
 
-  it.each(Object.entries(delegators))(
-    "%s states when delegation is warranted",
-    (_name, prompt) => {
-      expect(prompt).toContain(SUBAGENT_DELEGATION_POLICY);
-    },
-  );
+  it.each(Object.entries(delegators))("%s states when delegation is warranted", (_name, prompt) => {
+    expect(prompt).toContain(SUBAGENT_DELEGATION_POLICY);
+  });
 });
 
 describe("MEASURED_NUMBERS", () => {
@@ -444,22 +423,53 @@ describe("repoGuidanceSection", () => {
 
   const repo = { workspaceName: "ws", repoName: "web", repoPath: "github.com/acme/web", worktreePath: "/wt/web" };
   const consumers: Record<string, (repoGuidance?: string) => string> = {
-    codeReviewer: (repoGuidance) => buildCodeReviewerPrompt({
-      ...repo, baseBranch: "main", reviewTimestamp: "t", readmeContent: "# r", repoChanges: "d",
-      reviewFilePath: "/r.md", repoGuidance,
-    }),
-    crossRepositoryReviewer: (repoGuidance) => buildCrossRepositoryReviewerPrompt({
-      workspaceName: "ws", reviewTimestamp: "t", readmeContent: "# r", reviewFilePath: "/r.md",
-      repos: [{ repoName: "web", repoPath: "github.com/acme/web", baseBranch: "main", worktreePath: "/wt/web", repoChanges: "d", repoGuidance }],
-    }),
+    codeReviewer: (repoGuidance) =>
+      buildCodeReviewerPrompt({
+        ...repo,
+        baseBranch: "main",
+        reviewTimestamp: "t",
+        readmeContent: "# r",
+        repoChanges: "d",
+        reviewFilePath: "/r.md",
+        repoGuidance,
+      }),
+    crossRepositoryReviewer: (repoGuidance) =>
+      buildCrossRepositoryReviewerPrompt({
+        workspaceName: "ws",
+        reviewTimestamp: "t",
+        readmeContent: "# r",
+        reviewFilePath: "/r.md",
+        repos: [
+          {
+            repoName: "web",
+            repoPath: "github.com/acme/web",
+            baseBranch: "main",
+            worktreePath: "/wt/web",
+            repoChanges: "d",
+            repoGuidance,
+          },
+        ],
+      }),
     planner: (repoGuidance) => buildPlannerPrompt({ ...repo, readmeContent: "# r", taskType: "feature", repoGuidance }),
-    executor: (repoGuidance) => buildExecutorPrompt({
-      ...repo, readmeContent: "# r", todoContent: "- [ ] a", workspacePath: "/ws", repoGuidance,
-    }),
-    batchedExecutor: (repoGuidance) => buildBatchedExecutorPrompt({
-      ...repo, readmeContent: "# r", todoContent: "- [ ] a", workspacePath: "/ws", repoGuidance,
-      batchIndex: 0, totalBatches: 2, batchTodoContent: "- [ ] a",
-    }),
+    executor: (repoGuidance) =>
+      buildExecutorPrompt({
+        ...repo,
+        readmeContent: "# r",
+        todoContent: "- [ ] a",
+        workspacePath: "/ws",
+        repoGuidance,
+      }),
+    batchedExecutor: (repoGuidance) =>
+      buildBatchedExecutorPrompt({
+        ...repo,
+        readmeContent: "# r",
+        todoContent: "- [ ] a",
+        workspacePath: "/ws",
+        repoGuidance,
+        batchIndex: 0,
+        totalBatches: 2,
+        batchTodoContent: "- [ ] a",
+      }),
   };
 
   it.each(Object.entries(consumers))("%s carries the guidance it is given", (_name, build) => {
@@ -481,12 +491,15 @@ describe("LISTED_SKILLS", () => {
     slackWorkspaceChat: getSlackWorkspaceChatSystemPrompt(),
   };
 
-  it.each(Object.entries({ ...chats, executor: getExecutorSystemPrompt(), conflictResolver: getConflictResolverSystemPrompt() }))(
-    "%s carries it",
-    (_name, prompt) => {
-      expect(prompt).toContain(LISTED_SKILLS);
-    },
-  );
+  it.each(
+    Object.entries({
+      ...chats,
+      executor: getExecutorSystemPrompt(),
+      conflictResolver: getConflictResolverSystemPrompt(),
+    }),
+  )("%s carries it", (_name, prompt) => {
+    expect(prompt).toContain(LISTED_SKILLS);
+  });
 
   // Chats get no Repository Guidance section, so they need the path to find it.
   it.each(Object.entries(chats))("%s points at the workspace's repo guidance", (_name, prompt) => {

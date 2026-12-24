@@ -42,13 +42,5 @@ export function RepositoryActionButton({
     );
   }
 
-  return (
-    <SplitButton
-      label={label}
-      onClick={onClick}
-      variant="secondary"
-      disabled={disabled}
-      items={repoItems}
-    />
-  );
+  return <SplitButton label={label} onClick={onClick} variant="secondary" disabled={disabled} items={repoItems} />;
 }

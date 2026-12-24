@@ -28,20 +28,12 @@ export function NewWorkspaceForm({
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
-  const repositories = useMemo(
-    () => [...new Set([...selected, ...parseExtraRepositories(extra)])],
-    [selected, extra],
-  );
-  const composed = useMemo(
-    () => withSelectedRepositories(description, repositories),
-    [description, repositories],
-  );
+  const repositories = useMemo(() => [...new Set([...selected, ...parseExtraRepositories(extra)])], [selected, extra]);
+  const composed = useMemo(() => withSelectedRepositories(description, repositories), [description, repositories]);
   const chat = useStartChat({ note: description, repositories });
 
   const toggle = (repoPath: string) => {
-    setSelected((prev) =>
-      prev.includes(repoPath) ? prev.filter((p) => p !== repoPath) : [...prev, repoPath],
-    );
+    setSelected((prev) => (prev.includes(repoPath) ? prev.filter((p) => p !== repoPath) : [...prev, repoPath]));
   };
 
   const describe = (next: string) => {
@@ -81,23 +73,23 @@ export function NewWorkspaceForm({
           </label>
           <SnippetPicker
             kind="init"
-            onInsert={(content) =>
-              describe(description.trim() ? `${description}\n\n${content}` : content)
-            }
+            onInsert={(content) => describe(description.trim() ? `${description}\n\n${content}` : content)}
           />
         </div>
         <textarea
           id="new-description"
           value={description}
           onChange={(e) => describe(e.target.value)}
-          placeholder={"e.g., Add retry logic to the payment service in github.com/org/payment-api\ne.g., Implement https://example.atlassian.net/browse/PROJ-123\ne.g., Add authentication to github.com/org/frontend and github.com/org/api"}
+          placeholder={
+            "e.g., Add retry logic to the payment service in github.com/org/payment-api\ne.g., Implement https://example.atlassian.net/browse/PROJ-123\ne.g., Add authentication to github.com/org/frontend and github.com/org/api"
+          }
           className="w-full rounded-md border bg-background px-2 py-1.5 text-sm disabled:opacity-50"
           rows={6}
           autoFocus
         />
         <p className="mt-1 text-xs text-muted-foreground">
-          Start autonomous plans the task and carries it through. Start chat only creates the
-          workspace and opens a chat with this text, or starts the review of a PR.
+          Start autonomous plans the task and carries it through. Start chat only creates the workspace and opens a chat
+          with this text, or starts the review of a PR.
         </p>
       </div>
 
@@ -120,8 +112,8 @@ export function NewWorkspaceForm({
             className="w-full"
           />
           <p className="mt-1 text-xs text-muted-foreground">
-            For a repository not cloned yet, a second worktree of one (add <code>:alias</code>),
-            or a PR URL to check out its branch. Start chat needs at least one repository.
+            For a repository not cloned yet, a second worktree of one (add <code>:alias</code>), or a PR URL to check
+            out its branch. Start chat needs at least one repository.
           </p>
         </div>
       </div>

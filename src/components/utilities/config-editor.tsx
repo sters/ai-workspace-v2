@@ -84,13 +84,7 @@ export function ConfigEditor({
     <Card>
       <div className="mb-3 flex items-center gap-2">
         <code className="text-xs text-muted-foreground">{filePath}</code>
-        {!exists && (
-          <StatusBadge
-            label={notFoundLabel ?? "not found"}
-            variant="muted"
-            shape="square"
-          />
-        )}
+        {!exists && <StatusBadge label={notFoundLabel ?? "not found"} variant="muted" shape="square" />}
       </div>
 
       <div className={`h-128 rounded-md border ${showInvalidWarning ? "border-red-500" : ""}`}>
@@ -107,20 +101,14 @@ export function ConfigEditor({
         />
       </div>
 
-      {saveError && (
-        <p className="mt-1 text-xs text-destructive">{saveError}</p>
-      )}
+      {saveError && <p className="mt-1 text-xs text-destructive">{saveError}</p>}
 
       <div className="mt-2 flex items-center gap-2">
         <Button onClick={handleSave} disabled={saving || !valid}>
           {saving ? "Saving..." : "Save"}
         </Button>
-        {showInvalidWarning && (
-          <span className="text-xs text-red-500">Invalid JSON</span>
-        )}
-        {saveSuccess && (
-          <span className="text-xs text-green-500">Saved.</span>
-        )}
+        {showInvalidWarning && <span className="text-xs text-red-500">Invalid JSON</span>}
+        {saveSuccess && <span className="text-xs text-green-500">Saved.</span>}
       </div>
     </Card>
   );

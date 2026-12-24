@@ -1,9 +1,5 @@
 import type { ChatSession } from "@/types/chat-server";
-import {
-  upsertChatSession,
-  markChatSessionExited,
-  deleteChatSession,
-} from "@/lib/db/chat-sessions";
+import { upsertChatSession, markChatSessionExited, deleteChatSession } from "@/lib/db/chat-sessions";
 
 const store = globalThis as unknown as {
   __chatSessions?: Map<string, ChatSession>;
@@ -35,10 +31,7 @@ export function persistSessionCreated(session: ChatSession): void {
   });
 }
 
-export function persistSessionExited(
-  id: string,
-  exitCode: number | null,
-): void {
+export function persistSessionExited(id: string, exitCode: number | null): void {
   markChatSessionExited(id, exitCode);
 }
 

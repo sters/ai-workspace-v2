@@ -39,7 +39,13 @@ describe("resolveOperationPage", () => {
 
   it("sends an operation of an existing workspace to that workspace's Operations tab", async () => {
     await makeWorkspace("my-app");
-    insertOperation({ id: "op-1", type: "execute", workspace: "my-app", status: "completed", startedAt: "2026-01-01T00:00:00Z" });
+    insertOperation({
+      id: "op-1",
+      type: "execute",
+      workspace: "my-app",
+      status: "completed",
+      startedAt: "2026-01-01T00:00:00Z",
+    });
 
     expect(await resolveOperationPage("op-1")).toEqual({
       kind: "workspace",
@@ -48,7 +54,13 @@ describe("resolveOperationPage", () => {
   });
 
   it("shows an operation filed under a label that is no workspace on its own page", async () => {
-    insertOperation({ id: "op-2", type: "scheduled-task", workspace: "scheduled-task-3", status: "failed", startedAt: "2026-01-01T00:00:00Z" });
+    insertOperation({
+      id: "op-2",
+      type: "scheduled-task",
+      workspace: "scheduled-task-3",
+      status: "failed",
+      startedAt: "2026-01-01T00:00:00Z",
+    });
 
     const page = await resolveOperationPage("op-2");
     expect(page).toMatchObject({ kind: "standalone", operation: { id: "op-2", status: "failed" } });
@@ -56,7 +68,13 @@ describe("resolveOperationPage", () => {
 
   it("shows an operation whose workspace has since been deleted on its own page", async () => {
     await mkdir(path.join(workspaceDir, "gone"), { recursive: true }); // no README: not a workspace
-    insertOperation({ id: "op-3", type: "execute", workspace: "gone", status: "completed", startedAt: "2026-01-01T00:00:00Z" });
+    insertOperation({
+      id: "op-3",
+      type: "execute",
+      workspace: "gone",
+      status: "completed",
+      startedAt: "2026-01-01T00:00:00Z",
+    });
 
     expect(await resolveOperationPage("op-3")).toMatchObject({ kind: "standalone" });
   });
@@ -64,17 +82,39 @@ describe("resolveOperationPage", () => {
   it("does not treat a label that walks out of the workspace directory as a workspace", async () => {
     await writeFile(path.join(workspaceDir, "README.md"), "# root\n");
     insertOperation({ id: "op-4", type: "init", workspace: "", status: "running", startedAt: "2026-01-01T00:00:00Z" });
-    insertOperation({ id: "op-5", type: "execute", workspace: ".", status: "completed", startedAt: "2026-01-01T00:00:00Z" });
+    insertOperation({
+      id: "op-5",
+      type: "execute",
+      workspace: ".",
+      status: "completed",
+      startedAt: "2026-01-01T00:00:00Z",
+    });
 
     expect(await resolveOperationPage("op-4")).toMatchObject({ kind: "standalone" });
     expect(await resolveOperationPage("op-5")).toMatchObject({ kind: "standalone" });
   });
 
   it("prefers the in-memory state of a running operation over its row", async () => {
-    insertOperation({ id: "op-6", type: "workspace-prune", workspace: "prune-7d", status: "running", startedAt: "2026-01-01T00:00:00Z" });
-    running.push({ id: "op-6", type: "workspace-prune", workspace: "prune-7d", status: "running", startedAt: "2026-01-01T00:00:00Z", hasPendingAsk: true });
+    insertOperation({
+      id: "op-6",
+      type: "workspace-prune",
+      workspace: "prune-7d",
+      status: "running",
+      startedAt: "2026-01-01T00:00:00Z",
+    });
+    running.push({
+      id: "op-6",
+      type: "workspace-prune",
+      workspace: "prune-7d",
+      status: "running",
+      startedAt: "2026-01-01T00:00:00Z",
+      hasPendingAsk: true,
+    });
 
-    expect(await resolveOperationPage("op-6")).toMatchObject({ kind: "standalone", operation: { hasPendingAsk: true } });
+    expect(await resolveOperationPage("op-6")).toMatchObject({
+      kind: "standalone",
+      operation: { hasPendingAsk: true },
+    });
   });
 
   it("returns null for an unknown id", async () => {

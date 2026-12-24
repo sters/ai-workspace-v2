@@ -5,7 +5,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
  * While the Promise is pending, `pending` is true — useful for disabling buttons.
  */
 export function useAsyncCallback<Args extends unknown[]>(
-  fn: ((...args: Args) => void | Promise<unknown>) | undefined
+  fn: ((...args: Args) => void | Promise<unknown>) | undefined,
 ): [(...args: Args) => void, boolean] {
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
@@ -35,7 +35,7 @@ export function useAsyncCallback<Args extends unknown[]>(
           });
       }
     },
-    [fn]
+    [fn],
   );
 
   return [wrapped, pending];

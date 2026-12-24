@@ -3,7 +3,14 @@ import path from "node:path";
 import { spawnClaudeTerminal } from "../claude/cli";
 import { clampPtySize, resizeTerminal, DEFAULT_PTY_COLS, DEFAULT_PTY_ROWS } from "../pty";
 import type { DataListener } from "@/types/pty";
-import { buildInitPrompt, buildReviewChatPrompt, buildResearchChatPrompt, buildTaskChatPrompt, buildDiscussionChatPrompt, buildStartPromptChatPrompt } from "@/lib/templates";
+import {
+  buildInitPrompt,
+  buildReviewChatPrompt,
+  buildResearchChatPrompt,
+  buildTaskChatPrompt,
+  buildDiscussionChatPrompt,
+  buildStartPromptChatPrompt,
+} from "@/lib/templates";
 import { ensureSessionSystemPrompt, cleanupSessionSystemPrompt } from "@/lib/workspace/prompts";
 import type { ChatSession, ClientMessage, ServerMessage, WsData } from "@/types/chat-server";
 import { getConfig, getResolvedWorkspaceRoot } from "@/lib/config";
@@ -35,10 +42,7 @@ type StartMsg = Extract<ClientMessage, { type: "start" }>;
  * one but keeps the plain chat's system prompt, since it is the same kind of
  * session with a different opening line.
  */
-function buildChatOpening(
-  msg: StartMsg,
-  workspacePath: string,
-): { prompt: string; agentName: string } {
+function buildChatOpening(msg: StartMsg, workspacePath: string): { prompt: string; agentName: string } {
   if (msg.initialPrompt) {
     return { prompt: msg.initialPrompt, agentName: "chat" };
   }
@@ -165,19 +169,18 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
     cliSessionId = crypto.randomUUID();
     opening = { leadingArgs: ["--session-id", cliSessionId], trailingArgs: [built.prompt], agentName: built.agentName };
   }
-  await beginChatCost({ workspace: msg.workspaceId, agentName: opening.agentName }, cliSessionId, { resumed: slack !== null || latest !== null });
+  await beginChatCost({ workspace: msg.workspaceId, agentName: opening.agentName }, cliSessionId, {
+    resumed: slack !== null || latest !== null,
+  });
 
   const sessionId = nextSessionId();
   if (ws) ws.data.sessionId = sessionId;
 
   const listeners = new Set<DataListener>();
 
-  const systemPromptFile = await ensureSessionSystemPrompt(
-    workspacePath,
-    opening.agentName,
-    sessionId,
-    { workspaceId: msg.workspaceId },
-  );
+  const systemPromptFile = await ensureSessionSystemPrompt(workspacePath, opening.agentName, sessionId, {
+    workspaceId: msg.workspaceId,
+  });
 
   const config = getConfig();
   const modelArgs = config.chat.model ? ["--model", config.chat.model] : [];
@@ -201,7 +204,16 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
   let proc;
   try {
     proc = spawnClaudeTerminal({
-      args: [...opening.leadingArgs, ...rootArgs, ...mcpArgs, ...worktreeArgs, "--append-system-prompt-file", systemPromptFile, ...modelArgs, ...opening.trailingArgs],
+      args: [
+        ...opening.leadingArgs,
+        ...rootArgs,
+        ...mcpArgs,
+        ...worktreeArgs,
+        "--append-system-prompt-file",
+        systemPromptFile,
+        ...modelArgs,
+        ...opening.trailingArgs,
+      ],
       cwd: workspacePath,
       listeners,
       ...(size && { cols: size.cols, rows: size.rows }),
@@ -261,13 +273,12 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
       send(session.activeWs, { type: "exited", code });
     }
     void cleanupSessionSystemPrompt(systemPromptFile);
-    settleChatCost(cliSessionId)
-      .catch((err) => console.warn(`[chat-server] Failed to record cost for ${sessionId}:`, err));
+    settleChatCost(cliSessionId).catch((err) =>
+      console.warn(`[chat-server] Failed to record cost for ${sessionId}:`, err),
+    );
   });
 
-  console.log(
-    `[chat-server] Session ${sessionId} started for workspace "${msg.workspaceId}"`,
-  );
+  console.log(`[chat-server] Session ${sessionId} started for workspace "${msg.workspaceId}"`);
   return { ok: true, sessionId };
 }
 
@@ -361,9 +372,7 @@ function applyResize(session: ChatSession, cols: number, rows: number): void {
 
 export function handleResize(ws: Ws, msg: Extract<ClientMessage, { type: "resize" }>): void {
   const store = getStore();
-  const session = ws.data.sessionId
-    ? store.__chatSessions!.get(ws.data.sessionId)
-    : null;
+  const session = ws.data.sessionId ? store.__chatSessions!.get(ws.data.sessionId) : null;
   // A resize for a gone session is not worth an error frame — the browser
   // reports one on every layout change, including while a session is ending.
   if (!session) return;
@@ -372,9 +381,7 @@ export function handleResize(ws: Ws, msg: Extract<ClientMessage, { type: "resize
 
 export function handleInput(ws: Ws, msg: Extract<ClientMessage, { type: "input" }>): void {
   const store = getStore();
-  const session = ws.data.sessionId
-    ? store.__chatSessions!.get(ws.data.sessionId)
-    : null;
+  const session = ws.data.sessionId ? store.__chatSessions!.get(ws.data.sessionId) : null;
   if (!session || session.exited) {
     send(ws, {
       type: "error",
@@ -388,9 +395,7 @@ export function handleInput(ws: Ws, msg: Extract<ClientMessage, { type: "input" 
 
 export function handleKill(ws: Ws): void {
   const store = getStore();
-  const session = ws.data.sessionId
-    ? store.__chatSessions!.get(ws.data.sessionId)
-    : null;
+  const session = ws.data.sessionId ? store.__chatSessions!.get(ws.data.sessionId) : null;
   if (session && !session.exited) {
     session.proc.kill();
   }
@@ -409,9 +414,7 @@ export function handleClose(ws: Ws): void {
     if (session) {
       // Detach WebSocket but keep session alive for resume
       session.activeWs = null;
-      console.log(
-        `[chat-server] WebSocket detached from session ${wsData.sessionId} (process continues)`,
-      );
+      console.log(`[chat-server] WebSocket detached from session ${wsData.sessionId} (process continues)`);
     }
   }
 }

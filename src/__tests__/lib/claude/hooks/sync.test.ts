@@ -22,7 +22,12 @@ describe("applyManagedHooks", () => {
   it("replaces managed entries written against $CLAUDE_PROJECT_DIR", () => {
     const legacy = {
       hooks: {
-        PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "$CLAUDE_PROJECT_DIR/.claude/hooks/aiw-block-dangerous-bash.ts" }] }],
+        PreToolUse: [
+          {
+            matcher: "Bash",
+            hooks: [{ type: "command", command: "$CLAUDE_PROJECT_DIR/.claude/hooks/aiw-block-dangerous-bash.ts" }],
+          },
+        ],
       },
     };
     const out = applyManagedHooks(legacy, { sessionStartGitContext: false, blockDangerousBash: true }, HOOKS_DIR);

@@ -53,7 +53,8 @@ function fail(message: string): never {
 }
 
 if (args.list) {
-  for (const s of BENCH_STEPS.values()) console.log(`${s.stepType.padEnd(22)} ${s.label}${s.perRepo ? " (per repository)" : ""}`);
+  for (const s of BENCH_STEPS.values())
+    console.log(`${s.stepType.padEnd(22)} ${s.label}${s.perRepo ? " (per repository)" : ""}`);
   process.exit(0);
 }
 
@@ -70,11 +71,16 @@ if (step.perRepo && !repo) {
 if (args["dry-run"]) {
   const built = await step.build(args.workspace, repo);
   if ("error" in built) fail(built.error);
-  console.log(`prompt ${built.prompt.length} chars, schema ${built.jsonSchema ? "yes" : "no"}, addDirs ${JSON.stringify(built.addDirs ?? [])}, system prompt ${built.appendSystemPromptFile ?? "-"}`);
+  console.log(
+    `prompt ${built.prompt.length} chars, schema ${built.jsonSchema ? "yes" : "no"}, addDirs ${JSON.stringify(built.addDirs ?? [])}, system prompt ${built.appendSystemPromptFile ?? "-"}`,
+  );
   process.exit(0);
 }
 
-const configs = args.configs.split(",").map((c) => c.trim()).filter(Boolean);
+const configs = args.configs
+  .split(",")
+  .map((c) => c.trim())
+  .filter(Boolean);
 const repeats = Number(args.repeats);
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "");
 const outDir = path.resolve(args["out-dir"] ?? path.join(root, ".ai-workspace", "bench", `${stamp}-${args.step}`));
@@ -89,7 +95,9 @@ const result = await runBench({
   concurrency: Number(args.concurrency),
   ttl: args.ttl === "5m" ? "5m" : "1h",
   onAttempt: (a) =>
-    console.log(`  ${a.label.padEnd(30)} ${a.ok ? "ok    " : "FAILED"} $${a.costUsd.toFixed(3)}  ${Math.round(a.durationMs / 1000)}s  ${a.outputTokens} out  ${a.numTurns} turns`),
+    console.log(
+      `  ${a.label.padEnd(30)} ${a.ok ? "ok    " : "FAILED"} $${a.costUsd.toFixed(3)}  ${Math.round(a.durationMs / 1000)}s  ${a.outputTokens} out  ${a.numTurns} turns`,
+    ),
 });
 if ("error" in result) fail(result.error);
 
@@ -106,16 +114,25 @@ for (const a of result.attempts) {
   } catch {
     // kept as text
   }
-  await Bun.write(path.join(outDir, "answers", `${fileName(a.label)}.json`), JSON.stringify({ ...a, text: undefined, answer }, null, 2));
+  await Bun.write(
+    path.join(outDir, "answers", `${fileName(a.label)}.json`),
+    JSON.stringify({ ...a, text: undefined, answer }, null, 2),
+  );
 }
 await Bun.write(
   path.join(outDir, "summary.json"),
-  JSON.stringify({ step: result.step, workspace: args.workspace, repo: result.repo, configs, repeats, summary: result.summary }, null, 2),
+  JSON.stringify(
+    { step: result.step, workspace: args.workspace, repo: result.repo, configs, repeats, summary: result.summary },
+    null,
+    2,
+  ),
 );
 
 const cell = (n: number | null, f: (n: number) => string) => (n === null ? "-" : f(n));
 console.log("");
-console.log(`${"pairing".padEnd(26)} ${"answered".padStart(8)} ${"avg $".padStart(8)} ${"avg time".padStart(9)} ${"avg out".padStart(8)} ${"turns".padStart(6)}`);
+console.log(
+  `${"pairing".padEnd(26)} ${"answered".padStart(8)} ${"avg $".padStart(8)} ${"avg time".padStart(9)} ${"avg out".padStart(8)} ${"turns".padStart(6)}`,
+);
 for (const s of result.summary) {
   console.log(
     `${s.config.padEnd(26)} ${`${s.succeeded}/${s.attempts}`.padStart(8)} ${cell(s.avgCostUsd, (n) => n.toFixed(3)).padStart(8)} ${cell(s.avgDurationMs, (n) => `${Math.round(n / 1000)}s`).padStart(9)} ${cell(s.avgOutputTokens, (n) => String(Math.round(n))).padStart(8)} ${cell(s.avgTurns, (n) => n.toFixed(1)).padStart(6)}`,

@@ -7,7 +7,9 @@ import type { OperationEvent } from "@/types/operation";
 const built: { child: GroupChild | { error: string } } = { child: { label: "x", prompt: "p" } };
 
 vi.mock("@/lib/bench/steps", () => ({
-  BENCH_STEPS: new Map([["autonomous-gate", { stepType: "autonomous-gate", label: "Gate", perRepo: false, build: async () => built.child }]]),
+  BENCH_STEPS: new Map([
+    ["autonomous-gate", { stepType: "autonomous-gate", label: "Gate", perRepo: false, build: async () => built.child }],
+  ]),
 }));
 vi.mock("@/lib/claude", () => ({ runClaude: vi.fn() }));
 
@@ -31,10 +33,23 @@ function fakeClaude(answer: (opts: RunClaudeOptions) => string | null) {
               total_cost_usd: 1,
               duration_ms: 2000,
               num_turns: 3,
-              modelUsage: { "claude-opus-5-5": { inputTokens: 0, outputTokens: 1_000_000, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, costUSD: 1 } },
+              modelUsage: {
+                "claude-opus-5-5": {
+                  inputTokens: 0,
+                  outputTokens: 1_000_000,
+                  cacheReadInputTokens: 0,
+                  cacheCreationInputTokens: 0,
+                  costUSD: 1,
+                },
+              },
             }),
           });
-          handler({ type: "complete", operationId: "x", timestamp, data: JSON.stringify({ exitCode: text === null ? 1 : 0 }) });
+          handler({
+            type: "complete",
+            operationId: "x",
+            timestamp,
+            data: JSON.stringify({ exitCode: text === null ? 1 : 0 }),
+          });
         }, 0);
       },
       getResultText: () => text ?? undefined,
@@ -62,7 +77,10 @@ describe("runBench", () => {
 
     const calls = mocked(runClaude).mock.calls.map(([, , o]) => o!);
     expect(calls.map((o) => `${o.model}/${o.effort}`)).toEqual([
-      "opus/medium", "opus/medium", "claude-haiku-5-5/xhigh", "claude-haiku-5-5/xhigh",
+      "opus/medium",
+      "opus/medium",
+      "claude-haiku-5-5/xhigh",
+      "claude-haiku-5-5/xhigh",
     ]);
     for (const o of calls) {
       expect(o.allowedTools!.some((t) => /^(Edit|Write)/.test(t))).toBe(false);
@@ -77,9 +95,18 @@ describe("runBench", () => {
 
     const opus = result.attempts.find((a) => a.label === "opus/medium #1")!;
     // 1M output tokens at Opus 5.5's $20/MTok, whatever the CLI reported.
-    expect(opus).toMatchObject({ ok: true, text: '{"shouldLoop":true}', costUsd: 20, outputTokens: 1_000_000, numTurns: 3 });
+    expect(opus).toMatchObject({
+      ok: true,
+      text: '{"shouldLoop":true}',
+      costUsd: 20,
+      outputTokens: 1_000_000,
+      numTurns: 3,
+    });
     expect(result.attempts.find((a) => a.label === "claude-haiku-5-5/xhigh #2")).toMatchObject({ ok: false, text: "" });
-    expect(result.summary.find((s) => s.config === "claude-haiku-5-5/xhigh")).toMatchObject({ succeeded: 0, attempts: 2 });
+    expect(result.summary.find((s) => s.config === "claude-haiku-5-5/xhigh")).toMatchObject({
+      succeeded: 0,
+      attempts: 2,
+    });
   });
 
   it("runs nothing when the step cannot be built for this workspace", async () => {

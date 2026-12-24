@@ -53,19 +53,21 @@ export function buildPhaseFunctionContext(
         data: JSON.stringify({
           type: "assistant",
           message: {
-            content: [{
-              type: "tool_use",
-              id: toolUseId,
-              name: "AskUserQuestion",
-              input: {
-                questions: questions.map((q) => ({
-                  question: q.question,
-                  options: q.options,
-                  multiSelect: q.multiSelect ?? false,
-                })),
-                allowFreeText: askOptions?.allowFreeText ?? false,
+            content: [
+              {
+                type: "tool_use",
+                id: toolUseId,
+                name: "AskUserQuestion",
+                input: {
+                  questions: questions.map((q) => ({
+                    question: q.question,
+                    options: q.options,
+                    multiSelect: q.multiSelect ?? false,
+                  })),
+                  allowFreeText: askOptions?.allowFreeText ?? false,
+                },
               },
-            }],
+            ],
           },
         }),
         timestamp: new Date().toISOString(),
@@ -92,11 +94,13 @@ export function buildPhaseFunctionContext(
             data: JSON.stringify({
               type: "user",
               message: {
-                content: [{
-                  type: "tool_result",
-                  tool_use_id: toolUseId,
-                  content: Object.values(answers).join(", "),
-                }],
+                content: [
+                  {
+                    type: "tool_result",
+                    tool_use_id: toolUseId,
+                    content: Object.values(answers).join(", "),
+                  },
+                ],
               },
             }),
             timestamp: new Date().toISOString(),
@@ -113,10 +117,39 @@ export function buildPhaseFunctionContext(
       const effort = resolveEffort(managed.operation.type, childOptions?.stepType, childOptions?.effort);
       const cwd = await childCwd(managed, childOptions?.cwd);
       const claudeOpts: RunClaudeOptions | undefined =
-        (childOptions?.jsonSchema || cwd || childOptions?.addDirs || childOptions?.allowedTools || childOptions?.noTools || childOptions?.disallowedTools || childOptions?.skipAskUserQuestion || childOptions?.appendSystemPromptFile || childOptions?.aiwMcp || model || effort)
-          ? { jsonSchema: childOptions?.jsonSchema, cwd, addDirs: childOptions?.addDirs, allowedTools: childOptions?.allowedTools, noTools: childOptions?.noTools, disallowedTools: childOptions?.disallowedTools, skipAskUserQuestion: childOptions?.skipAskUserQuestion, appendSystemPromptFile: childOptions?.appendSystemPromptFile, aiwMcp: childOptions?.aiwMcp, model, effort }
+        childOptions?.jsonSchema ||
+        cwd ||
+        childOptions?.addDirs ||
+        childOptions?.allowedTools ||
+        childOptions?.noTools ||
+        childOptions?.disallowedTools ||
+        childOptions?.skipAskUserQuestion ||
+        childOptions?.appendSystemPromptFile ||
+        childOptions?.aiwMcp ||
+        model ||
+        effort
+          ? {
+              jsonSchema: childOptions?.jsonSchema,
+              cwd,
+              addDirs: childOptions?.addDirs,
+              allowedTools: childOptions?.allowedTools,
+              noTools: childOptions?.noTools,
+              disallowedTools: childOptions?.disallowedTools,
+              skipAskUserQuestion: childOptions?.skipAskUserQuestion,
+              appendSystemPromptFile: childOptions?.appendSystemPromptFile,
+              aiwMcp: childOptions?.aiwMcp,
+              model,
+              effort,
+            }
           : undefined;
-      const result = await runChildWaitingOutUsageLimit(managed, cid, label, () => runClaude(cid, prompt, claudeOpts), childPhaseExtra, { stepType: childOptions?.stepType, effort });
+      const result = await runChildWaitingOutUsageLimit(
+        managed,
+        cid,
+        label,
+        () => runClaude(cid, prompt, claudeOpts),
+        childPhaseExtra,
+        { stepType: childOptions?.stepType, effort },
+      );
       if (result.resultText && childOptions?.onResultText) {
         childOptions.onResultText(result.resultText);
       }
@@ -145,10 +178,37 @@ export function buildPhaseFunctionContext(
           const effort = resolveEffort(managed.operation.type, child.stepType, child.effort);
           const cwd = await childCwd(managed, child.cwd);
           const claudeOpts: RunClaudeOptions | undefined =
-            (cwd || child.addDirs || child.allowedTools || child.noTools || child.disallowedTools || child.jsonSchema || child.skipAskUserQuestion || child.appendSystemPromptFile || model || effort)
-              ? { cwd, addDirs: child.addDirs, allowedTools: child.allowedTools, noTools: child.noTools, disallowedTools: child.disallowedTools, jsonSchema: child.jsonSchema, skipAskUserQuestion: child.skipAskUserQuestion, appendSystemPromptFile: child.appendSystemPromptFile, model, effort }
+            cwd ||
+            child.addDirs ||
+            child.allowedTools ||
+            child.noTools ||
+            child.disallowedTools ||
+            child.jsonSchema ||
+            child.skipAskUserQuestion ||
+            child.appendSystemPromptFile ||
+            model ||
+            effort
+              ? {
+                  cwd,
+                  addDirs: child.addDirs,
+                  allowedTools: child.allowedTools,
+                  noTools: child.noTools,
+                  disallowedTools: child.disallowedTools,
+                  jsonSchema: child.jsonSchema,
+                  skipAskUserQuestion: child.skipAskUserQuestion,
+                  appendSystemPromptFile: child.appendSystemPromptFile,
+                  model,
+                  effort,
+                }
               : undefined;
-          const result = await runChildWaitingOutUsageLimit(managed, cid, child.label, () => runClaude(cid, child.prompt, claudeOpts), childPhaseExtra, { stepType: child.stepType, effort });
+          const result = await runChildWaitingOutUsageLimit(
+            managed,
+            cid,
+            child.label,
+            () => runClaude(cid, child.prompt, claudeOpts),
+            childPhaseExtra,
+            { stepType: child.stepType, effort },
+          );
           if (result.resultText && child.onResultText) {
             child.onResultText(result.resultText);
           }
@@ -156,7 +216,8 @@ export function buildPhaseFunctionContext(
         });
       };
       const results = await Promise.all(children.map(run));
-      if (!options?.retryFailed || results.every(Boolean) || managed.refused || managed.abortController.signal.aborted) return results;
+      if (!options?.retryFailed || results.every(Boolean) || managed.refused || managed.abortController.signal.aborted)
+        return results;
       emitStatus(managed, `Retrying ${results.filter((ok) => !ok).length} failed of ${results.length}`, fnExtra);
       return Promise.all(results.map((ok, i) => ok || run(children[i])));
     },

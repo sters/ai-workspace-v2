@@ -194,10 +194,7 @@ const routeTree = rootRoute.addChildren([
     page(workspaceRoute, "operations", WorkspaceOperationsPage),
     page(workspaceRoute, "pull-requests", WorkspacePullRequestsPage),
     page(workspaceRoute, "research", WorkspaceResearchPage),
-    reviewRoute.addChildren([
-      page(reviewRoute, "/", ReviewPage),
-      page(reviewRoute, "$timestamp", ReviewTimestampPage),
-    ]),
+    reviewRoute.addChildren([page(reviewRoute, "/", ReviewPage), page(reviewRoute, "$timestamp", ReviewTimestampPage)]),
     page(workspaceRoute, "todo", WorkspaceTodoPage),
     page(workspaceRoute, "verify", WorkspaceVerifyPage),
   ]),

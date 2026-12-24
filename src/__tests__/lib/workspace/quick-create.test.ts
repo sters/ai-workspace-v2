@@ -18,7 +18,12 @@ vi.mock("@/lib/workspace/git", () => ({
   listAllRepositories: () => mockListAllRepositories(),
 }));
 
-import { createQuickWorkspace, declareRepository, fillQuickReadme, type QuickCreateDeps } from "@/lib/workspace/quick-create";
+import {
+  createQuickWorkspace,
+  declareRepository,
+  fillQuickReadme,
+  type QuickCreateDeps,
+} from "@/lib/workspace/quick-create";
 import { parseConstraints, parseReadmeMeta } from "@/lib/parsers/readme";
 import { buildReadmeContent } from "@/lib/templates";
 
@@ -63,7 +68,13 @@ function perRepo(setup: PerRepoSetup): QuickCreateDeps["setupRepositories"] {
     Promise.all(
       requests.map(async (req) => {
         try {
-          const result = await setup(ws, req.repoPath, req.baseBranchOverride, (m) => emit(`[${req.repoPath}] ${m}`), req.checkoutBranch);
+          const result = await setup(
+            ws,
+            req.repoPath,
+            req.baseBranchOverride,
+            (m) => emit(`[${req.repoPath}] ${m}`),
+            req.checkoutBranch,
+          );
           return { repoPath: req.repoPath, ok: true as const, result: result as SetupRepositoryResult };
         } catch (error) {
           return { repoPath: req.repoPath, ok: false as const, error };
@@ -121,10 +132,7 @@ describe("fillQuickReadme", () => {
   it("writes a Repositories section the README parser reads back", () => {
     const filled = fillQuickReadme(buildReadmeContent("d", "bugfix", "N/A", "2026-09-11"), {
       title: "login crash",
-      repositories: [
-        repoResult("github.com/acme/web"),
-        repoResult("github.com/acme/api", "master"),
-      ],
+      repositories: [repoResult("github.com/acme/web"), repoResult("github.com/acme/api", "master")],
     });
 
     const meta = parseReadmeMeta(filled);
@@ -207,10 +215,7 @@ describe("createQuickWorkspace", () => {
     );
 
     expect(mockSetupWorkspace).toHaveBeenCalledWith("bugfix", "fix the crash", undefined, "login crash");
-    expect(setupRepository.mock.calls.map((c) => c[1])).toEqual([
-      "github.com/acme/web",
-      "github.com/acme/api",
-    ]);
+    expect(setupRepository.mock.calls.map((c) => c[1])).toEqual(["github.com/acme/web", "github.com/acme/api"]);
     expect(result.workspace).toBe(WS_NAME);
     expect(result.problems).toEqual([]);
 
@@ -252,7 +257,11 @@ describe("createQuickWorkspace", () => {
 
     await createQuickWorkspace(
       { name: "n", taskType: "bugfix", repositories: ["github.com/acme/web", "github.com/acme/api"] },
-      { setupRepositories: perRepo(setupRepository), onProgress: (m: string) => progress.push(m), onCreated } as unknown as QuickCreateDeps,
+      {
+        setupRepositories: perRepo(setupRepository),
+        onProgress: (m: string) => progress.push(m),
+        onCreated,
+      } as unknown as QuickCreateDeps,
     );
 
     expect(progress[0]).toBe(`Created workspace ${WS_NAME}`);
@@ -270,9 +279,7 @@ describe("createQuickWorkspace", () => {
       { name: "n", taskType: "bugfix", repositories: ["github.com/acme/web", "github.com/acme/api"] },
       {
         setupRepositories: perRepo(vi.fn((_ws: string, repo: string) => repoResult(repo))),
-        cachedConstraints: vi.fn((worktreePath: string) =>
-          worktreePath.endsWith("/web") ? lint : null,
-        ),
+        cachedConstraints: vi.fn((worktreePath: string) => (worktreePath.endsWith("/web") ? lint : null)),
       } as unknown as QuickCreateDeps,
     );
 
@@ -310,9 +317,7 @@ describe("createQuickWorkspace", () => {
     // The slug comes from the first line; the note stays the request in full.
     const [, description, , preGeneratedSlug] = mockSetupWorkspace.mock.calls[0];
     expect(preGeneratedSlug).toBe("Fix the login crash");
-    expect(description).toBe(
-      "Fix the login crash\nthe refresh path 500s instead of retrying",
-    );
+    expect(description).toBe("Fix the login crash\nthe refresh path 500s instead of retrying");
 
     const readme = fs.readFileSync(path.join(dir, "README.md"), "utf-8");
     expect(readme.split("\n")[0]).toBe("# Task: Fix the login crash");
@@ -335,20 +340,14 @@ describe("createQuickWorkspace", () => {
       { setupRepositories: perRepo(setupRepository) },
     );
 
-    expect(result.repositories.map((r) => r.repoPath)).toEqual([
-      "github.com/acme/web",
-      "github.com/acme/infra",
-    ]);
+    expect(result.repositories.map((r) => r.repoPath)).toEqual(["github.com/acme/web", "github.com/acme/infra"]);
     expect(result.problems).toEqual([
       { repository: "github.com/acme/api", error: expect.stringContaining("no such remote") },
     ]);
     // The README declares only the worktrees that exist — a declared repository
     // with no worktree makes every later phase report it as missing.
     const declared = parseReadmeMeta(fs.readFileSync(path.join(dir, "README.md"), "utf-8"));
-    expect(declared.repositories.map((r) => r.path)).toEqual([
-      "github.com/acme/web",
-      "github.com/acme/infra",
-    ]);
+    expect(declared.repositories.map((r) => r.path)).toEqual(["github.com/acme/web", "github.com/acme/infra"]);
     expect(mockCommitWorkspaceSnapshot).toHaveBeenCalledTimes(1);
   });
 
@@ -383,10 +382,12 @@ describe("createQuickWorkspace", () => {
     const result = await createQuickWorkspace(
       { name: "n", taskType: "bugfix", repositories: ["github.com/acme/web"] },
       {
-        setupRepositories: perRepo(vi.fn((_ws: string, repo: string, _base: string | undefined, emit: (m: string) => void) => {
-          emit("Base branch: main");
-          return repoResult(repo);
-        })),
+        setupRepositories: perRepo(
+          vi.fn((_ws: string, repo: string, _base: string | undefined, emit: (m: string) => void) => {
+            emit("Base branch: main");
+            return repoResult(repo);
+          }),
+        ),
       },
     );
 
@@ -486,15 +487,12 @@ describe("createQuickWorkspace", () => {
         { name: "n", taskType: "review", repositories: [WEB_PR, other] },
         {
           setupRepositories: perRepo(setupRepository),
-          resolvePullRequest: (info: PrUrlInfo) =>
-            pr({ prUrl: info.url, headBranch: `branch-${info.prNumber}` }),
+          resolvePullRequest: (info: PrUrlInfo) => pr({ prUrl: info.url, headBranch: `branch-${info.prNumber}` }),
         },
       );
 
       expect(setupRepository).toHaveBeenCalledTimes(1);
-      expect(result.problems).toEqual([
-        { repository: other, error: expect.stringMatching(/already/i) },
-      ]);
+      expect(result.problems).toEqual([{ repository: other, error: expect.stringMatching(/already/i) }]);
     });
 
     it("reports a fork PR and one gh could not read, and sets up the rest", async () => {

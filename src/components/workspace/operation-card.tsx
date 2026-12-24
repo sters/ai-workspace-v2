@@ -30,10 +30,7 @@ export function OperationCard({
   const sseOperationId = expanded ? operation.id : null;
   const { events, connected } = useSSE(sseOperationId);
 
-  const livePhases = useMemo(
-    () => parsePhaseUpdatesFromEvents(events),
-    [events],
-  );
+  const livePhases = useMemo(() => parsePhaseUpdatesFromEvents(events), [events]);
 
   // Detect live status from SSE (complete event)
   const liveStatus = useMemo(() => {
@@ -68,7 +65,9 @@ export function OperationCard({
               }
             }
           }
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
       if (ev.data.includes('"tool_result"')) {
         try {
@@ -80,7 +79,9 @@ export function OperationCard({
               }
             }
           }
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
     }
     for (const id of askIds) {
@@ -89,12 +90,15 @@ export function OperationCard({
     return false;
   }, [events, liveStatus]);
 
-  const effectiveOperation = useMemo(() => ({
-    ...operation,
-    status: liveStatus,
-    ...(livePhases && { currentPhase: livePhases.find((p) => p.status === "running") }),
-    hasPendingAsk: liveHasPendingAsk || operation.hasPendingAsk,
-  }), [operation, liveStatus, livePhases, liveHasPendingAsk]);
+  const effectiveOperation = useMemo(
+    () => ({
+      ...operation,
+      status: liveStatus,
+      ...(livePhases && { currentPhase: livePhases.find((p) => p.status === "running") }),
+      hasPendingAsk: liveHasPendingAsk || operation.hasPendingAsk,
+    }),
+    [operation, liveStatus, livePhases, liveHasPendingAsk],
+  );
   const effectiveIsRunning = liveStatus === "running" && (connected || isRunning);
 
   // A phase that fanned out over the repositories has one result per repository,
@@ -103,8 +107,7 @@ export function OperationCard({
   // list item is a collapsed card's only source, and a summary without
   // per-child results holds just the last one.
   const results = useMemo<OperationResult[]>(() => {
-    const summary = (events.length > 0 ? extractResultSummary(events) : undefined)
-      ?? operation.resultSummary;
+    const summary = (events.length > 0 ? extractResultSummary(events) : undefined) ?? operation.resultSummary;
     if (!summary) return [];
     const { content, cost, duration } = summary;
     return summary.results ?? [{ content, cost, duration }];
@@ -134,7 +137,8 @@ export function OperationCard({
                   View
                 </Link>
               ) : (
-                operation.type !== "delete" && operation.type !== "slack-chat" && (
+                operation.type !== "delete" &&
+                operation.type !== "slack-chat" && (
                   <Button
                     variant="outline"
                     disabled={retrying}
@@ -174,11 +178,7 @@ export function OperationCard({
 
       {expanded && events.length > 0 && (
         <div className="border-t p-3">
-          <OperationLog
-            operationId={operation.id}
-            events={events}
-            isRunning={effectiveIsRunning}
-          />
+          <OperationLog operationId={operation.id} events={events} isRunning={effectiveIsRunning} />
         </div>
       )}
 
@@ -199,16 +199,11 @@ export function OperationCard({
               {results.length > 1 && result.label && (
                 <div className="mb-1 text-xs text-muted-foreground">{result.label}</div>
               )}
-              <ResultBox
-                content={result.content}
-                cost={result.cost}
-                duration={result.duration}
-              />
+              <ResultBox content={result.content} cost={result.cost} duration={result.duration} />
             </div>
           ))}
         </div>
       )}
-
     </Card>
   );
 }

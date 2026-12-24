@@ -10,10 +10,5 @@ export default function WorkspaceMemoPage() {
 
   if (!workspace) return null;
 
-  return (
-    <MemoEditor
-      workspaceName={name}
-      workspacePath={workspace.path}
-    />
-  );
+  return <MemoEditor workspaceName={name} workspacePath={workspace.path} />;
 }

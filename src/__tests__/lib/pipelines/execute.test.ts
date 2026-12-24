@@ -120,14 +120,8 @@ describe("buildExecutePipeline — skip repo when no actionable TODO items", () 
       } as ReturnType<typeof listWorkspaceRepos>[number],
     ]);
 
-    mockFileMap.set(
-      "/ws/test-ws/TODO-done-repo.md",
-      "# TODO\n\n- [x] finished\n",
-    );
-    mockFileMap.set(
-      "/ws/test-ws/TODO-active-repo.md",
-      "# TODO\n\n- [ ] do this\n",
-    );
+    mockFileMap.set("/ws/test-ws/TODO-done-repo.md", "# TODO\n\n- [x] finished\n");
+    mockFileMap.set("/ws/test-ws/TODO-active-repo.md", "# TODO\n\n- [ ] do this\n");
 
     const phases = await buildExecutePipeline({ workspace: "test-ws" });
     const phase = phases[0];
@@ -222,14 +216,17 @@ describe("buildExecutePipeline — research follow-up actions", () => {
     mockFileMap.clear();
     mocked(parseReadmeMeta).mockReturnValue({ taskType: "research" } as ReturnType<typeof parseReadmeMeta>);
     mockListWorkspaceRepos.mockReturnValue([
-      { repoName: "r", repoPath: "/repos/r", worktreePath: "/ws/test-ws/r" } as ReturnType<typeof listWorkspaceRepos>[number],
+      { repoName: "r", repoPath: "/repos/r", worktreePath: "/ws/test-ws/r" } as ReturnType<
+        typeof listWorkspaceRepos
+      >[number],
     ]);
   });
 
   async function followUpPhase() {
     const phases = await buildExecutePipeline({ workspace: "test-ws" });
     const phase = phases.at(-1)!;
-    if (phase.kind !== "function" || phase.label !== "Follow-up Actions") throw new Error("expected the follow-up phase last");
+    if (phase.kind !== "function" || phase.label !== "Follow-up Actions")
+      throw new Error("expected the follow-up phase last");
     return phase;
   }
 

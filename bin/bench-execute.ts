@@ -47,7 +47,10 @@ if (!args.workspace || !args.repo) {
   process.exit(1);
 }
 
-const configs = args.configs.split(",").map((c) => c.trim()).filter(Boolean);
+const configs = args.configs
+  .split(",")
+  .map((c) => c.trim())
+  .filter(Boolean);
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "");
 const outDir = path.resolve(args["out-dir"] ?? path.join(root, ".ai-workspace", "bench", `${stamp}-execute`));
 console.log(`bench execute on ${args.workspace} / ${args.repo}: ${configs.join(", ")} x ${args.repeats}`);
@@ -71,11 +74,24 @@ if ("error" in result) {
 
 await Bun.write(
   path.join(outDir, "summary.json"),
-  JSON.stringify({ workspace: args.workspace, repo: args.repo, from: result.from, start: result.start, baseline: result.baseline, summary: result.summary }, null, 2),
+  JSON.stringify(
+    {
+      workspace: args.workspace,
+      repo: args.repo,
+      from: result.from,
+      start: result.start,
+      baseline: result.baseline,
+      summary: result.summary,
+    },
+    null,
+    2,
+  ),
 );
 console.log(`\nbaseline: ${result.baseline.map((c) => `${c.label} ${c.status}`).join(", ") || "(no constraints)"}`);
 for (const s of result.summary) {
-  console.log(`${s.config.padEnd(26)} ${s.succeeded}/${s.attempts}  $${s.avgCostUsd?.toFixed(3) ?? "-"}  ${s.avgDurationMs === null ? "-" : `${Math.round(s.avgDurationMs / 1000)}s`}`);
+  console.log(
+    `${s.config.padEnd(26)} ${s.succeeded}/${s.attempts}  $${s.avgCostUsd?.toFixed(3) ?? "-"}  ${s.avgDurationMs === null ? "-" : `${Math.round(s.avgDurationMs / 1000)}s`}`,
+  );
 }
 console.log(`\nanswers: ${outDir}`);
 process.exit(0);

@@ -76,7 +76,9 @@ async function readHumanCommits(workspace: string, pr: WorkspacePullRequest): Pr
   } catch {
     return [];
   }
-  const human = selectHumanCommits(commits, listOperations(workspace), new Date().toISOString()).slice(-MAX_HUMAN_COMMITS);
+  const human = selectHumanCommits(commits, listOperations(workspace), new Date().toISOString()).slice(
+    -MAX_HUMAN_COMMITS,
+  );
   if (human.length === 0) return [];
 
   // The PR's head ref outlives the branch, so this works after the branch is deleted.
@@ -94,7 +96,10 @@ async function readHumanCommits(workspace: string, pr: WorkspacePullRequest): Pr
   return out;
 }
 
-async function readWorkspaceFindings(workspace: string, repo: WorkspaceRepo): Promise<{ summary: string; kind: string }[]> {
+async function readWorkspaceFindings(
+  workspace: string,
+  repo: WorkspaceRepo,
+): Promise<{ summary: string; kind: string }[]> {
   const wsPath = path.join(getWorkspaceDir(), workspace);
   const reviewsDir = path.join(wsPath, "artifacts", "reviews");
   const findings = new Map<string, string>();

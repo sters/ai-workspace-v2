@@ -66,9 +66,7 @@ describe("runFunctionPhase — child-group completion marker", () => {
     });
 
     expect(ok).toBe(true);
-    const completes = events.filter(
-      (e) => e.type === "complete" && e.childLabel === "Discover repo constraints",
-    );
+    const completes = events.filter((e) => e.type === "complete" && e.childLabel === "Discover repo constraints");
     expect(completes).toHaveLength(1);
     const data = JSON.parse(completes[0].data);
     expect(data.exitCode).toBe(0);
@@ -90,9 +88,7 @@ describe("runFunctionPhase — child-group completion marker", () => {
     });
 
     expect(ok).toBe(false);
-    const completes = events.filter(
-      (e) => e.type === "complete" && e.childLabel === "Plan TODO items",
-    );
+    const completes = events.filter((e) => e.type === "complete" && e.childLabel === "Plan TODO items");
     expect(completes).toHaveLength(1);
     const data = JSON.parse(completes[0].data);
     expect(data.exitCode).not.toBe(0);
@@ -114,9 +110,7 @@ describe("runFunctionPhase — child-group completion marker", () => {
     });
 
     expect(ok).toBe(false);
-    const completes = events.filter(
-      (e) => e.type === "complete" && e.childLabel === "Setup workspace",
-    );
+    const completes = events.filter((e) => e.type === "complete" && e.childLabel === "Setup workspace");
     expect(completes).toHaveLength(1);
     const data = JSON.parse(completes[0].data);
     expect(data.exitCode).not.toBe(0);

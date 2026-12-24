@@ -8,11 +8,7 @@ export function PushToggle({ compact }: { compact?: boolean } = {}) {
 
   if (state === "denied") {
     return compact ? (
-      <div
-        className="p-2 text-muted-foreground"
-        title="Notifications blocked"
-        aria-label="Notifications blocked"
-      >
+      <div className="p-2 text-muted-foreground" title="Notifications blocked" aria-label="Notifications blocked">
         <BellOff className="h-3.5 w-3.5" />
       </div>
     ) : (

@@ -30,7 +30,11 @@ describe("runProcess", () => {
   });
 
   it("drains output larger than a pipe buffer", async () => {
-    const result = await runProcess(["sh", "-c", "head -c 300000 /dev/zero | tr '\\0' a; head -c 300000 /dev/zero | tr '\\0' b >&2"]);
+    const result = await runProcess([
+      "sh",
+      "-c",
+      "head -c 300000 /dev/zero | tr '\\0' a; head -c 300000 /dev/zero | tr '\\0' b >&2",
+    ]);
     expect(result.stdout.length).toBe(300000);
     expect(result.stderr.length).toBe(300000);
   });

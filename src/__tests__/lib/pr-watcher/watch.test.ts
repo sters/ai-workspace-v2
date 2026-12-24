@@ -12,12 +12,29 @@ const watchWorkspacePrs = (ws: string, read: Parameters<typeof observeRepoPr>[2]
 
 function pr(overrides: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest {
   return {
-    repoName: "widgets", repoPath: "github.com/acme/widgets", worktreePath: "/ws/widgets",
-    host: "github.com", owner: "acme", repo: "widgets", number: 7,
-    url: "https://github.com/acme/widgets/pull/7", title: "t", state: "OPEN", isDraft: false,
-    headRefName: "feat", headSha: "aaa", baseRefName: "main", author: "me", updatedAt: "",
-    mergeable: "MERGEABLE", threads: [],
-    checks: { checks: [], counts: { success: 1, failure: 0, running: 0, queued: 0, skipped: 0, cancelled: 0, unknown: 0 }, reported: true },
+    repoName: "widgets",
+    repoPath: "github.com/acme/widgets",
+    worktreePath: "/ws/widgets",
+    host: "github.com",
+    owner: "acme",
+    repo: "widgets",
+    number: 7,
+    url: "https://github.com/acme/widgets/pull/7",
+    title: "t",
+    state: "OPEN",
+    isDraft: false,
+    headRefName: "feat",
+    headSha: "aaa",
+    baseRefName: "main",
+    author: "me",
+    updatedAt: "",
+    mergeable: "MERGEABLE",
+    threads: [],
+    checks: {
+      checks: [],
+      counts: { success: 1, failure: 0, running: 0, queued: 0, skipped: 0, cancelled: 0, unknown: 0 },
+      reported: true,
+    },
     ...overrides,
   };
 }
@@ -38,7 +55,17 @@ describe("observeRepoPr", () => {
 
   it("stops reading a PR once it is merged or closed", async () => {
     savePrObservation(
-      { workspace: "ws", repoName: "widgets", prUrl: pr().url, state: "CLOSED", headSha: "aaa", ci: "passing", mergeable: "MERGEABLE", seenComments: [], settledComments: [] },
+      {
+        workspace: "ws",
+        repoName: "widgets",
+        prUrl: pr().url,
+        state: "CLOSED",
+        headSha: "aaa",
+        ci: "passing",
+        mergeable: "MERGEABLE",
+        seenComments: [],
+        settledComments: [],
+      },
       [],
     );
     const read = vi.fn(async (): Promise<RepoPullRequestRead> => ({ pr: pr() }));
@@ -93,22 +120,60 @@ describe("syncPrInbox", () => {
   });
 
   it("leaves out the PR of a worktree removed from the workspace", async () => {
-    const snapshot = { workspace: "ws", prUrl: pr().url, headSha: "aaa", ci: "passing", mergeable: "MERGEABLE", seenComments: [], settledComments: [] } as const;
+    const snapshot = {
+      workspace: "ws",
+      prUrl: pr().url,
+      headSha: "aaa",
+      ci: "passing",
+      mergeable: "MERGEABLE",
+      seenComments: [],
+      settledComments: [],
+    } as const;
     savePrObservation({ ...snapshot, repoName: "widgets", state: "MERGED" }, []);
     savePrObservation({ ...snapshot, repoName: "gadgets", state: "OPEN" }, []);
     expect((await syncPrInbox("ws")).snapshots.map((s) => s.repoName)).toEqual(["widgets"]);
   });
 
   it("creates no item for a workspace with nothing to show", async () => {
-    savePrObservation({ workspace: "ws", repoName: "widgets", prUrl: pr().url, state: "OPEN", headSha: "aaa", ci: "passing", mergeable: "MERGEABLE", seenComments: [], settledComments: [] }, []);
+    savePrObservation(
+      {
+        workspace: "ws",
+        repoName: "widgets",
+        prUrl: pr().url,
+        state: "OPEN",
+        headSha: "aaa",
+        ci: "passing",
+        mergeable: "MERGEABLE",
+        seenComments: [],
+        settledComments: [],
+      },
+      [],
+    );
     expect((await syncPrInbox("ws")).item).toBeNull();
   });
 
   it("keeps a reviewer's comment open until GitHub settles it, and failing CI as a reason while it fails", async () => {
     const url = "https://github.com/acme/widgets/pull/7#discussion_r1";
-    const snapshot = { workspace: "ws", repoName: "widgets", prUrl: pr().url, state: "OPEN", headSha: "aaa", mergeable: "MERGEABLE", seenComments: [url] } as const;
+    const snapshot = {
+      workspace: "ws",
+      repoName: "widgets",
+      prUrl: pr().url,
+      state: "OPEN",
+      headSha: "aaa",
+      mergeable: "MERGEABLE",
+      seenComments: [url],
+    } as const;
     savePrObservation({ ...snapshot, ci: "failing", settledComments: [] }, [
-      { workspace: "ws", repoName: "widgets", prUrl: pr().url, kind: "comment", author: "reviewer", body: "fix", url, occurredAt: "2026-11-01T00:00:00Z" },
+      {
+        workspace: "ws",
+        repoName: "widgets",
+        prUrl: pr().url,
+        kind: "comment",
+        author: "reviewer",
+        body: "fix",
+        url,
+        occurredAt: "2026-11-01T00:00:00Z",
+      },
     ]);
     const first = (await syncPrInbox("ws")).item!;
     expect(first.entries.map((e) => [e.url, e.state])).toEqual([[url, "open"]]);

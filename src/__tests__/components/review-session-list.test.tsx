@@ -4,25 +4,14 @@ import { ReviewSessionList } from "@/components/workspace/review-session-list";
 import type { ReviewSession } from "@/types/workspace";
 
 vi.mock("@/lib/router/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-    className?: string;
-  }) => (
+  default: ({ href, children, ...props }: { href: string; children: React.ReactNode; className?: string }) => (
     <a href={href} {...props}>
       {children}
     </a>
   ),
 }));
 
-function session(
-  timestamp: string,
-  overrides: Partial<ReviewSession> = {},
-): ReviewSession {
+function session(timestamp: string, overrides: Partial<ReviewSession> = {}): ReviewSession {
   return {
     timestamp,
     repos: 2,
@@ -46,10 +35,7 @@ describe("ReviewSessionList", () => {
     );
 
     const links = screen.getAllByRole("link");
-    expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      `${BASE}/20260923-140211`,
-      `${BASE}/20260922-090000`,
-    ]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([`${BASE}/20260923-140211`, `${BASE}/20260922-090000`]);
   });
 
   it("marks only the active session, so the sidebar says which one is open", () => {

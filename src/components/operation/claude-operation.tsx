@@ -24,15 +24,11 @@ export function ClaudeOperation({
   /** Called when the running state changes. Useful for coordinating multiple independent operations. */
   onRunningChange?: (running: boolean) => void;
 }) {
-  const { operation, events, isRunning, start, cancel, reset } =
-    useOperation(storageKey);
+  const { operation, events, isRunning, start, cancel, reset } = useOperation(storageKey);
   const [loading, setLoading] = useState(false);
   const now = useNow(1000);
 
-  const handleStart = async (
-    type: OperationType,
-    body: Record<string, string>
-  ) => {
+  const handleStart = async (type: OperationType, body: Record<string, string>) => {
     setLoading(true);
     try {
       await start(type, body);
@@ -118,11 +114,7 @@ export function ClaudeOperation({
         {inputsBlock}
         {startingIndicator}
         {operation && events.length > 0 && (
-          <CollapsibleOperationLog
-            operation={operation}
-            isRunning={isRunning}
-            events={events}
-          />
+          <CollapsibleOperationLog operation={operation} isRunning={isRunning} events={events} />
         )}
       </div>
     );
@@ -135,11 +127,7 @@ export function ClaudeOperation({
       {inputsBlock}
       {startingIndicator}
       {operation && events.length > 0 && (
-        <CollapsibleOperationLog
-          operation={operation}
-          isRunning={isRunning}
-          events={events}
-        />
+        <CollapsibleOperationLog operation={operation} isRunning={isRunning} events={events} />
       )}
     </div>
   );

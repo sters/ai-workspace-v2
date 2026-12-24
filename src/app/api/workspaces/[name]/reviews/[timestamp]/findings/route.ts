@@ -9,10 +9,7 @@ import { loadReviewFindings, reviewDirPath } from "@/lib/workspace/review-findin
  * choosing blind — see `diff-anchors.ts`. It costs `gh` round trips per
  * repository, which is why the hook does not revalidate on focus.
  */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ name: string; timestamp: string }> },
-) {
+export async function GET(_request: Request, { params }: { params: Promise<{ name: string; timestamp: string }> }) {
   try {
     const { name: rawName, timestamp: rawTimestamp } = await params;
     const name = decodeURIComponent(rawName);

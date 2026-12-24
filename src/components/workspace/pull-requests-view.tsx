@@ -17,20 +17,12 @@ import { StatusText } from "../shared/feedback/status-text";
 import { PrReviewThreadRow } from "./pr-review-thread";
 import { PrChecksSummaryView } from "./pr-checks-summary";
 import { isTriageableCheck, pickTriageTargets, toTriageThread } from "@/lib/pr-triage";
-import {
-  buildTriagePrCommentsInstruction,
-  type TriageCiFailure,
-} from "@/lib/templates/prompts/triage-pr-comments";
+import { buildTriagePrCommentsInstruction, type TriageCiFailure } from "@/lib/templates/prompts/triage-pr-comments";
 import { postJson } from "@/lib/api";
 import { chatPagePath, stashChatHandoff } from "@/lib/chat-handoff";
 import { buildPrChatTopic } from "@/lib/pr-chat-topic";
 import { loadPrNotes, savePrNotes } from "@/lib/pr-notes";
-import type {
-  PrCheck,
-  PrCheckFailureLog,
-  PrReviewThread,
-  WorkspacePullRequest,
-} from "@/types/pull-request";
+import type { PrCheck, PrCheckFailureLog, PrReviewThread, WorkspacePullRequest } from "@/types/pull-request";
 
 /**
  * Selection key for a failing check.
@@ -66,20 +58,17 @@ async function loadCiFailures(
     }));
 
   try {
-    const res = await fetch(
-      `/api/workspaces/${encodeURIComponent(workspaceName)}/pr-check-logs`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          checks: targets.map(({ pr, check }) => ({
-            repoName: pr.repoName,
-            name: check.name,
-            url: check.url,
-          })),
-        }),
-      },
-    );
+    const res = await fetch(`/api/workspaces/${encodeURIComponent(workspaceName)}/pr-check-logs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        checks: targets.map(({ pr, check }) => ({
+          repoName: pr.repoName,
+          name: check.name,
+          url: check.url,
+        })),
+      }),
+    });
     if (!res.ok) throw new Error(await res.text());
 
     const { logs } = (await res.json()) as { logs: PrCheckFailureLog[] };
@@ -89,15 +78,12 @@ async function loadCiFailures(
     return logs.map((log, i) => ({ ...log, prUrl: targets[i].pr.url }));
   } catch (err) {
     console.error("Failed to read CI logs for triage:", err);
-    return withoutLog(
-      `the dashboard could not read it (${err instanceof Error ? err.message : String(err)})`,
-    );
+    return withoutLog(`the dashboard could not read it (${err instanceof Error ? err.message : String(err)})`);
   }
 }
 
 export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
-  const { repos, pullRequests, validations, isLoading, error, refresh } =
-    usePullRequests(workspaceName);
+  const { repos, pullRequests, validations, isLoading, error, refresh } = usePullRequests(workspaceName);
   const { isWorkspaceRunning, isRepoBusy } = useRunningOperations();
   const startAndNavigate = useStartAndNavigate(workspaceName);
   const router = useRouter();
@@ -136,12 +122,8 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   const isRunning = isWorkspaceRunning(workspaceName);
 
   // A merged PR takes no more fixes, so nothing on it can be selected.
-  const selectablePrs = useMemo(
-    () => pullRequests.filter((pr) => pr.state !== "MERGED"),
-    [pullRequests],
-  );
-  const isLocked = (pr: WorkspacePullRequest) =>
-    pr.state === "MERGED" || isRepoBusy(workspaceName, pr.repoName);
+  const selectablePrs = useMemo(() => pullRequests.filter((pr) => pr.state !== "MERGED"), [pullRequests]);
+  const isLocked = (pr: WorkspacePullRequest) => pr.state === "MERGED" || isRepoBusy(workspaceName, pr.repoName);
 
   const threadsById = useMemo(() => {
     const map = new Map<string, { pr: WorkspacePullRequest; thread: PrReviewThread }>();
@@ -427,9 +409,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
           <h2 className="text-sm font-medium">
             {pullRequests.length} pull request{pullRequests.length === 1 ? "" : "s"}
           </h2>
-          <StatusText className="text-xs">
-            The PR on each repository&apos;s workspace branch.
-          </StatusText>
+          <StatusText className="text-xs">The PR on each repository&apos;s workspace branch.</StatusText>
         </div>
         <div className="flex items-center gap-2">
           {/* In the header rather than the action bar: the bar only appears once
@@ -470,9 +450,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
                 key={repo.repoPath}
                 repo={repo}
                 showResolved={showResolved}
-                onSelect={() =>
-                  sectionEls.current.get(repo.repoPath)?.scrollIntoView({ block: "start" })
-                }
+                onSelect={() => sectionEls.current.get(repo.repoPath)?.scrollIntoView({ block: "start" })}
               />
             ))}
           </nav>
@@ -481,8 +459,8 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
             {allLoaded && pullRequests.length === 0 && (
               <Card variant="dashed">
                 <StatusText>
-                  No pull request found on any of this workspace&apos;s branches yet. Run Create PR
-                  from the operations panel first.
+                  No pull request found on any of this workspace&apos;s branches yet. Run Create PR from the operations
+                  panel first.
                 </StatusText>
               </Card>
             )}
@@ -516,9 +494,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
                   <>
                     {/* "No PR yet" and "`gh` failed" read the same from a distance,
                         so the reason is shown verbatim. */}
-                    {repo.problem && (
-                      <StatusText className="text-xs">{repo.problem.reason}</StatusText>
-                    )}
+                    {repo.problem && <StatusText className="text-xs">{repo.problem.reason}</StatusText>}
                     {repo.pr && renderPullRequest(repo.pr)}
                   </>
                 )}
@@ -536,9 +512,7 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
             <span className="text-sm font-medium">{selectionLabel}</span>
             {/* The scope is otherwise invisible — nothing on the page says which
                 worktrees the run will touch. */}
-            {scopedRepo && (
-              <StatusText className="text-xs">· {scopedRepo} only</StatusText>
-            )}
+            {scopedRepo && <StatusText className="text-xs">· {scopedRepo} only</StatusText>}
             <Button
               variant="ghost"
               onClick={() => {
@@ -582,8 +556,8 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
             </div>
             {isRunning && (
               <StatusText className="w-full text-xs">
-                An operation is running on this workspace. Validate waits for it to finish, and so does
-                Triage when it touches the same repository.
+                An operation is running on this workspace. Validate waits for it to finish, and so does Triage when it
+                touches the same repository.
               </StatusText>
             )}
           </div>
@@ -600,13 +574,7 @@ function PrStateBadge({ pr }: { pr: WorkspacePullRequest }) {
     <StatusBadge
       label={isDraft ? "draft" : pr.state.toLowerCase()}
       variant={
-        isDraft
-          ? "muted"
-          : pr.state === "OPEN"
-            ? "op-running"
-            : pr.state === "MERGED"
-              ? "op-completed"
-              : "op-failed"
+        isDraft ? "muted" : pr.state === "OPEN" ? "op-running" : pr.state === "MERGED" ? "op-completed" : "op-failed"
       }
       shape="square"
     />

@@ -22,9 +22,7 @@ export function recomputeHasPendingAsk(managed: ManagedOperation): void {
   // labels are reused across autonomous cycles (the same repo runs in Cycle 1
   // and Cycle 2), so an earlier-cycle completion must not suppress a genuine
   // pending ask emitted by the same label in a later cycle.
-  type Marker =
-    | { kind: "ask"; id: string; childLabel?: string }
-    | { kind: "finish"; childLabel: string };
+  type Marker = { kind: "ask"; id: string; childLabel?: string } | { kind: "finish"; childLabel: string };
   const markers: Marker[] = [];
 
   for (const evt of managed.events) {
@@ -110,11 +108,13 @@ function dismissPendingAsksForChild(
       data: JSON.stringify({
         type: "user",
         message: {
-          content: [{
-            type: "tool_result",
-            tool_use_id: toolId,
-            content: "(dismissed — child process ended)",
-          }],
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: toolId,
+              content: "(dismissed — child process ended)",
+            },
+          ],
         },
       }),
       timestamp: new Date().toISOString(),
@@ -182,7 +182,12 @@ class PartialUsage {
       cacheReadTokens: sum("cache_read_input_tokens"),
       outputTokens: sum("output_tokens"),
     };
-    return { ...tokens, costUsd: priceRun({ ...tokens, costUsd: 0 }, "1h"), durationMs: Date.now() - this.startedAt, numTurns: messages.length };
+    return {
+      ...tokens,
+      costUsd: priceRun({ ...tokens, costUsd: 0 }, "1h"),
+      durationMs: Date.now() - this.startedAt,
+      numTurns: messages.length,
+    };
   }
 }
 
@@ -244,19 +249,18 @@ export function wireChild(
     // currentProc, so the entry in childProcesses doesn't need updating for
     // kill to work. However, registering the callback ensures any future
     // tracking code that accesses the raw subprocess will have the right ref.
-    (process as ClaudeProcess & { onProcessSpawned: (cb: (p: unknown) => void) => void })
-      .onProcessSpawned(() => {
-        // Re-register the entry so it's visible for any future lookups.
-        // The ClaudeProcess wrapper itself hasn't changed, just the internal subprocess.
-        if (!managed.childProcesses.has(childId)) {
-          managed.childProcesses.set(childId, {
-            process,
-            childLabel,
-            phaseIndex: phaseExtra?.phaseIndex,
-            phaseLabel: phaseExtra?.phaseLabel,
-          });
-        }
-      });
+    (process as ClaudeProcess & { onProcessSpawned: (cb: (p: unknown) => void) => void }).onProcessSpawned(() => {
+      // Re-register the entry so it's visible for any future lookups.
+      // The ClaudeProcess wrapper itself hasn't changed, just the internal subprocess.
+      if (!managed.childProcesses.has(childId)) {
+        managed.childProcesses.set(childId, {
+          process,
+          childLabel,
+          phaseIndex: phaseExtra?.phaseIndex,
+          phaseLabel: phaseExtra?.phaseLabel,
+        });
+      }
+    });
   }
 
   return new Promise<WireChildResult>((resolve) => {
@@ -306,7 +310,10 @@ export function wireChild(
       if (event.type === "output" && isRefusedResult(event.data)) {
         refused = true;
         managed.refused = true;
-        emitStatus(managed, "The model declined this request (safety classifier); not retrying it", { childLabel, ...phaseExtra });
+        emitStatus(managed, "The model declined this request (safety classifier); not retrying it", {
+          childLabel,
+          ...phaseExtra,
+        });
       }
 
       if (event.type === "output" && event.data.includes('"rate_limit_event"')) {

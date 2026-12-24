@@ -42,7 +42,10 @@ export default function InboxPage() {
   const [sources, setSources] = useState<ReadonlySet<InboxSource>>(new Set(SOURCES));
   const [query, setQuery] = useState("");
   const { data, error, isLoading, mutate } = useInbox({ includeDone: statuses.has("done") });
-  const items = useMemo(() => filterInboxItems(data?.items ?? [], { statuses, sources, query }), [data, statuses, sources, query]);
+  const items = useMemo(
+    () => filterInboxItems(data?.items ?? [], { statuses, sources, query }),
+    [data, statuses, sources, query],
+  );
 
   return (
     <div className="space-y-4">
@@ -51,12 +54,22 @@ export default function InboxPage() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex gap-1.5" role="group" aria-label="Status">
           {STATUSES.map((s) => (
-            <Chip key={s} label={STATUS_LABELS[s]} pressed={statuses.has(s)} onClick={() => setStatuses((prev) => toggled(prev, s))} />
+            <Chip
+              key={s}
+              label={STATUS_LABELS[s]}
+              pressed={statuses.has(s)}
+              onClick={() => setStatuses((prev) => toggled(prev, s))}
+            />
           ))}
         </div>
         <div className="flex gap-1.5" role="group" aria-label="Category">
           {SOURCES.map((s) => (
-            <Chip key={s} label={SOURCE_LABELS[s].label} pressed={sources.has(s)} onClick={() => setSources((prev) => toggled(prev, s))} />
+            <Chip
+              key={s}
+              label={SOURCE_LABELS[s].label}
+              pressed={sources.has(s)}
+              onClick={() => setSources((prev) => toggled(prev, s))}
+            />
           ))}
         </div>
         <Input
@@ -71,13 +84,16 @@ export default function InboxPage() {
 
       {data && !data.slack.collecting && (
         <Callout variant="info" className="text-sm">
-          Slack is not collected: set <code>slack.inboxUserId</code> (and <code>slack.userToken</code> to draft and send replies) in config.yml.
+          Slack is not collected: set <code>slack.inboxUserId</code> (and <code>slack.userToken</code> to draft and send
+          replies) in config.yml.
         </Callout>
       )}
       {data && data.gaps.length > 0 && (
         <Callout variant="info" className="text-xs">
           Slack messages were not received while aiw was down:{" "}
-          {data.gaps.map((g) => `${new Date(g.startedAt).toLocaleString()} – ${new Date(g.endedAt).toLocaleString()}`).join(", ")}
+          {data.gaps
+            .map((g) => `${new Date(g.startedAt).toLocaleString()} – ${new Date(g.endedAt).toLocaleString()}`)
+            .join(", ")}
         </Callout>
       )}
 
@@ -87,7 +103,13 @@ export default function InboxPage() {
 
       <div className="space-y-2">
         {items.map((item) => (
-          <InboxItemCard key={item.id} item={item} canReply={data?.slack.canReply ?? false} reactions={data?.slack.reactions} onChanged={() => void mutate()} />
+          <InboxItemCard
+            key={item.id}
+            item={item}
+            canReply={data?.slack.canReply ?? false}
+            reactions={data?.slack.reactions}
+            onChanged={() => void mutate()}
+          />
         ))}
       </div>
     </div>

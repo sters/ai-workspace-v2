@@ -15,9 +15,7 @@ function describeLocation(thread: PrReviewThread): string {
     const state = thread.reviewState?.toLowerCase().replace(/_/g, " ");
     return state ? `Review (${state})` : "Review";
   }
-  return thread.path
-    ? `${thread.path}${thread.line != null ? `:${thread.line}` : ""}`
-    : "(not anchored to a file)";
+  return thread.path ? `${thread.path}${thread.line != null ? `:${thread.line}` : ""}` : "(not anchored to a file)";
 }
 
 /**
@@ -73,12 +71,7 @@ export function PrReviewThreadRow({
               (isThread ? (
                 <StatusBadge label="resolved" variant="completed" shape="square" />
               ) : (
-                <StatusBadge
-                  label="hidden"
-                  variant="muted"
-                  shape="square"
-                  title="Hidden (minimized) on GitHub"
-                />
+                <StatusBadge label="hidden" variant="muted" shape="square" title="Hidden (minimized) on GitHub" />
               ))}
             {thread.isOutdated && (
               <StatusBadge
@@ -128,9 +121,7 @@ export function PrReviewThreadRow({
 
           {validation && (
             <div className="mt-2 rounded-md border border-dashed p-2.5 text-xs">
-              <p className="mb-1 font-medium">
-                Validation: {validation.verdict}
-              </p>
+              <p className="mb-1 font-medium">Validation: {validation.verdict}</p>
               <dl className="space-y-1 text-muted-foreground">
                 {validation.interpretation && (
                   <div>
@@ -155,7 +146,9 @@ export function PrReviewThreadRow({
                     <dt className="inline font-medium">Evidence: </dt>
                     <dd className="inline">
                       {validation.evidence.map((e) => (
-                        <code key={e} className="mr-1.5">{e}</code>
+                        <code key={e} className="mr-1.5">
+                          {e}
+                        </code>
                       ))}
                     </dd>
                   </div>

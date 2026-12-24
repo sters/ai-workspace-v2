@@ -21,16 +21,16 @@ export async function buildUpdateTodoPipeline(input: {
   const workspacePath = path.join(getWorkspaceDir(), workspace);
 
   const readmeFile = Bun.file(path.join(workspacePath, "README.md"));
-  const readmeContent = (await readmeFile.exists())
-    ? await readmeFile.text()
-    : "";
+  const readmeContent = (await readmeFile.exists()) ? await readmeFile.text() : "";
 
   const repos = selectRepos(await listWorkspaceRepos(workspace), { repository: repo, repositories });
 
-  const todoContents = await Promise.all(repos.map(async (r) => {
-    const todoFile = Bun.file(path.join(workspacePath, `TODO-${r.repoName}.md`));
-    return (await todoFile.exists()) ? await todoFile.text() : "";
-  }));
+  const todoContents = await Promise.all(
+    repos.map(async (r) => {
+      const todoFile = Bun.file(path.join(workspacePath, `TODO-${r.repoName}.md`));
+      return (await todoFile.exists()) ? await todoFile.text() : "";
+    }),
+  );
 
   const prompts = repos.map((r, i) =>
     buildUpdaterPrompt({
@@ -44,9 +44,10 @@ export async function buildUpdateTodoPipeline(input: {
       ...(interject && { interject: true }),
     }),
   );
-  const prompt = prompts.length === 1
-    ? prompts[0]
-    : prompts.map((p, i) => `# Repo ${i + 1} of ${prompts.length}\n\n${p}`).join("\n\n---\n\n");
+  const prompt =
+    prompts.length === 1
+      ? prompts[0]
+      : prompts.map((p, i) => `# Repo ${i + 1} of ${prompts.length}\n\n${p}`).join("\n\n---\n\n");
 
   // Restrict Edit/Write to TODO files only — prevent the updater agent from
   // modifying source code even though it has read access to the full workspace.
@@ -86,10 +87,10 @@ export async function buildUpdateTodoPipeline(input: {
         const diff = Bun.spawn(["git", "diff", "--cached", "--quiet"], { cwd: workspacePath, env });
         const hasStagedChanges = (await diff.exited) !== 0;
         if (hasStagedChanges) {
-          const commit = Bun.spawn(
-            ["git", "commit", "-m", "Normalize TODO checkbox format"],
-            { cwd: workspacePath, env },
-          );
+          const commit = Bun.spawn(["git", "commit", "-m", "Normalize TODO checkbox format"], {
+            cwd: workspacePath,
+            env,
+          });
           await commit.exited;
         }
       }
@@ -99,7 +100,15 @@ export async function buildUpdateTodoPipeline(input: {
   };
 
   return [
-    { kind: "single", label: "Update TODOs", prompt, stepType: STEP_TYPES.UPDATE_TODO, addDirs: [workspacePath], allowedTools: todoAllowedTools, appendSystemPromptFile: await ensureSystemPrompt(workspacePath, "updater") },
+    {
+      kind: "single",
+      label: "Update TODOs",
+      prompt,
+      stepType: STEP_TYPES.UPDATE_TODO,
+      addDirs: [workspacePath],
+      allowedTools: todoAllowedTools,
+      appendSystemPromptFile: await ensureSystemPrompt(workspacePath, "updater"),
+    },
     normalizePhase,
   ];
 }

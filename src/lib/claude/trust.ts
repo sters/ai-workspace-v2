@@ -13,13 +13,8 @@ const g = globalThis as unknown as { __aiwTrustWrites?: Promise<unknown> };
  * Claude process rewriting the file between this read and rename still wins;
  * the entry is then written again on the next call.
  */
-export function trustDirectory(
-  dir: string,
-  claudeJsonPath = path.join(os.homedir(), ".claude.json"),
-): Promise<void> {
-  const write = (g.__aiwTrustWrites ?? Promise.resolve())
-    .catch(() => {})
-    .then(() => writeTrust(dir, claudeJsonPath));
+export function trustDirectory(dir: string, claudeJsonPath = path.join(os.homedir(), ".claude.json")): Promise<void> {
+  const write = (g.__aiwTrustWrites ?? Promise.resolve()).catch(() => {}).then(() => writeTrust(dir, claudeJsonPath));
   g.__aiwTrustWrites = write;
   return write;
 }

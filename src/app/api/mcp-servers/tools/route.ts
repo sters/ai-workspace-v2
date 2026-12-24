@@ -5,9 +5,6 @@ export async function GET() {
     const tools = await getMcpTools();
     return Response.json({ tools });
   } catch (err) {
-    return Response.json(
-      { tools: [], error: String(err) },
-      { status: 500 }
-    );
+    return Response.json({ tools: [], error: String(err) }, { status: 500 });
   }
 }

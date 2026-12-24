@@ -32,10 +32,7 @@ vi.mock("@/lib/pipelines/actions/discover-guidance", () => ({
   })),
 }));
 
-import {
-  syncReadmeRepositories,
-  discoverConstraintsForNewRepos,
-} from "@/lib/pipelines/actions/ensure-repositories";
+import { syncReadmeRepositories, discoverConstraintsForNewRepos } from "@/lib/pipelines/actions/ensure-repositories";
 import { listWorkspaceRepos } from "@/lib/workspace/git";
 import { readWorkspaceReadme } from "@/lib/parsers/readme";
 import { setupRepository } from "@/lib/pipelines/actions/setup-repository";
@@ -75,9 +72,7 @@ describe("syncReadmeRepositories", () => {
 
   it("reports a read error and sets up nothing when README cannot be read", async () => {
     mockReadReadme.mockRejectedValue(new Error("boom"));
-    mockList.mockReturnValue([
-      { repoPath: "github.com/a/b", repoName: "b", worktreePath: "/x" },
-    ]);
+    mockList.mockReturnValue([{ repoPath: "github.com/a/b", repoName: "b", worktreePath: "/x" }]);
 
     const res = await syncReadmeRepositories("ws", vi.fn());
 
@@ -89,12 +84,8 @@ describe("syncReadmeRepositories", () => {
   });
 
   it("does nothing when every README repository is already on disk", async () => {
-    mockReadReadme.mockResolvedValue(
-      meta([{ alias: "b", path: "github.com/a/b", baseBranch: "main" }]),
-    );
-    mockList.mockReturnValue([
-      { repoPath: "github.com/a/b", repoName: "b", worktreePath: "/x" },
-    ]);
+    mockReadReadme.mockResolvedValue(meta([{ alias: "b", path: "github.com/a/b", baseBranch: "main" }]));
+    mockList.mockReturnValue([{ repoPath: "github.com/a/b", repoName: "b", worktreePath: "/x" }]);
 
     const res = await syncReadmeRepositories("ws", vi.fn());
 
@@ -115,9 +106,7 @@ describe("syncReadmeRepositories", () => {
       ]),
     );
     mockList
-      .mockReturnValueOnce([
-        { repoPath: "github.com/a/already", repoName: "already", worktreePath: "/a" },
-      ])
+      .mockReturnValueOnce([{ repoPath: "github.com/a/already", repoName: "already", worktreePath: "/a" }])
       .mockReturnValueOnce([
         { repoPath: "github.com/a/already", repoName: "already", worktreePath: "/a" },
         { repoPath: "github.com/a/new", repoName: "new", worktreePath: "/b" },
@@ -126,12 +115,7 @@ describe("syncReadmeRepositories", () => {
     const res = await syncReadmeRepositories("ws", vi.fn());
 
     expect(mockSetup).toHaveBeenCalledTimes(1);
-    expect(mockSetup).toHaveBeenCalledWith(
-      "ws",
-      "github.com/a/new",
-      "dev",
-      expect.any(Function),
-    );
+    expect(mockSetup).toHaveBeenCalledWith("ws", "github.com/a/new", "dev", expect.any(Function));
     expect(res.setUp).toEqual(["github.com/a/new"]);
     expect(res.stillMissing).toEqual([]);
   });
@@ -144,9 +128,7 @@ describe("syncReadmeRepositories", () => {
       ]),
     );
     mockList
-      .mockReturnValueOnce([
-        { repoPath: "github.com/a/already", repoName: "already", worktreePath: "/a" },
-      ])
+      .mockReturnValueOnce([{ repoPath: "github.com/a/already", repoName: "already", worktreePath: "/a" }])
       .mockReturnValueOnce([
         { repoPath: "github.com/a/already", repoName: "already", worktreePath: "/a" },
         { repoPath: "github.com/a/new", repoName: "new", worktreePath: "/b" },
@@ -160,9 +142,7 @@ describe("syncReadmeRepositories", () => {
   });
 
   it("reports stillMissing when a setup attempt fails", async () => {
-    mockReadReadme.mockResolvedValue(
-      meta([{ alias: "y", path: "github.com/x/y", baseBranch: "main" }]),
-    );
+    mockReadReadme.mockResolvedValue(meta([{ alias: "y", path: "github.com/x/y", baseBranch: "main" }]));
     mockList.mockReturnValue([]); // never set up
     mockSetup.mockImplementation(() => {
       throw new Error("clone failed");
@@ -175,23 +155,14 @@ describe("syncReadmeRepositories", () => {
   });
 
   it("denormalizes the repo path before calling setupRepository", async () => {
-    mockReadReadme.mockResolvedValue(
-      meta([{ alias: "dev", path: "github.com/a/b___dev", baseBranch: "main" }]),
-    );
+    mockReadReadme.mockResolvedValue(meta([{ alias: "dev", path: "github.com/a/b___dev", baseBranch: "main" }]));
     mockList
       .mockReturnValueOnce([])
-      .mockReturnValueOnce([
-        { repoPath: "github.com/a/b___dev", repoName: "b", worktreePath: "/b" },
-      ]);
+      .mockReturnValueOnce([{ repoPath: "github.com/a/b___dev", repoName: "b", worktreePath: "/b" }]);
 
     await syncReadmeRepositories("ws", vi.fn());
 
-    expect(mockSetup).toHaveBeenCalledWith(
-      "ws",
-      "github.com/a/b:dev",
-      "main",
-      expect.any(Function),
-    );
+    expect(mockSetup).toHaveBeenCalledWith("ws", "github.com/a/b:dev", "main", expect.any(Function));
   });
 
   describe("discoverConstraintsForNewRepos", () => {
@@ -218,7 +189,12 @@ describe("syncReadmeRepositories", () => {
     it("finds the new worktrees' guidance alongside their constraints", async () => {
       // Both start before either finishes: guidance must not wait on constraints.
       let release!: () => void;
-      mockConstraintsFn.mockImplementation(() => new Promise<boolean>((r) => { release = () => r(true); }));
+      mockConstraintsFn.mockImplementation(
+        () =>
+          new Promise<boolean>((r) => {
+            release = () => r(true);
+          }),
+      );
       const ctx = createMockCtx();
 
       const done = discoverConstraintsForNewRepos(ctx, "ws", [
@@ -232,9 +208,9 @@ describe("syncReadmeRepositories", () => {
 
     it("reports the constraints result, not the guidance one", async () => {
       mockGuidanceFn.mockResolvedValueOnce(false);
-      expect(await discoverConstraintsForNewRepos(createMockCtx(), "ws", [
-        { repoName: "new", worktreePath: "/w/new" },
-      ])).toBe(true);
+      expect(
+        await discoverConstraintsForNewRepos(createMockCtx(), "ws", [{ repoName: "new", worktreePath: "/w/new" }]),
+      ).toBe(true);
     });
 
     it("does nothing when no repository was set up", async () => {

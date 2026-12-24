@@ -1,8 +1,4 @@
-import {
-  getOperation,
-  getOperationEvents,
-  subscribeToOperation,
-} from "@/lib/pipeline";
+import { getOperation, getOperationEvents, subscribeToOperation } from "@/lib/pipeline";
 import { readOperationLog, backfillResultSummary } from "@/lib/operation-store";
 
 /**
@@ -63,16 +59,12 @@ export async function GET(request: Request) {
       const existing = getOperationEvents(operationId);
       console.log(`[sse][${operationId}] sending ${existing.length} existing events`);
       for (const event of existing) {
-        controller.enqueue(
-          encoder.encode(`data: ${JSON.stringify(event)}\n\n`)
-        );
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       }
 
       const unsubscribe = subscribeToOperation(operationId, (event) => {
         try {
-          controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify(event)}\n\n`)
-          );
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
           if (event.type === "complete" && !event.childLabel) {
             console.log(`[sse][${operationId}] complete`);
             unsubscribe();

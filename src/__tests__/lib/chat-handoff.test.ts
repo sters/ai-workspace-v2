@@ -1,21 +1,22 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
-import {
-  CHAT_HANDOFF_TTL_MS,
-  clearChatHandoff,
-  peekChatHandoff,
-  stashChatHandoff,
-} from "@/lib/chat-handoff";
+import { CHAT_HANDOFF_TTL_MS, clearChatHandoff, peekChatHandoff, stashChatHandoff } from "@/lib/chat-handoff";
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
   return {
-    get length() { return map.size; },
+    get length() {
+      return map.size;
+    },
     clear: () => map.clear(),
     getItem: (k) => map.get(k) ?? null,
     key: (i) => [...map.keys()][i] ?? null,
-    removeItem: (k) => { map.delete(k); },
-    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: (k) => {
+      map.delete(k);
+    },
+    setItem: (k, v) => {
+      map.set(k, String(v));
+    },
   };
 }
 

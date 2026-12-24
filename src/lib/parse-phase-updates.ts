@@ -9,9 +9,7 @@ import type { LogEntry } from "@/types/claude";
 /**
  * Parse phase updates from raw OperationEvents (for OperationCard).
  */
-export function parsePhaseUpdatesFromEvents(
-  events: OperationEvent[],
-): OperationPhaseInfo[] | undefined {
+export function parsePhaseUpdatesFromEvents(events: OperationEvent[]): OperationPhaseInfo[] | undefined {
   const phaseMap = new Map<number, OperationPhaseInfo>();
   for (const event of events) {
     if (event.type === "status" && event.data.startsWith("__phaseUpdate:")) {
@@ -25,9 +23,7 @@ export function parsePhaseUpdatesFromEvents(
 /**
  * Parse phase updates from parsed LogEntries (for OperationLog).
  */
-export function parsePhaseUpdatesFromEntries(
-  entries: LogEntry[],
-): OperationPhaseInfo[] | undefined {
+export function parsePhaseUpdatesFromEntries(entries: LogEntry[]): OperationPhaseInfo[] | undefined {
   const phaseMap = new Map<number, OperationPhaseInfo>();
   for (const entry of entries) {
     if (entry.kind === "system" && entry.content.startsWith("__phaseUpdate:")) {
@@ -51,10 +47,7 @@ function isValidPhaseStatus(value: unknown): value is OperationPhaseInfo["status
   return typeof value === "string" && VALID_PHASE_STATUSES.has(value as OperationPhaseInfo["status"]);
 }
 
-function parseAndUpsert(
-  phaseMap: Map<number, OperationPhaseInfo>,
-  jsonStr: string,
-): void {
+function parseAndUpsert(phaseMap: Map<number, OperationPhaseInfo>, jsonStr: string): void {
   try {
     const data = JSON.parse(jsonStr);
     if (typeof data?.phaseIndex !== "number") return;

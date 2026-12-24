@@ -21,9 +21,7 @@ export function OperationInputs({ inputs }: { inputs: Record<string, string> }) 
       <div className="border-t px-3 py-2 space-y-1">
         {Object.entries(inputs).map(([key, value]) => (
           <div key={key}>
-            <span className="text-xs font-medium text-muted-foreground">
-              {INPUT_LABELS[key] ?? key}
-            </span>
+            <span className="text-xs font-medium text-muted-foreground">{INPUT_LABELS[key] ?? key}</span>
             <p className="whitespace-pre-wrap wrap-break-word text-sm">{value}</p>
           </div>
         ))}

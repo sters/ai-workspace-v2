@@ -28,7 +28,16 @@ function slackItem(section: "personal" | "thread" | "broadcast" = "personal", ke
 }
 
 function entry(itemId: number, key: string, occurredAt = T0, state: "open" | "done" = "open") {
-  return addInboxEntry(itemId, { key, author: "U2", authorName: "alice", body: `body ${key}`, url: null, occurredAt, state, settledBy: state === "done" ? "github" : null });
+  return addInboxEntry(itemId, {
+    key,
+    author: "U2",
+    authorName: "alice",
+    body: `body ${key}`,
+    url: null,
+    occurredAt,
+    state,
+    settledBy: state === "done" ? "github" : null,
+  });
 }
 
 describe("db/inbox", () => {
@@ -64,7 +73,10 @@ describe("db/inbox", () => {
     entry(id, "2.0", at(2));
     settleInboxEntries(id, { settledBy: "reply", upTo: at(1) });
     const item = getInboxItem(id)!;
-    expect(item.entries.map((e) => [e.key, e.state])).toEqual([["1.0", "done"], ["2.0", "open"]]);
+    expect(item.entries.map((e) => [e.key, e.state])).toEqual([
+      ["1.0", "done"],
+      ["2.0", "open"],
+    ]);
     expect(item.status).toBe("open");
   });
 
@@ -86,28 +98,77 @@ describe("db/inbox", () => {
   });
 
   it("puts entries in progress for an operation and reopens them if it failed", () => {
-    const id = upsertInboxItem({ source: "pr", key: "ws", section: "pr", workspace: "ws", title: "ws", url: null, meta: {} });
-    addInboxEntry(id, { key: "https://x/1", author: "r", authorName: null, body: "", url: "https://x/1", occurredAt: T0, state: "open", settledBy: null });
-    addInboxEntry(id, { key: "https://x/2", author: "r", authorName: null, body: "", url: "https://x/2", occurredAt: T0, state: "open", settledBy: null });
+    const id = upsertInboxItem({
+      source: "pr",
+      key: "ws",
+      section: "pr",
+      workspace: "ws",
+      title: "ws",
+      url: null,
+      meta: {},
+    });
+    addInboxEntry(id, {
+      key: "https://x/1",
+      author: "r",
+      authorName: null,
+      body: "",
+      url: "https://x/1",
+      occurredAt: T0,
+      state: "open",
+      settledBy: null,
+    });
+    addInboxEntry(id, {
+      key: "https://x/2",
+      author: "r",
+      authorName: null,
+      body: "",
+      url: "https://x/2",
+      occurredAt: T0,
+      state: "open",
+      settledBy: null,
+    });
     markInboxEntriesInProgress(id, ["https://x/1"], "op-1");
     expect(getInboxItem(id)!.entries.map((e) => e.state)).toEqual(["in_progress", "open"]);
 
     reopenFailedInboxEntries((opId) => opId === "op-1");
-    expect(getInboxItem(id)!.entries.map((e) => [e.state, e.operationId])).toEqual([["open", null], ["open", null]]);
+    expect(getInboxItem(id)!.entries.map((e) => [e.state, e.operationId])).toEqual([
+      ["open", null],
+      ["open", null],
+    ]);
   });
 
   it("lists by workspace, leaving closed items out unless asked", () => {
-    const pr = upsertInboxItem({ source: "pr", key: "ws", section: "pr", workspace: "ws", title: "ws", url: null, meta: {} });
+    const pr = upsertInboxItem({
+      source: "pr",
+      key: "ws",
+      section: "pr",
+      workspace: "ws",
+      title: "ws",
+      url: null,
+      meta: {},
+    });
     entry(pr, "a");
     const other = slackItem();
     entry(other, "1.0", T0, "done");
     expect(listInboxItems({ workspace: "ws" }).map((i) => i.id)).toEqual([pr]);
     expect(listInboxItems({}).map((i) => i.id)).toEqual([pr]);
-    expect(listInboxItems({ includeDone: true }).map((i) => i.id).sort()).toEqual([pr, other].sort());
+    expect(
+      listInboxItems({ includeDone: true })
+        .map((i) => i.id)
+        .sort(),
+    ).toEqual([pr, other].sort());
   });
 
   it("closes a workspace's PR item on archive", () => {
-    const pr = upsertInboxItem({ source: "pr", key: "ws", section: "pr", workspace: "ws", title: "ws", url: null, meta: {} });
+    const pr = upsertInboxItem({
+      source: "pr",
+      key: "ws",
+      section: "pr",
+      workspace: "ws",
+      title: "ws",
+      url: null,
+      meta: {},
+    });
     entry(pr, "a");
     closeWorkspaceInbox("ws");
     expect(getInboxItem(pr)!.entries[0]).toMatchObject({ state: "done", settledBy: "archived" });
@@ -145,7 +206,7 @@ describe("db/inbox", () => {
     startInboxReceiver("slack", new Date(at(5)));
     expect(listInboxGaps("slack", new Date(at(0)))).toEqual([{ source: "slack", startedAt: at(1), endedAt: at(5) }]);
 
-    recordInboxHeartbeat("slack", new Date(at(5) ));
+    recordInboxHeartbeat("slack", new Date(at(5)));
     startInboxReceiver("slack", new Date(Date.parse(at(5)) + 30_000));
     expect(listInboxGaps("slack", new Date(at(0)))).toHaveLength(1);
   });

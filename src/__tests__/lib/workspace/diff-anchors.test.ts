@@ -73,34 +73,26 @@ describe("parseDiffHunks", () => {
 
   // `@@ -1 +1 @@` omits the count, which means exactly one line.
   it("treats an omitted hunk count as one line", () => {
-    const files = parseDiffHunks(
-      `--- a/x.ts\n+++ b/x.ts\n@@ -1 +1 @@\n-a\n+b\n`,
-    );
+    const files = parseDiffHunks(`--- a/x.ts\n+++ b/x.ts\n@@ -1 +1 @@\n-a\n+b\n`);
     expect(files.get("x.ts")?.right).toEqual([{ start: 1, end: 1 }]);
   });
 
   // A deleted file has no post-change side at all, so nothing can be commented
   // on its RIGHT — but its LEFT is still real.
   it("records a deleted file with no right-side range", () => {
-    const files = parseDiffHunks(
-      `--- a/gone.ts\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-a\n-b\n-c\n`,
-    );
+    const files = parseDiffHunks(`--- a/gone.ts\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-a\n-b\n-c\n`);
     expect(files.get("gone.ts")?.right).toEqual([]);
     expect(files.get("gone.ts")?.left).toEqual([{ start: 1, end: 3 }]);
   });
 
   it("records an added file from its post-change side", () => {
-    const files = parseDiffHunks(
-      `--- /dev/null\n+++ b/new.ts\n@@ -0,0 +1,2 @@\n+a\n+b\n`,
-    );
+    const files = parseDiffHunks(`--- /dev/null\n+++ b/new.ts\n@@ -0,0 +1,2 @@\n+a\n+b\n`);
     expect(files.get("new.ts")?.right).toEqual([{ start: 1, end: 2 }]);
     expect(files.get("new.ts")?.left).toEqual([]);
   });
 
   it("unquotes a path containing a space", () => {
-    const files = parseDiffHunks(
-      `--- "a/src/my file.ts"\n+++ "b/src/my file.ts"\n@@ -1,1 +1,1 @@\n-a\n+b\n`,
-    );
+    const files = parseDiffHunks(`--- "a/src/my file.ts"\n+++ "b/src/my file.ts"\n@@ -1,1 +1,1 @@\n-a\n+b\n`);
     expect([...files.keys()]).toEqual(["src/my file.ts"]);
   });
 

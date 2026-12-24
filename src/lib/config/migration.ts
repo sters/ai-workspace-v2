@@ -58,8 +58,8 @@ export function generateDefaultConfigContent(): string {
     "",
     "# slack:",
     "#   enabled: false                  # opt-in; spawns a Socket Mode bot process",
-    "#   botToken: \"{ENV:AIW_SLACK_BOT_TOKEN}\"   # xoxb-... ; supports {ENV:VAR} substitution",
-    "#   appToken: \"{ENV:AIW_SLACK_APP_TOKEN}\"   # xapp-... ; Socket Mode app-level token",
+    '#   botToken: "{ENV:AIW_SLACK_BOT_TOKEN}"   # xoxb-... ; supports {ENV:VAR} substitution',
+    '#   appToken: "{ENV:AIW_SLACK_APP_TOKEN}"   # xapp-... ; Socket Mode app-level token',
     "#   allowedUserIds: []              # Slack user IDs allowed to invoke commands; empty = none",
     "#   chatModel: <model>              # model for read-only conversation (non-init mentions), one of claude.models; null = CLI default",
     "#   chatEffort: medium              # conversation effort level (low / medium / high / max, null = CLI default)",
@@ -70,7 +70,7 @@ export function generateDefaultConfigContent(): string {
     INBOX_USER_LINE,
     INBOX_BROADCAST_LINE,
     USER_TOKEN_LINE,
-      "",
+    "",
   ];
   return lines.join("\n");
 }
@@ -278,9 +278,7 @@ function commentOutUnknownKeys(lines: string[]): string[] {
         currentSection = null;
       }
       if (!parsed.commented) {
-        const isKnown = KNOWN_CONFIG_KEYS.some(
-          (k) => k.section === null && k.key === parsed.key!,
-        );
+        const isKnown = KNOWN_CONFIG_KEYS.some((k) => k.section === null && k.key === parsed.key!);
         const isLegacy = LEGACY_TOP_LEVEL_KEYS.has(parsed.key!);
         if (!isKnown && !isLegacy) {
           // If this is a section-like header (key with no inline value), mark children
@@ -329,16 +327,12 @@ function commentOutUnknownKeys(lines: string[]): string[] {
             opsSubSection = null; // Left the sub-section
             inStepsBlock = false;
           }
-          const isKnown = KNOWN_CONFIG_KEYS.some(
-            (k) => k.section === "operations" && k.key === parsed.key!,
-          );
+          const isKnown = KNOWN_CONFIG_KEYS.some((k) => k.section === "operations" && k.key === parsed.key!);
           if (!isKnown && !OPERATION_TYPE_NAMES.has(parsed.key!)) {
             return `# ${line}`;
           }
         } else if (currentSection) {
-          const isKnown = KNOWN_CONFIG_KEYS.some(
-            (k) => k.section === currentSection && k.key === parsed.key!,
-          );
+          const isKnown = KNOWN_CONFIG_KEYS.some((k) => k.section === currentSection && k.key === parsed.key!);
           if (!isKnown) return `# ${line}`;
         }
       } else {
@@ -351,8 +345,10 @@ function commentOutUnknownKeys(lines: string[]): string[] {
             if (OPERATION_TYPE_NAMES.has(parsed.key!)) {
               opsSubSection = parsed.key!;
               inStepsBlock = false;
-            } else if (!OVERRIDABLE_SETTINGS_KEYS.has(parsed.key! as keyof OperationTypeSettings)
-              && !KNOWN_CONFIG_KEYS.some((k) => k.section === "operations" && k.key === parsed.key!)) {
+            } else if (
+              !OVERRIDABLE_SETTINGS_KEYS.has(parsed.key! as keyof OperationTypeSettings) &&
+              !KNOWN_CONFIG_KEYS.some((k) => k.section === "operations" && k.key === parsed.key!)
+            ) {
               opsSubSection = null;
               inStepsBlock = false;
             }
@@ -412,9 +408,7 @@ function addMissingEntries(lines: string[]): string[] {
 
   // Missing sections (section header itself is missing)
   const missingSectionHeaders = new Set(
-    missing
-      .filter((m) => m.section === null && SECTION_NAMES.has(m.key))
-      .map((m) => m.key),
+    missing.filter((m) => m.section === null && SECTION_NAMES.has(m.key)).map((m) => m.key),
   );
 
   // Missing nested entries in EXISTING sections
@@ -423,9 +417,7 @@ function addMissingEntries(lines: string[]): string[] {
   );
 
   // Missing top-level scalar entries
-  const missingTopLevel = missing.filter(
-    (m) => m.section === null && !SECTION_NAMES.has(m.key),
-  );
+  const missingTopLevel = missing.filter((m) => m.section === null && !SECTION_NAMES.has(m.key));
 
   // Insert missing nested entries at end of their existing sections
   const sectionInsertions = new Map<string, string[]>();
@@ -455,9 +447,7 @@ function addMissingEntries(lines: string[]): string[] {
 
   // Missing sections (header + all children)
   for (const sectionKey of missingSectionHeaders) {
-    const header = KNOWN_CONFIG_KEYS.find(
-      (k) => k.key === sectionKey && k.section === null,
-    );
+    const header = KNOWN_CONFIG_KEYS.find((k) => k.key === sectionKey && k.section === null);
     if (header) {
       appendLines.push("");
       appendLines.push(header.defaultLine);

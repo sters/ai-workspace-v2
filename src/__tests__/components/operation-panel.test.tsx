@@ -4,15 +4,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "bun:test";
 import { stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
 
 vi.mock("@/lib/router/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-    className?: string;
-  }) => (
+  default: ({ href, children, ...props }: { href: string; children: React.ReactNode; className?: string }) => (
     <a href={href} {...props}>
       {children}
     </a>
@@ -118,13 +110,7 @@ describe("WorkspaceManageButtons archive button", () => {
 
   it("posts to the archive route and reports back when clicked", async () => {
     const onArchived = vi.fn();
-    render(
-      <ManageButtons
-        workspaceName="ws alpha"
-        workspacePath="/tmp/ws"
-        onArchived={onArchived}
-      />,
-    );
+    render(<ManageButtons workspaceName="ws alpha" workspacePath="/tmp/ws" onArchived={onArchived} />);
 
     await userEvent.click(screen.getByRole("button", { name: /^Archive$/ }));
 
@@ -136,14 +122,7 @@ describe("WorkspaceManageButtons archive button", () => {
   });
 
   it("offers to unarchive an archived workspace", () => {
-    render(
-      <ManageButtons
-        workspaceName="ws-alpha"
-        workspacePath="/tmp/ws"
-        archived
-        onArchived={vi.fn()}
-      />,
-    );
+    render(<ManageButtons workspaceName="ws-alpha" workspacePath="/tmp/ws" archived onArchived={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: /Unarchive/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Archive$/ })).not.toBeInTheDocument();
@@ -155,13 +134,7 @@ describe("WorkspaceManageButtons archive button", () => {
       json: async () => ({ error: "db locked" }),
     });
     const onArchived = vi.fn();
-    render(
-      <ManageButtons
-        workspaceName="ws-alpha"
-        workspacePath="/tmp/ws"
-        onArchived={onArchived}
-      />,
-    );
+    render(<ManageButtons workspaceName="ws-alpha" workspacePath="/tmp/ws" onArchived={onArchived} />);
 
     await userEvent.click(screen.getByRole("button", { name: /^Archive$/ }));
 
@@ -176,14 +149,14 @@ describe("WorkspaceManageButtons archive button", () => {
         status: 409,
         json: async () => ({
           error: "open PRs",
-          openPullRequests: [{ repoName: "widgets", url: "https://github.com/acme/widgets/pull/7", title: "Add widgets" }],
+          openPullRequests: [
+            { repoName: "widgets", url: "https://github.com/acme/widgets/pull/7", title: "Add widgets" },
+          ],
         }),
       })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ archived: true }) });
     const onArchived = vi.fn();
-    render(
-      <ManageButtons workspaceName="ws-alpha" workspacePath="/tmp/ws" onArchived={onArchived} />,
-    );
+    render(<ManageButtons workspaceName="ws-alpha" workspacePath="/tmp/ws" onArchived={onArchived} />);
 
     await userEvent.click(screen.getByRole("button", { name: /^Archive$/ }));
     expect(await screen.findByText(/Add widgets/)).toBeInTheDocument();
@@ -203,7 +176,10 @@ describe("WorkspaceManageButtons archive button", () => {
     fetchMock.mockResolvedValueOnce({
       ok: false,
       status: 409,
-      json: async () => ({ error: "open PRs", openPullRequests: [{ repoName: "widgets", url: "u", title: "Add widgets" }] }),
+      json: async () => ({
+        error: "open PRs",
+        openPullRequests: [{ repoName: "widgets", url: "u", title: "Add widgets" }],
+      }),
     });
     render(<ManageButtons workspaceName="ws-alpha" workspacePath="/tmp/ws" onArchived={vi.fn()} />);
 

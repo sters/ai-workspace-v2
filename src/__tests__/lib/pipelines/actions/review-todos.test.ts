@@ -184,12 +184,8 @@ describe("buildReviewTodosPhase", () => {
     const reviser = rounds[1][0];
     expect(reviser.label).toContain("frontend");
     expect(reviser.stepType).toBe("update-todo");
-    expect(reviser.allowedTools).toEqual(
-      expect.arrayContaining([expect.stringMatching(/^Edit\(.*TODO-\*\.md\)$/)]),
-    );
-    expect(reviser.allowedTools).not.toEqual(
-      expect.arrayContaining([expect.stringMatching(/^Edit\(.*\/\*\*\)$/)]),
-    );
+    expect(reviser.allowedTools).toEqual(expect.arrayContaining([expect.stringMatching(/^Edit\(.*TODO-\*\.md\)$/)]));
+    expect(reviser.allowedTools).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Edit\(.*\/\*\*\)$/)]));
 
     const passed = mockBuildInstruction.mock.calls[0][0];
     expect(passed.findings).toHaveLength(1);
@@ -249,10 +245,7 @@ describe("buildReviewTodosPhase", () => {
   });
 
   it("revises only the repositories that have findings", async () => {
-    const repos = [
-      ...ONE_REPO,
-      { repoName: "bff", worktreePath: "/ws/github.com/org/bff" },
-    ];
+    const repos = [...ONE_REPO, { repoName: "bff", worktreePath: "/ws/github.com/org/bff" }];
     const { ctx, rounds } = makeCtx({
       verdicts: { "review-frontend": HAS_ISSUES, "review-bff": CLEAN },
     });

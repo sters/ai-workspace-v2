@@ -43,7 +43,13 @@ export interface BenchResult {
 
 const ATTEMPT_TIMEOUT_MS = 20 * 60 * 1000;
 
-export function runAttempt(id: string, prompt: string, options: RunClaudeOptions, ttl: CacheTtl, timeoutMs = ATTEMPT_TIMEOUT_MS): Promise<Omit<BenchAttemptResult, "label" | "config">> {
+export function runAttempt(
+  id: string,
+  prompt: string,
+  options: RunClaudeOptions,
+  ttl: CacheTtl,
+  timeoutMs = ATTEMPT_TIMEOUT_MS,
+): Promise<Omit<BenchAttemptResult, "label" | "config">> {
   return new Promise((resolve) => {
     const proc = runClaude(id, prompt, options);
     const usage: AttemptUsage = { costUsd: 0, durationMs: 0, outputTokens: 0, numTurns: 0 };
@@ -88,16 +94,21 @@ export async function runBench(input: BenchInput): Promise<BenchResult | { error
       const index = next++;
       const { config, label } = jobs[index];
       const [model, effort] = config.split("/") as [ClaudeModel, ClaudeEffort];
-      const outcome = await runAttempt(`bench-${input.step}-${index}`, built.prompt, {
-        jsonSchema: built.jsonSchema,
-        addDirs: built.addDirs,
-        allowedTools: READ_ONLY_TOOLS,
-        noTools: built.noTools,
-        appendSystemPromptFile: built.appendSystemPromptFile,
-        skipAskUserQuestion: true,
-        model,
-        effort,
-      }, input.ttl ?? "1h");
+      const outcome = await runAttempt(
+        `bench-${input.step}-${index}`,
+        built.prompt,
+        {
+          jsonSchema: built.jsonSchema,
+          addDirs: built.addDirs,
+          allowedTools: READ_ONLY_TOOLS,
+          noTools: built.noTools,
+          appendSystemPromptFile: built.appendSystemPromptFile,
+          skipAskUserQuestion: true,
+          model,
+          effort,
+        },
+        input.ttl ?? "1h",
+      );
       results[index] = { label, config, ...outcome };
       input.onAttempt?.(results[index]);
     }

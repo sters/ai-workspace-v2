@@ -10,11 +10,7 @@ import { MarkdownRenderer } from "../shared/content/markdown-renderer";
 import { StatusBadge } from "../shared/feedback/status-badge";
 import { StatusText } from "../shared/feedback/status-text";
 import { cn } from "@/lib/utils";
-import type {
-  AnchoredReviewFinding,
-  FindingGrounding,
-  RepoReviewFindings,
-} from "@/types/review-findings";
+import type { AnchoredReviewFinding, FindingGrounding, RepoReviewFindings } from "@/types/review-findings";
 
 const ANCHOR_LABEL: Record<AnchoredReviewFinding["anchor"], string> = {
   inline: "inline",
@@ -82,11 +78,7 @@ function FindingRow({
 
   return (
     <div
-      className={cn(
-        "border-t px-4 py-3 first:border-t-0",
-        selected && "bg-accent/40",
-        finding.posted && "opacity-60",
-      )}
+      className={cn("border-t px-4 py-3 first:border-t-0", selected && "bg-accent/40", finding.posted && "opacity-60")}
     >
       <div className="flex items-start gap-3">
         <input
@@ -99,11 +91,7 @@ function FindingRow({
         />
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <StatusBadge
-              label={finding.severity}
-              variant={`severity-${finding.severity}`}
-              shape="square"
-            />
+            <StatusBadge label={finding.severity} variant={`severity-${finding.severity}`} shape="square" />
             <code className="truncate text-xs font-medium">{location}</code>
             <StatusBadge
               label={ANCHOR_LABEL[finding.anchor]}
@@ -112,11 +100,7 @@ function FindingRow({
               title={finding.anchorReason ?? ANCHOR_HINT[finding.anchor]}
             />
             {finding.confidence !== "high" && (
-              <StatusBadge
-                label={`confidence: ${finding.confidence}`}
-                variant="muted"
-                shape="square"
-              />
+              <StatusBadge label={`confidence: ${finding.confidence}`} variant="muted" shape="square" />
             )}
             {finding.side === "LEFT" && (
               <StatusBadge
@@ -156,9 +140,7 @@ function FindingRow({
                   ? "Posted after checking against the code"
                   : `Not posted — ${groundingLabel(grounding)}`}
               </p>
-              {grounding.reason && (
-                <p className="text-muted-foreground">{grounding.reason}</p>
-              )}
+              {grounding.reason && <p className="text-muted-foreground">{grounding.reason}</p>}
               {grounding.posted && grounding.comment && (
                 <div className="mt-1.5 border-t pt-1.5">
                   <MarkdownRenderer content={grounding.comment} />
@@ -168,7 +150,9 @@ function FindingRow({
                 <p className="mt-1 text-muted-foreground">
                   Evidence:{" "}
                   {grounding.evidence.map((e) => (
-                    <code key={e} className="mr-1.5">{e}</code>
+                    <code key={e} className="mr-1.5">
+                      {e}
+                    </code>
                   ))}
                 </p>
               )}
@@ -258,17 +242,8 @@ function RepoSection({
  * unfiltered because reviewers also report findings they are unsure of
  * (`REVIEW_COVERAGE_POLICY`).
  */
-export function ReviewFindingsList({
-  workspaceName,
-  timestamp,
-}: {
-  workspaceName: string;
-  timestamp: string;
-}) {
-  const { repos, groundings, isLoading, error, refresh } = useReviewFindings(
-    workspaceName,
-    timestamp,
-  );
+export function ReviewFindingsList({ workspaceName, timestamp }: { workspaceName: string; timestamp: string }) {
+  const { repos, groundings, isLoading, error, refresh } = useReviewFindings(workspaceName, timestamp);
   const { isWorkspaceRunning } = useRunningOperations();
   const startAndNavigate = useStartAndNavigate(workspaceName);
   // The anchors were resolved against the worktree's diff, so an operation
@@ -364,8 +339,8 @@ export function ReviewFindingsList({
     return (
       <Card variant="dashed">
         <StatusText>
-          This review recorded no structured findings, so there is nothing to post. Reviews run
-          before this feature existed only have their markdown reports.
+          This review recorded no structured findings, so there is nothing to post. Reviews run before this feature
+          existed only have their markdown reports.
         </StatusText>
       </Card>
     );
@@ -377,8 +352,8 @@ export function ReviewFindingsList({
         <div>
           <h3 className="text-sm font-medium">Post findings on the PR</h3>
           <StatusText className="text-xs">
-            Each ticked finding is checked against the pushed code first; only the ones that hold
-            and belong to this PR are commented, in the repository&apos;s own conventions.
+            Each ticked finding is checked against the pushed code first; only the ones that hold and belong to this PR
+            are commented, in the repository&apos;s own conventions.
           </StatusText>
         </div>
         <div className="flex items-center gap-2">
@@ -441,8 +416,7 @@ export function ReviewFindingsList({
             </div>
             {isRunning && (
               <StatusText className="w-full text-xs">
-                An operation is running for this workspace — its edits would move the lines these
-                comments point at.
+                An operation is running for this workspace — its edits would move the lines these comments point at.
               </StatusText>
             )}
           </div>

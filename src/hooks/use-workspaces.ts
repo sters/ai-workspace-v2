@@ -9,10 +9,7 @@ interface WorkspacesResponse {
   archivedCount: number;
 }
 
-export function useWorkspaces(options?: {
-  recentOnly?: boolean;
-  includeArchived?: boolean;
-}) {
+export function useWorkspaces(options?: { recentOnly?: boolean; includeArchived?: boolean }) {
   const recentOnly = options?.recentOnly ?? false;
   const includeArchived = options?.includeArchived ?? false;
 
@@ -22,11 +19,9 @@ export function useWorkspaces(options?: {
   const qs = params.toString();
   const key = qs ? `/api/workspaces?${qs}` : "/api/workspaces";
 
-  const { data, error, isLoading, mutate } = useSWR<WorkspacesResponse>(
-    key,
-    fetcher,
-    { refreshInterval: SWR_REFRESH_INTERVAL },
-  );
+  const { data, error, isLoading, mutate } = useSWR<WorkspacesResponse>(key, fetcher, {
+    refreshInterval: SWR_REFRESH_INTERVAL,
+  });
 
   return {
     workspaces: data?.workspaces ?? [],

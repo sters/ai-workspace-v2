@@ -151,4 +151,3 @@ export interface AppConfig {
     userToken: string;
   };
 }
-

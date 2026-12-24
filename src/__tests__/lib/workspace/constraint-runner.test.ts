@@ -33,15 +33,15 @@ describe("execConstraintCommand", () => {
   });
 
   it("keeps the end of long output, where the failure is printed", async () => {
-    const result = await execConstraintCommand("yes setup | head -n 200; echo FAILED: the last line", { cwd: "/tmp", maxChars: 100 });
+    const result = await execConstraintCommand("yes setup | head -n 200; echo FAILED: the last line", {
+      cwd: "/tmp",
+      maxChars: 100,
+    });
     expect(result.stdout).toContain("FAILED: the last line");
   });
 
   it("truncates long output", async () => {
-    const result = await execConstraintCommand(
-      "python3 -c \"print('x' * 200)\"",
-      { cwd: "/tmp", maxChars: 50 },
-    );
+    const result = await execConstraintCommand("python3 -c \"print('x' * 200)\"", { cwd: "/tmp", maxChars: 50 });
     expect(result.stdout.length).toBeLessThanOrEqual(100); // 50 + truncation message
     expect(result.stdout).toContain("(truncated");
   });
@@ -138,16 +138,37 @@ describe("buildConstraintReport", () => {
   it("counts only PASS results for the summary", () => {
     const results: ConstraintExecResult[] = [
       {
-        label: "Lint", command: "make lint", exitCode: 0, passed: true,
-        stdout: "", stderr: "", timedOut: false, durationMs: 100, status: "PASS",
+        label: "Lint",
+        command: "make lint",
+        exitCode: 0,
+        passed: true,
+        stdout: "",
+        stderr: "",
+        timedOut: false,
+        durationMs: 100,
+        status: "PASS",
       },
       {
-        label: "Test", command: "make test", exitCode: 1, passed: false,
-        stdout: "", stderr: "", timedOut: false, durationMs: 100, status: "FAIL",
+        label: "Test",
+        command: "make test",
+        exitCode: 1,
+        passed: false,
+        stdout: "",
+        stderr: "",
+        timedOut: false,
+        durationMs: 100,
+        status: "FAIL",
       },
       {
-        label: "Build", command: "make build", exitCode: 127, passed: false,
-        stdout: "", stderr: "", timedOut: false, durationMs: 100, status: "SKIPPED",
+        label: "Build",
+        command: "make build",
+        exitCode: 127,
+        passed: false,
+        stdout: "",
+        stderr: "",
+        timedOut: false,
+        durationMs: 100,
+        status: "SKIPPED",
       },
     ];
 

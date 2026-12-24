@@ -87,9 +87,7 @@ export function WorkspaceLayoutContent({ children }: { children: React.ReactNode
   if (!workspace) {
     return (
       <div>
-        <p className="mb-4 text-muted-foreground">
-          Workspace not found. Redirecting…
-        </p>
+        <p className="mb-4 text-muted-foreground">Workspace not found. Redirecting…</p>
       </div>
     );
   }
@@ -99,17 +97,12 @@ export function WorkspaceLayoutContent({ children }: { children: React.ReactNode
   const segments = pathname.replace(basePath, "").replace(/^\//, "");
   const activeSegment = segments.split("/")[0] || "";
 
-  const tabs = BASE_TABS.filter(
-    (tab) => !("taskType" in tab) || tab.taskType === workspace.meta.taskType
-  );
+  const tabs = BASE_TABS.filter((tab) => !("taskType" in tab) || tab.taskType === workspace.meta.taskType);
 
   return (
     <div>
       <div className="mb-4">
-        <Link
-          href="/"
-          className="mb-2 inline-block text-sm text-muted-foreground hover:text-foreground"
-        >
+        <Link href="/" className="mb-2 inline-block text-sm text-muted-foreground hover:text-foreground">
           &larr; Back
         </Link>
         <div className="flex items-start justify-between gap-4">
@@ -119,24 +112,19 @@ export function WorkspaceLayoutContent({ children }: { children: React.ReactNode
           </div>
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             {workspace.archived && (
-              <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                Archived
-              </span>
+              <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">Archived</span>
             )}
-            {slackThread && (
-              slackThread.permalink ? (
+            {slackThread &&
+              (slackThread.permalink ? (
                 <a href={slackThread.permalink} target="_blank" rel="noopener noreferrer" title="Open the Slack thread">
                   <StatusBadge label="Slack" variant="slack" className="hover:underline" />
                 </a>
               ) : (
                 <StatusBadge label="Slack" variant="slack" title="Created from a Slack thread" />
-              )
-            )}
+              ))}
             <StatusBadge label={workspace.meta.taskType} />
             {workspace.meta.ticketId && (
-              <span className="text-sm text-muted-foreground">
-                {workspace.meta.ticketId}
-              </span>
+              <span className="text-sm text-muted-foreground">{workspace.meta.ticketId}</span>
             )}
             <WorkspaceManageButtons
               workspaceName={decodedName}
@@ -156,9 +144,7 @@ export function WorkspaceLayoutContent({ children }: { children: React.ReactNode
             <span className="shrink-0">
               Overall Progress: {workspace.totalCompleted}/{workspace.totalItems} items
             </span>
-            <span className="shrink-0 text-muted-foreground">
-              {workspace.meta.repositories.length} repositories
-            </span>
+            <span className="shrink-0 text-muted-foreground">{workspace.meta.repositories.length} repositories</span>
             <ProgressBar value={workspace.overallProgress} className="flex-1" />
           </div>
           <RunningOperationNotice workspaceName={decodedName} />
@@ -173,16 +159,13 @@ export function WorkspaceLayoutContent({ children }: { children: React.ReactNode
 
       <div className="mb-4 flex border-b">
         {tabs.map((tab) => {
-          const href =
-            tab.href === "" ? basePath : `${basePath}/${tab.href}`;
-          const isActive = tab.segment === ""
-            ? activeSegment === ""
-            : activeSegment === tab.segment;
+          const href = tab.href === "" ? basePath : `${basePath}/${tab.href}`;
+          const isActive = tab.segment === "" ? activeSegment === "" : activeSegment === tab.segment;
           const cls = cn(
             "border-b-2 px-4 py-2 text-sm font-medium transition-colors",
             isActive
               ? "border-primary text-foreground"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground",
           );
           return isActive ? (
             <span key={tab.segment} className={cls}>

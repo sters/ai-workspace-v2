@@ -18,10 +18,7 @@ export async function POST(request: Request) {
   const stderr = result.stderr.trim();
 
   if (!result.success) {
-    return Response.json(
-      { error: stderr || "claude mcp add failed", stdout },
-      { status: 500 }
-    );
+    return Response.json({ error: stderr || "claude mcp add failed", stdout }, { status: 500 });
   }
 
   return Response.json({ ok: true, output: stdout || stderr });

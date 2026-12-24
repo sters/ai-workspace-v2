@@ -1,8 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import {
-  getPRCreatorSystemPrompt,
-  buildPRCreatorPrompt,
-} from "@/lib/templates/prompts/pr-creator";
+import { getPRCreatorSystemPrompt, buildPRCreatorPrompt } from "@/lib/templates/prompts/pr-creator";
 import { PR_REVIEW_THREADS_HEADING } from "@/lib/parsers/todo";
 import { NO_WORKSPACE_REFERENCES } from "@/lib/templates/prompts/shared";
 import type { PRCreatorInput } from "@/types/prompts";

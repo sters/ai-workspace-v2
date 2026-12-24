@@ -74,10 +74,7 @@ describe("buildCommentBody", () => {
   });
 
   it("renders the finding's suggestion as an applicable suggestion block", () => {
-    const body = buildCommentBody(
-      finding({ suggestion: "await fetchUser().catch(report)" }),
-      "text",
-    );
+    const body = buildCommentBody(finding({ suggestion: "await fetchUser().catch(report)" }), "text");
     expect(body).toContain("```suggestion\nawait fetchUser().catch(report)\n```");
   });
 

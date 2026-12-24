@@ -25,9 +25,7 @@ export function PageHeader({
         )}
         {action}
       </div>
-      {description && (
-        <p className="mb-6 text-sm text-muted-foreground">{description}</p>
-      )}
+      {description && <p className="mb-6 text-sm text-muted-foreground">{description}</p>}
     </>
   );
 }

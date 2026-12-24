@@ -44,13 +44,9 @@ export function NewOperationsHistory() {
   return (
     <section>
       <h2 className="mb-3 text-lg font-semibold">Recent New Operations</h2>
-      {error && (
-        <StatusText variant="error">Failed to load history.</StatusText>
-      )}
+      {error && <StatusText variant="error">Failed to load history.</StatusText>}
       {!error && items.length === 0 && (
-        <StatusText>
-          {isLoading ? "Loading..." : "No past new operations yet."}
-        </StatusText>
+        <StatusText>{isLoading ? "Loading..." : "No past new operations yet."}</StatusText>
       )}
       {items.length > 0 && (
         <div className="space-y-3">
@@ -68,10 +64,7 @@ export function NewOperationsHistory() {
       )}
       {hasMore && (
         <div className="mt-4 flex justify-center">
-          <Button
-            variant="outline-muted"
-            onClick={() => setLimit((l) => l + PAGE_SIZE)}
-          >
+          <Button variant="outline-muted" onClick={() => setLimit((l) => l + PAGE_SIZE)}>
             Load more
           </Button>
         </div>

@@ -25,7 +25,9 @@ function listParam(params: URLSearchParams, key: string): string[] | undefined {
 function parseFilter(params: URLSearchParams): OperationListFilter {
   return {
     types: listParam(params, "type"),
-    statuses: listParam(params, "outcome")?.filter((o): o is "completed" | "failed" => o === "completed" || o === "failed"),
+    statuses: listParam(params, "outcome")?.filter(
+      (o): o is "completed" | "failed" => o === "completed" || o === "failed",
+    ),
     workspace: params.get("q")?.trim() || undefined,
   };
 }

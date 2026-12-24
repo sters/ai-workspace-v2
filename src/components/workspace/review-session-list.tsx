@@ -30,22 +30,15 @@ export function ReviewSessionList({
                 <Link
                   href={`${basePath}/${r.timestamp}`}
                   aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "block px-3 py-2 transition-colors hover:bg-accent",
-                    isActive && "bg-accent",
-                  )}
+                  className={cn("block px-3 py-2 transition-colors hover:bg-accent", isActive && "bg-accent")}
                 >
-                  <div className="whitespace-nowrap font-medium">
-                    {formatReviewTimestamp(r.timestamp)}
-                  </div>
+                  <div className="whitespace-nowrap font-medium">{formatReviewTimestamp(r.timestamp)}</div>
                   {/* One line, never wrapped: the column takes its width from
                       this row, so a wrap would make it narrower than its own
                       content. */}
                   <div className="mt-0.5 flex gap-x-1.5 whitespace-nowrap text-xs text-muted-foreground">
                     <span>{r.repos} repos</span>
-                    {r.critical > 0 && (
-                      <span className="text-red-500">{r.critical} critical</span>
-                    )}
+                    {r.critical > 0 && <span className="text-red-500">{r.critical} critical</span>}
                     <span>{r.warnings} warn</span>
                     <span>{r.suggestions} suggest</span>
                   </div>

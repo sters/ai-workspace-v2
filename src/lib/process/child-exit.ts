@@ -17,12 +17,7 @@ export interface ChildExitInfo {
   requested?: boolean;
 }
 
-export function describeChildExit({
-  name,
-  exitCode,
-  signalCode,
-  requested = false,
-}: ChildExitInfo): string {
+export function describeChildExit({ name, exitCode, signalCode, requested = false }: ChildExitInfo): string {
   if (signalCode) {
     if (requested) return `${name} was killed by ${signalCode} (shutdown requested by us)`;
 

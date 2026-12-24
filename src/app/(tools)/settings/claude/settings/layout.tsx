@@ -9,21 +9,21 @@ const TABS = [
   { label: "User", segment: "user" },
 ] as const;
 
-export default function ClaudeSettingsLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function ClaudeSettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const basePath = "/settings/claude/settings";
-  const activeSegment =
-    pathname.replace(basePath, "").replace(/^\//, "").split("/")[0] || "project";
+  const activeSegment = pathname.replace(basePath, "").replace(/^\//, "").split("/")[0] || "project";
 
   return (
     <div>
       <PageHeader
         title="Claude Settings"
-        description={<>View and edit <code className="text-xs">.claude/settings*.json</code> files across project, local, and user scopes.</>}
+        description={
+          <>
+            View and edit <code className="text-xs">.claude/settings*.json</code> files across project, local, and user
+            scopes.
+          </>
+        }
       />
 
       <div className="mb-4 flex border-b">
@@ -38,7 +38,7 @@ export default function ClaudeSettingsLayout({
                 "border-b-2 px-4 py-2 text-sm font-medium transition-colors",
                 isActive
                   ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               {tab.label}

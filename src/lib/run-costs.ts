@@ -49,9 +49,7 @@ const TOP_OPERATIONS = 20;
  * should match the same phase across runs.
  */
 function phaseKey(run: ClaudeRun): string {
-  const phase = (run.phaseLabel ?? "-")
-    .replace(/^Cycle \d+/, "Cycle N")
-    .replace(/^(Phase \d+): .*$/, "$1");
+  const phase = (run.phaseLabel ?? "-").replace(/^Cycle \d+/, "Cycle N").replace(/^(Phase \d+): .*$/, "$1");
   return `${run.operationType} / ${phase}`;
 }
 
@@ -59,7 +57,16 @@ function groupBy(runs: ClaudeRun[], key: (r: ClaudeRun) => string): CostGroup[] 
   const groups = new Map<string, CostGroup>();
   for (const r of runs) {
     const k = key(r);
-    const g = groups.get(k) ?? { key: k, costUsd: 0, runs: 0, durationMs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 };
+    const g = groups.get(k) ?? {
+      key: k,
+      costUsd: 0,
+      runs: 0,
+      durationMs: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheCreationTokens: 0,
+    };
     g.costUsd += r.costUsd;
     g.runs += 1;
     g.durationMs += r.durationMs;

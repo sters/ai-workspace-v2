@@ -17,9 +17,7 @@ describe("StatusBadge", () => {
 
   it("falls back to the unknown variant for unrecognized labels", () => {
     render(<StatusBadge label="something-else" />);
-    expect(screen.getByText("something-else").className).toContain(
-      "bg-gray-100"
-    );
+    expect(screen.getByText("something-else").className).toContain("bg-gray-100");
   });
 
   it("uses pill shape by default and drops the pill radius when square", () => {

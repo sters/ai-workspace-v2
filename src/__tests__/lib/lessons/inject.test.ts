@@ -17,10 +17,19 @@ describe("repository lessons reach agents", () => {
 
   it("hands only approved lessons of the asked section to the prompt", async () => {
     const approve = (section: "implementation" | "review", text: string) =>
-      setLessonStatus(insertLesson({ repoKey: repo.repoPath, section, text, sourceWorkspace: "ws", evidence: [] }), "approved");
+      setLessonStatus(
+        insertLesson({ repoKey: repo.repoPath, section, text, sourceWorkspace: "ws", evidence: [] }),
+        "approved",
+      );
     approve("implementation", "Add a down migration with every schema change");
     approve("review", "Do not flag config values as unvalidated");
-    insertLesson({ repoKey: repo.repoPath, section: "implementation", text: "Unreviewed candidate", sourceWorkspace: "ws", evidence: [] });
+    insertLesson({
+      repoKey: repo.repoPath,
+      section: "implementation",
+      text: "Unreviewed candidate",
+      sourceWorkspace: "ws",
+      evidence: [],
+    });
 
     const lessons = await readRepoLessons(repo, "implementation", notAClone);
     expect(lessons).toBe("- Add a down migration with every schema change");

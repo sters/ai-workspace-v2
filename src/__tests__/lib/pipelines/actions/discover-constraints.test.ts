@@ -19,7 +19,8 @@ vi.mock("@/lib/parsers/readme", () => ({
   parseConstraints: vi.fn(),
 }));
 vi.mock("@/lib/workspace/repo-constraints-cache", async (importOriginal) => ({
-  appendRepoConstraints: (await importOriginal<typeof import("@/lib/workspace/repo-constraints-cache")>()).appendRepoConstraints,
+  appendRepoConstraints: (await importOriginal<typeof import("@/lib/workspace/repo-constraints-cache")>())
+    .appendRepoConstraints,
   locateRepoConstraintsCache: vi.fn(),
   readRepoConstraintsCache: vi.fn(),
   writeRepoConstraintsCache: vi.fn(),
@@ -87,9 +88,7 @@ describe("buildDiscoverConstraintsPhase", () => {
   it("skips a repository whose constraints the README already declares", async () => {
     // Re-running would append a second `### a` block, which the constraint
     // runner then executes twice.
-    mockParseConstraints.mockReturnValue([
-      { repoName: "a", constraints: [{ label: "Lint", command: "make lint" }] },
-    ]);
+    mockParseConstraints.mockReturnValue([{ repoName: "a", constraints: [{ label: "Lint", command: "make lint" }] }]);
     const phase = phaseFor([
       { repoName: "a", worktreePath: "/w/a" },
       { repoName: "b", worktreePath: "/w/b" },
@@ -102,9 +101,7 @@ describe("buildDiscoverConstraintsPhase", () => {
   });
 
   it("spawns nothing when every repository is already declared", async () => {
-    mockParseConstraints.mockReturnValue([
-      { repoName: "a", constraints: [{ label: "Lint", command: "make lint" }] },
-    ]);
+    mockParseConstraints.mockReturnValue([{ repoName: "a", constraints: [{ label: "Lint", command: "make lint" }] }]);
     const phase = phaseFor([{ repoName: "a", worktreePath: "/w/a" }]);
     const ctx = createMockCtx();
 
@@ -208,12 +205,10 @@ describe("buildDiscoverConstraintsPhase", () => {
     it("caches what a successful child wrote, under the key computed before it ran", async () => {
       mockLocate.mockImplementation((wt) => entryFor(wt));
       // First read is the already-declared check; the second is after discovery.
-      mockParseConstraints
-        .mockReturnValueOnce([])
-        .mockReturnValue([
-          { repoName: "a", constraints: LINT },
-          { repoName: "b", constraints: [{ label: "Test", command: "go test ./..." }] },
-        ]);
+      mockParseConstraints.mockReturnValueOnce([]).mockReturnValue([
+        { repoName: "a", constraints: LINT },
+        { repoName: "b", constraints: [{ label: "Test", command: "go test ./..." }] },
+      ]);
       const phase = phaseFor([
         { repoName: "a", worktreePath: "/w/a" },
         { repoName: "b", worktreePath: "/w/b" },
@@ -293,9 +288,7 @@ describe("buildDiscoverConstraintsPhase", () => {
     });
 
     it("caches nothing for a repository outside the managed clones", async () => {
-      mockParseConstraints.mockReturnValueOnce([]).mockReturnValue([
-        { repoName: "a", constraints: LINT },
-      ]);
+      mockParseConstraints.mockReturnValueOnce([]).mockReturnValue([{ repoName: "a", constraints: LINT }]);
       const phase = phaseFor([{ repoName: "a", worktreePath: "/w/a" }]);
       const ctx = createMockCtx();
 

@@ -64,7 +64,8 @@ function routeTool(
   return { name, description, input, call: (args) => viaRoute(handler, args) };
 }
 
-const STARTS_OPERATION = "Returns the started operation at once; when you need its result, wait for it with get_operation and waitSeconds.";
+const STARTS_OPERATION =
+  "Returns the started operation at once; when you need its result, wait for it with get_operation and waitSeconds.";
 const INTERACTION_LEVEL =
   "interactionLevel (low / mid / high) sets how readily the agents stop to ask; omitted, the configured default applies.";
 
@@ -81,15 +82,21 @@ const slackBotMessageInput = z.object({
 
 const workspaceInput = z.object({ workspace: z.string().min(1, "workspace is required") });
 
-const sectionText = (what: string) => z.string().optional().describe(`Markdown body of the section, replacing it whole: ${what}`);
+const sectionText = (what: string) =>
+  z.string().optional().describe(`Markdown body of the section, replacing it whole: ${what}`);
 
 const readmeSectionsInput = workspaceInput.extend({
-  title: z.string().optional().describe("The `# Task:` title, under 70 characters; every pull request reuses it verbatim."),
+  title: z
+    .string()
+    .optional()
+    .describe("The `# Task:` title, under 70 characters; every pull request reuses it verbatim."),
   goal: sectionText("what must be true once the task is done."),
   nonGoal: sectionText(
     "exclusions grounded in the request, and actions agents must not take on their own (release, infra / DB changes, anything irreversible).",
   ),
-  assumptions: sectionText("`- (assumption) …` items for what could not be confirmed, so a person can catch a wrong guess."),
+  assumptions: sectionText(
+    "`- (assumption) …` items for what could not be confirmed, so a person can catch a wrong guess.",
+  ),
   context: sectionText("background — why the task exists, what was found."),
   requirements: sectionText("specific functional / technical requirements."),
   acceptanceCriteria: z
@@ -97,38 +104,57 @@ const readmeSectionsInput = workspaceInput.extend({
       z.object({
         kind: z
           .enum(["auto", "manual"])
-          .describe("auto: an agent can prove it with evidence (exit code, code presence, API behavior). manual: needs a person; agents never attempt it."),
+          .describe(
+            "auto: an agent can prove it with evidence (exit code, code presence, API behavior). manual: needs a person; agents never attempt it.",
+          ),
         text: z.string().min(1).describe("One objectively checkable condition."),
         checked: z
           .boolean()
           .optional()
-          .describe("Whether it is met. Set it only for what was confirmed (e.g. a person reported a manual check); omit to keep the current state."),
+          .describe(
+            "Whether it is met. Set it only for what was confirmed (e.g. a person reported a manual check); omit to keep the current state.",
+          ),
       }),
     )
     .optional()
-    .describe("The whole checklist that defines done, replacing the current one. A criterion restated with the same text and no checked keeps its checked state."),
+    .describe(
+      "The whole checklist that defines done, replacing the current one. A criterion restated with the same text and no checked keeps its checked state.",
+    ),
   relatedResources: sectionText("links."),
 });
 
 const todoItemsInput = workspaceInput.extend({
-  repository: z.string().min(1).describe("The worktree: its directory name (TODO-<name>.md) or its path as the README lists it."),
+  repository: z
+    .string()
+    .min(1)
+    .describe("The worktree: its directory name (TODO-<name>.md) or its path as the README lists it."),
   section: z
     .string()
     .min(1)
-    .describe("The `##` heading to append under, e.g. `Implementation Tasks`; created before Verification / Finalize / Notes when missing."),
+    .describe(
+      "The `##` heading to append under, e.g. `Implementation Tasks`; created before Verification / Finalize / Notes when missing.",
+    ),
   items: z
     .array(
       z.object({
         tag: z.string().min(1).describe("Short area label rendered as **[tag]**, e.g. API, Test, Docs."),
-        title: z.string().min(1).describe("One atomic change; \"… and also …\" is two items."),
-        target: z.string().min(1).describe("path:line, or path + the exact symbol — never \"the relevant module\"."),
+        title: z.string().min(1).describe('One atomic change; "… and also …" is two items.'),
+        target: z.string().min(1).describe('path:line, or path + the exact symbol — never "the relevant module".'),
         action: z.string().min(1).describe("The concrete recipe: the import, the call, the literal to change."),
         verify: z
           .string()
           .optional()
-          .describe("One check that passes or fails, as narrow as the item allows (the one test, not the suite). Required for code changes."),
-        pattern: z.string().optional().describe("Only when the convention is non-obvious: existing code to mirror, path:line."),
-        why: z.string().optional().describe("Only when the action does not make it obvious: what stays broken without this item."),
+          .describe(
+            "One check that passes or fails, as narrow as the item allows (the one test, not the suite). Required for code changes.",
+          ),
+        pattern: z
+          .string()
+          .optional()
+          .describe("Only when the convention is non-obvious: existing code to mirror, path:line."),
+        why: z
+          .string()
+          .optional()
+          .describe("Only when the action does not make it obvious: what stays broken without this item."),
       }),
     )
     .min(1),
@@ -151,7 +177,9 @@ const researchInput = workspaceInput.extend({
     .string()
     .regex(/^[^\\/]+\.md$/i, "a file name ending in .md, without directories")
     .default("summary.md")
-    .describe("File in artifacts/research/: summary.md is the Research tab's report, any other .md is listed under it, e.g. `findings-api.md`."),
+    .describe(
+      "File in artifacts/research/: summary.md is the Research tab's report, any other .md is listed under it, e.g. `findings-api.md`.",
+    ),
   content: z.string().describe("Markdown to write."),
   append: z.boolean().default(false).describe("Add to the end of the file instead of replacing it."),
 });
@@ -167,7 +195,9 @@ const RESERVED_ARTIFACT_DIRS = ["reviews", "research"];
  * Checks shared by the file-writing tools. A running operation rewrites README
  * and TODO files, so writing beside it loses one of the two edits.
  */
-async function writableWorkspace(workspace: string): Promise<{ name: string; summary: WorkspaceSummary } | { error: string }> {
+async function writableWorkspace(
+  workspace: string,
+): Promise<{ name: string; summary: WorkspaceSummary } | { error: string }> {
   const name = resolveWorkspaceName(workspace);
   const running = getOperationSummaries().find((op) => op.workspace === name && op.status === "running");
   if (running) {
@@ -178,7 +208,13 @@ async function writableWorkspace(workspace: string): Promise<{ name: string; sum
   return { name, summary };
 }
 
-async function writeWorkspaceMarkdown(name: string, full: string, relPath: string, content: string, append: boolean): Promise<void> {
+async function writeWorkspaceMarkdown(
+  name: string,
+  full: string,
+  relPath: string,
+  content: string,
+  append: boolean,
+): Promise<void> {
   await mkdir(path.dirname(full), { recursive: true });
   if (append) await appendFile(full, content);
   else await Bun.write(full, content);
@@ -289,7 +325,11 @@ export const MCP_TOOLS: McpTool[] = [
       "Archiving also starts harvest_lessons on the workspace.",
     input: workspaceInput.extend({ archived: z.boolean().default(true), closeOpenPrs: z.boolean().optional() }),
     call: async (args) => {
-      const { workspace, archived, closeOpenPrs } = args as { workspace: string; archived: boolean; closeOpenPrs?: boolean };
+      const { workspace, archived, closeOpenPrs } = args as {
+        workspace: string;
+        archived: boolean;
+        closeOpenPrs?: boolean;
+      };
       const name = resolveWorkspaceName(workspace);
       if (!(await getWorkspaceSummary(name))) return { data: `Workspace not found: ${name}`, isError: true };
       if (!archived) {
@@ -390,7 +430,10 @@ export const MCP_TOOLS: McpTool[] = [
       const repos = await listWorkspaceRepos(target.name);
       const repo = repos.find((r) => r.repoName === repository || r.repoPath === repository);
       if (!repo) {
-        return { data: `No worktree ${repository} in ${target.name}; it has: ${repos.map((r) => r.repoName).join(", ") || "none"}`, isError: true };
+        return {
+          data: `No worktree ${repository} in ${target.name}; it has: ${repos.map((r) => r.repoName).join(", ") || "none"}`,
+          isError: true,
+        };
       }
       const wsPath = path.join(getWorkspaceDir(), target.name);
       const filename = `TODO-${repo.repoName}.md`;
@@ -415,7 +458,10 @@ export const MCP_TOOLS: McpTool[] = [
       const full = await resolveArtifactPath(path.join(getWorkspaceDir(), target.name), relPath);
       const reserved = RESERVED_ARTIFACT_DIRS.includes(path.normalize(relPath).split(/[\\/]/)[0]);
       if (!full || reserved || path.extname(relPath).toLowerCase() !== ".md") {
-        return { data: `Not a writable artifact path: ${relPath} (needs a .md file inside artifacts/, outside reviews/ and research/; write a research report with write_research)`, isError: true };
+        return {
+          data: `Not a writable artifact path: ${relPath} (needs a .md file inside artifacts/, outside reviews/ and research/; write a research report with write_research)`,
+          isError: true,
+        };
       }
       await writeWorkspaceMarkdown(target.name, full, `artifact ${relPath}`, content, append);
       return { data: { workspace: target.name, file: `artifacts/${relPath}`, appended: append } };
@@ -433,10 +479,19 @@ export const MCP_TOOLS: McpTool[] = [
       if ("error" in target) return { data: target.error, isError: true };
       const taskType = target.summary.meta.taskType;
       if (taskType !== "research") {
-        return { data: `${target.name} is a ${taskType} workspace; only research workspaces have a Research tab. Use write_artifact.`, isError: true };
+        return {
+          data: `${target.name} is a ${taskType} workspace; only research workspaces have a Research tab. Use write_artifact.`,
+          isError: true,
+        };
       }
       const relPath = `research/${file}`;
-      await writeWorkspaceMarkdown(target.name, path.join(getWorkspaceDir(), target.name, "artifacts", relPath), relPath, content, append);
+      await writeWorkspaceMarkdown(
+        target.name,
+        path.join(getWorkspaceDir(), target.name, "artifacts", relPath),
+        relPath,
+        content,
+        append,
+      );
       return { data: { workspace: target.name, file: `artifacts/${relPath}`, appended: append } };
     },
   },
@@ -487,7 +542,9 @@ export const MCP_TOOLS: McpTool[] = [
         .min(0)
         .max(120)
         .optional()
-        .describe("Wait up to this long for a running operation to finish or ask a question before answering, instead of calling again in a loop."),
+        .describe(
+          "Wait up to this long for a running operation to finish or ask a question before answering, instead of calling again in a loop.",
+        ),
     }),
     call: async (args) => {
       const { operationId, waitSeconds } = args as { operationId: string; waitSeconds?: number };
@@ -515,16 +572,24 @@ export const MCP_TOOLS: McpTool[] = [
       // The client's default retries span about half an hour; the caller is waiting on this answer.
       if (!token) return { data: "slack.botToken is not set in config.yml; nothing was sent.", isError: true };
       try {
-        const res = (await new WebClient(token, { retryConfig: { retries: 1 } }).chat.postMessage({ channel, text, ...(threadTs && { thread_ts: threadTs }) })) as {
+        const res = (await new WebClient(token, { retryConfig: { retries: 1 } }).chat.postMessage({
+          channel,
+          text,
+          ...(threadTs && { thread_ts: threadTs }),
+        })) as {
           ok?: boolean;
           ts?: string;
           error?: string;
         };
-        if (!res.ok || !res.ts) return { data: `Slack refused the message: ${res.error ?? "chat.postMessage failed"}`, isError: true };
+        if (!res.ok || !res.ts)
+          return { data: `Slack refused the message: ${res.error ?? "chat.postMessage failed"}`, isError: true };
         return { data: { channel, ts: res.ts, ...(threadTs && { threadTs }) } };
       } catch (err) {
         const code = (err as { data?: { error?: string } }).data?.error;
-        return { data: `Slack refused the message: ${code ?? (err instanceof Error ? err.message : String(err))}`, isError: true };
+        return {
+          data: `Slack refused the message: ${code ?? (err instanceof Error ? err.message : String(err))}`,
+          isError: true,
+        };
       }
     },
   },

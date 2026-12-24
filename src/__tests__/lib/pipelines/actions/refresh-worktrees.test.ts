@@ -27,10 +27,7 @@ function repo(repoName: string) {
   } as ReturnType<typeof listWorkspaceRepos>[number];
 }
 
-function result(
-  repoName: string,
-  status: WorktreeRefreshResult["status"],
-): WorktreeRefreshResult {
+function result(repoName: string, status: WorktreeRefreshResult["status"]): WorktreeRefreshResult {
   return {
     repoName,
     status,
@@ -56,10 +53,7 @@ function makeCtx() {
   } as unknown as PhaseFunctionContext;
 }
 
-async function run(
-  phase: ReturnType<typeof buildRefreshWorktreesPhase>,
-  ctx: PhaseFunctionContext,
-) {
+async function run(phase: ReturnType<typeof buildRefreshWorktreesPhase>, ctx: PhaseFunctionContext) {
   return (phase as PipelinePhaseFunction).fn(ctx);
 }
 
@@ -86,9 +80,7 @@ describe("buildRefreshWorktreesPhase", () => {
 
     await run(buildRefreshWorktreesPhase({ workspace: "ws", repository: "owner/web" }), makeCtx());
 
-    expect(mockRefresh).toHaveBeenCalledWith([
-      { repoName: "web", worktreePath: "/repos/web/worktrees/ws" },
-    ]);
+    expect(mockRefresh).toHaveBeenCalledWith([{ repoName: "web", worktreePath: "/repos/web/worktrees/ws" }]);
   });
 
   it("succeeds but says so when a worktree could not be moved", async () => {
@@ -100,7 +92,9 @@ describe("buildRefreshWorktreesPhase", () => {
     // review, and a review of a slightly older commit beats no review at all.
     expect(await run(buildRefreshWorktreesPhase({ workspace: "ws" }), ctx)).toBe(true);
 
-    const statuses = mocked(ctx.emitStatus).mock.calls.map((c) => c[0]).join("\n");
+    const statuses = mocked(ctx.emitStatus)
+      .mock.calls.map((c) => c[0])
+      .join("\n");
     expect(statuses).toContain("does not read the pushed branch");
   });
 

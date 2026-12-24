@@ -38,9 +38,7 @@ export function reportQuickCreateWorkspace(id: string, workspace: string): void 
   if (entry) entry.workspace = workspace;
 }
 
-export type QuickCreateOutcome =
-  | { workspace: string; start: QuickCreateStart; problems: number }
-  | { error: string };
+export type QuickCreateOutcome = { workspace: string; start: QuickCreateStart; problems: number } | { error: string };
 
 export function finishQuickCreate(id: string, outcome: QuickCreateOutcome, now = Date.now()): void {
   const entry = quickCreates.get(id);

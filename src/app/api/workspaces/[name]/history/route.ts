@@ -1,13 +1,10 @@
 import { getHistory } from "@/lib/workspace/reader";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ name: string }> }
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ name: string }> }) {
   try {
     const { name: rawName } = await params;
     const name = decodeURIComponent(rawName);
-    if (name.includes('..') || name.includes('/') || name.includes('\\')) {
+    if (name.includes("..") || name.includes("/") || name.includes("\\")) {
       return Response.json({ error: "Invalid workspace name" }, { status: 400 });
     }
     const url = new URL(request.url);

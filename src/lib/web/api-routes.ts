@@ -32,10 +32,7 @@ export function apiRoutePath(file: string): string {
   return ["/api", ...segments].join("/");
 }
 
-export function bindRouteHandlers(
-  mod: Record<string, unknown>,
-  log: (line: string) => void,
-): BoundHandlers {
+export function bindRouteHandlers(mod: Record<string, unknown>, log: (line: string) => void): BoundHandlers {
   const bound: BoundHandlers = {};
   for (const method of METHODS) {
     const handler = mod[method];

@@ -33,7 +33,8 @@ export const PR_TRIAGE_JUDGE_SCHEMA = {
 } as const;
 
 function threadHeading(t: PrReviewThread): string {
-  const where = t.kind === "review-thread" ? `inline on ${t.path ?? "(removed lines)"}${t.line ? `:${t.line}` : ""}` : t.kind;
+  const where =
+    t.kind === "review-thread" ? `inline on ${t.path ?? "(removed lines)"}${t.line ? `:${t.line}` : ""}` : t.kind;
   const state = t.isResolved ? (t.kind === "review-thread" ? "resolved" : "hidden") : "open";
   return `### ${where} — ${state}${t.isOutdated ? ", outdated" : ""}${t.reviewState ? `, review ${t.reviewState}` : ""}`;
 }

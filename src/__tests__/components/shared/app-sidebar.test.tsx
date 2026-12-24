@@ -29,10 +29,7 @@ vi.mock("@/components/shared/push-toggle", () => ({
 }));
 
 import { AppSidebar } from "@/components/shared/app-sidebar";
-import {
-  SIDEBAR_COLLAPSED_STORAGE_KEY,
-  _resetSidebarCollapsed,
-} from "@/hooks/use-sidebar-collapsed";
+import { SIDEBAR_COLLAPSED_STORAGE_KEY, _resetSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 
 describe("AppSidebar", () => {
   beforeEach(() => {
@@ -50,13 +47,8 @@ describe("AppSidebar", () => {
     // Labels are gone, but the destinations remain as links with accessible names
     expect(screen.queryByText("New Workspace")).not.toBeInTheDocument();
     expect(screen.queryByText("Suggestions")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "New Workspace" }),
-    ).toHaveAttribute("href", "/new");
-    expect(screen.getByRole("link", { name: "Operations" })).toHaveAttribute(
-      "href",
-      "/operations",
-    );
+    expect(screen.getByRole("link", { name: "New Workspace" })).toHaveAttribute("href", "/new");
+    expect(screen.getByRole("link", { name: "Operations" })).toHaveAttribute("href", "/operations");
   });
 
   it("persists the collapsed state and restores it on mount", async () => {
@@ -69,9 +61,7 @@ describe("AppSidebar", () => {
 
     render(<AppSidebar />);
     expect(screen.queryByText("New Workspace")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /expand sidebar/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /expand sidebar/i })).toBeInTheDocument();
   });
 
   it("expands again from the collapsed rail", async () => {
@@ -92,10 +82,7 @@ describe("AppSidebar", () => {
     expect(screen.queryByText("Claude Usage")).not.toBeInTheDocument();
 
     await user.hover(screen.getByRole("link", { name: "Settings" }));
-    expect(screen.getByRole("link", { name: "Claude Usage" })).toHaveAttribute(
-      "href",
-      "/settings/claude/usage",
-    );
+    expect(screen.getByRole("link", { name: "Claude Usage" })).toHaveAttribute("href", "/settings/claude/usage");
     // Only the hovered section opens
     expect(screen.queryByText("Suggestions")).not.toBeInTheDocument();
 
@@ -113,9 +100,7 @@ describe("AppSidebar", () => {
 
     // The element that closes on mouse leave has to contain the sub-items,
     // or moving the pointer onto one of them dismisses the flyout.
-    expect(icon.parentElement).toContainElement(
-      screen.getByRole("link", { name: "Suggestions" }),
-    );
+    expect(icon.parentElement).toContainElement(screen.getByRole("link", { name: "Suggestions" }));
   });
 
   it("opens the flyout for keyboard focus and keeps it open inside", async () => {
@@ -165,23 +150,15 @@ describe("AppSidebar", () => {
   it("marks the section matching the current path as current", () => {
     mockPathname.mockReturnValue("/settings/claude/usage");
     render(<AppSidebar />);
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
     // Cleanups has a "Workspace" sub-item too; the section link comes first.
-    expect(screen.getAllByRole("link", { name: "Workspace" })[0]).not.toHaveAttribute(
-      "aria-current",
-    );
+    expect(screen.getAllByRole("link", { name: "Workspace" })[0]).not.toHaveAttribute("aria-current");
   });
 
   it("keeps a sub-item current on the pages beneath it", () => {
     mockPathname.mockReturnValue("/settings/claude/settings/local");
     render(<AppSidebar />);
-    expect(screen.getByRole("link", { name: "Claude Settings" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: "Claude Settings" })).toHaveAttribute("aria-current", "page");
   });
 
   it("marks Workspace current inside a workspace and Operations on an operation", () => {

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "bun:test";
 import { _resetDb, _setDbPath, getDb } from "@/lib/db";
 import { GET, PUT } from "@/app/api/openers/route";
 
-const put = (openers: unknown) => PUT(new Request("http://localhost/", { method: "PUT", body: JSON.stringify({ openers }) }));
+const put = (openers: unknown) =>
+  PUT(new Request("http://localhost/", { method: "PUT", body: JSON.stringify({ openers }) }));
 const names = async () => ((await (await GET()).json()).openers as { name: string }[]).map((o) => o.name);
 
 describe("/api/openers", () => {
@@ -22,7 +23,14 @@ describe("/api/openers", () => {
     const noPath = await put([{ name: "Bad", command: "cursor" }]);
     expect(noPath.status).toBe(400);
     expect(JSON.stringify(await noPath.json())).toContain("{path}");
-    expect((await put([{ name: "A", command: "a {path}" }, { name: "A", command: "b {path}" }])).status).toBe(400);
+    expect(
+      (
+        await put([
+          { name: "A", command: "a {path}" },
+          { name: "A", command: "b {path}" },
+        ])
+      ).status,
+    ).toBe(400);
     expect(await names()).toEqual(before);
   });
 });

@@ -209,12 +209,7 @@ describe("pruneRepositories", () => {
     const wsPath = path.join(wsDir, "feature-x-20260101");
     fs.mkdirSync(wsPath, { recursive: true });
 
-    const outcomes = await pruneRepositories([
-      "../workspace/feature-x-20260101",
-      wsPath,
-      "",
-      ".",
-    ]);
+    const outcomes = await pruneRepositories(["../workspace/feature-x-20260101", wsPath, "", "."]);
     expect(outcomes.every((o) => !o.deleted)).toBe(true);
     expect(fs.existsSync(wsPath)).toBe(true);
     expect(fs.existsSync(reposDir)).toBe(true);
@@ -224,10 +219,7 @@ describe("pruneRepositories", () => {
     const plain = path.join(reposDir, "github.com", "acme", "notes");
     fs.mkdirSync(plain, { recursive: true });
 
-    const [missing, notRepo] = await pruneRepositories([
-      "github.com/acme/absent",
-      "github.com/acme/notes",
-    ]);
+    const [missing, notRepo] = await pruneRepositories(["github.com/acme/absent", "github.com/acme/notes"]);
     expect(missing.deleted).toBe(false);
     expect(notRepo.deleted).toBe(false);
     expect(fs.existsSync(plain)).toBe(true);

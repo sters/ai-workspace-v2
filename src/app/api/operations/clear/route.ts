@@ -12,10 +12,7 @@ export async function POST(request: Request) {
   const diskOk = deleteStoredOperation(parsed.data.operationId);
 
   if (!memoryOk && !diskOk) {
-    return Response.json(
-      { error: "Operation not found or still running" },
-      { status: 404 }
-    );
+    return Response.json({ error: "Operation not found or still running" }, { status: 404 });
   }
 
   return Response.json({ ok: true });

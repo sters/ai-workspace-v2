@@ -31,10 +31,7 @@ function buildPrompt(log: string): string {
  * trimmed sentence, or `undefined` when the text is empty, the model produces
  * nothing, or the call errors / times out.
  */
-export function summarizeProgress(
-  assistantText: string,
-  model: ClaudeModel,
-): Promise<string | undefined> {
+export function summarizeProgress(assistantText: string, model: ClaudeModel): Promise<string | undefined> {
   const text = assistantText.trim();
   if (!text) return Promise.resolve(undefined);
 

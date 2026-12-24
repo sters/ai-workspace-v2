@@ -10,15 +10,7 @@ import { useOpeners } from "@/hooks/use-openers";
 import { useArchiveToggle } from "@/hooks/use-archive-toggle";
 import { ArchiveOpenPrsConfirm } from "./archive-open-prs-confirm";
 import { openWith } from "@/lib/api";
-import {
-  Play,
-  ClipboardCheck,
-  GitPullRequest,
-  FolderOpen,
-  Trash2,
-  Archive,
-  ArchiveRestore,
-} from "lucide-react";
+import { Play, ClipboardCheck, GitPullRequest, FolderOpen, Trash2, Archive, ArchiveRestore } from "lucide-react";
 
 export function OperationActions({
   workspaceName,
@@ -49,12 +41,7 @@ export function OperationActions({
         try {
           await openWith(workspacePath, opener.name, target.subPath);
         } catch (err) {
-          showToast(
-            err instanceof Error
-              ? err.message
-              : `Failed to launch ${opener.name}`,
-            "error",
-          );
+          showToast(err instanceof Error ? err.message : `Failed to launch ${opener.name}`, "error");
         }
       },
     })),
@@ -68,10 +55,12 @@ export function OperationActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SplitButton
-        label={<><Play className="h-3.5 w-3.5" /> Start autonomous</>}
-        onClick={() =>
-          startAndNavigate("autonomous", body({ startWith: "execute" }))
+        label={
+          <>
+            <Play className="h-3.5 w-3.5" /> Start autonomous
+          </>
         }
+        onClick={() => startAndNavigate("autonomous", body({ startWith: "execute" }))}
         disabled={isRunning}
         items={[
           {
@@ -82,7 +71,11 @@ export function OperationActions({
       />
       <SplitButton
         variant="secondary"
-        label={<><ClipboardCheck className="h-3.5 w-3.5" /> Review</>}
+        label={
+          <>
+            <ClipboardCheck className="h-3.5 w-3.5" /> Review
+          </>
+        }
         onClick={() => startAndNavigate("review", body())}
         disabled={isRunning}
         items={[
@@ -92,19 +85,20 @@ export function OperationActions({
             // default: on a workspace the pipeline is writing to, moving HEAD
             // is the wrong thing to do.
             label: "Re-review (fetch PR updates first)",
-            onClick: () =>
-              startAndNavigate("review", body({ refreshFromRemote: "true" })),
+            onClick: () => startAndNavigate("review", body({ refreshFromRemote: "true" })),
           },
         ]}
       />
       <RepositoryActionButton
-        label={<><GitPullRequest className="h-3.5 w-3.5" /> Create PR</>}
+        label={
+          <>
+            <GitPullRequest className="h-3.5 w-3.5" /> Create PR
+          </>
+        }
         onClick={() => startAndNavigate("create-pr", body())}
         disabled={isRunning}
         repositories={repositories}
-        onRepoClick={(repo) =>
-          startAndNavigate("create-pr", body({ repository: repo.path }))
-        }
+        onRepoClick={(repo) => startAndNavigate("create-pr", body({ repository: repo.path }))}
         isRepoDisabled={(repo) => isRepoBusy(workspaceName, repo.path)}
       />
       {openerMenuItems.length > 0 && (
@@ -162,9 +156,7 @@ export function WorkspaceManageButtons({
       )}
       <Button
         variant="destructive"
-        onClick={() =>
-          startAndNavigate("delete", { workspace: workspacePath })
-        }
+        onClick={() => startAndNavigate("delete", { workspace: workspacePath })}
         disabled={isWorkspaceRunning(workspaceName)}
       >
         <Trash2 className="h-3.5 w-3.5" /> Delete workspace
@@ -177,9 +169,7 @@ export function useWorkspaceArchive(archived: boolean | undefined, onArchived: (
   const archive = useArchiveToggle(onArchived);
   const reportError = (err: unknown) =>
     showToast(
-      err instanceof Error
-        ? err.message
-        : `Failed to ${archived ? "unarchive" : "archive"} workspace`,
+      err instanceof Error ? err.message : `Failed to ${archived ? "unarchive" : "archive"} workspace`,
       "error",
     );
   return { archive, reportError };
@@ -205,18 +195,19 @@ export function ArchiveConfirm({
 /** What the running operation on this workspace is doing, linked to it. */
 export function RunningOperationNotice({ workspaceName }: { workspaceName: string }) {
   const { operations } = useRunningOperations();
-  const runningOp = operations.find(
-    (op) => op.status === "running" && op.workspace === workspaceName,
-  );
+  const runningOp = operations.find((op) => op.status === "running" && op.workspace === workspaceName);
   if (!runningOp) return null;
   return (
     <p className="text-sm text-muted-foreground">
-      <span className={`inline-block h-2 w-2 animate-pulse rounded-full mr-1.5 ${runningOp.hasPendingAsk ? "bg-orange-500" : runningOp.usageLimitWaitUntil ? "bg-amber-500" : "bg-blue-500"}`} />
+      <span
+        className={`inline-block h-2 w-2 animate-pulse rounded-full mr-1.5 ${runningOp.hasPendingAsk ? "bg-orange-500" : runningOp.usageLimitWaitUntil ? "bg-amber-500" : "bg-blue-500"}`}
+      />
       {runningOp.hasPendingAsk
         ? "Waiting for input"
         : runningOp.usageLimitWaitUntil
           ? `Waiting for the usage limit to reset (${new Date(runningOp.usageLimitWaitUntil).toLocaleTimeString()})`
-          : "Operation running"} &mdash;{" "}
+          : "Operation running"}{" "}
+      &mdash;{" "}
       <Link
         href={`/workspace/${encodeURIComponent(workspaceName)}/operations?operationId=${encodeURIComponent(runningOp.id)}`}
         className="text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"

@@ -19,18 +19,12 @@ export async function POST(request: Request) {
 
   const reviewDir = path.join(wsPath, "artifacts", "reviews", reviewTimestamp);
   if (!(await pathExists(reviewDir))) {
-    return Response.json(
-      { error: `Review directory not found: ${reviewTimestamp}` },
-      { status: 404 },
-    );
+    return Response.json({ error: `Review directory not found: ${reviewTimestamp}` }, { status: 404 });
   }
 
   const repos = await listWorkspaceRepos(workspace);
   if (repos.length === 0) {
-    return Response.json(
-      { error: "No repositories found in workspace" },
-      { status: 400 },
-    );
+    return Response.json({ error: "No repositories found in workspace" }, { status: 400 });
   }
 
   try {

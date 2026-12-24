@@ -79,16 +79,10 @@ export function parsePendingReviewId(raw: string): number | null {
  * Two things are appended: the location, when the comment could not be anchored to its line,
  * and the marker that tells a re-run this finding is already on the PR.
  */
-export function buildCommentBody(
-  finding: AnchoredReviewFinding,
-  comment: string,
-): string {
+export function buildCommentBody(finding: AnchoredReviewFinding, comment: string): string {
   const lines: string[] = [];
   if (finding.anchor !== "inline") {
-    lines.push(
-      `\`${finding.path}${finding.line !== null ? `:${finding.line}` : ""}\``,
-      "",
-    );
+    lines.push(`\`${finding.path}${finding.line !== null ? `:${finding.line}` : ""}\``, "");
   }
   lines.push(comment.trim());
   if (finding.suggestion) {
@@ -158,7 +152,12 @@ export function buildReviewPayload(input: {
     const body = buildCommentBody(finding, grounded);
 
     if (finding.anchor === "pr-body") {
-      bodyFindings.push(`- ${body.split("\n").filter((l) => l !== "").join(" ")}`);
+      bodyFindings.push(
+        `- ${body
+          .split("\n")
+          .filter((l) => l !== "")
+          .join(" ")}`,
+      );
       results.push({ id: finding.id, status: "posted" });
       continue;
     }
@@ -186,9 +185,10 @@ export function buildReviewPayload(input: {
   // Findings outside the diff name files the PR does not touch, so GitHub would
   // reject them at any anchor level; the body is the one place they still reach
   // the reader. Without them the body still needs text: a COMMENT review requires one.
-  const body = bodyFindings.length > 0
-    ? ["#### Findings outside this PR's diff", ...bodyFindings].join("\n")
-    : "See inline comments.";
+  const body =
+    bodyFindings.length > 0
+      ? ["#### Findings outside this PR's diff", ...bodyFindings].join("\n")
+      : "See inline comments.";
 
   const payload: ReviewPayload = {
     commit_id: input.commitSha,
@@ -246,9 +246,7 @@ export async function readFindingsTargetPr(repo: {
   } catch (err) {
     return {
       pr: null,
-      problem: `No pull request readable for this branch: ${
-        err instanceof Error ? err.message : String(err)
-      }`,
+      problem: `No pull request readable for this branch: ${err instanceof Error ? err.message : String(err)}`,
     };
   }
 
@@ -288,12 +286,7 @@ export async function readFindingsTargetPr(repo: {
 }
 
 function apiArgs(pr: FindingsTargetPr, path: string, extra: string[] = []): string[] {
-  return [
-    "gh", "api",
-    "--hostname", pr.host,
-    `repos/${pr.owner}/${pr.repo}/pulls/${pr.number}${path}`,
-    ...extra,
-  ];
+  return ["gh", "api", "--hostname", pr.host, `repos/${pr.owner}/${pr.repo}/pulls/${pr.number}${path}`, ...extra];
 }
 
 /**

@@ -58,13 +58,13 @@ Three-tier config system (priority: env vars > config file > defaults):
 
 **Environment variables** (all optional, override config file values):
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `AIW_WORKSPACE_ROOT` | cwd | ai-workspace root directory |
-| `AIW_PORT` | 3741 | Web server port |
-| `AIW_CHAT_PORT` | 3742 | WebSocket chat server port |
-| `AIW_CLAUDE_PATH` | auto-detect | Custom Claude CLI path |
-| `AIW_DISABLE_ACCESS_LOG` | `false` | Silence the web server's API access log (also `server.disableAccessLog` in `config.yml`) |
+| Variable                 | Default     | Description                                                                              |
+| ------------------------ | ----------- | ---------------------------------------------------------------------------------------- |
+| `AIW_WORKSPACE_ROOT`     | cwd         | ai-workspace root directory                                                              |
+| `AIW_PORT`               | 3741        | Web server port                                                                          |
+| `AIW_CHAT_PORT`          | 3742        | WebSocket chat server port                                                               |
+| `AIW_CLAUDE_PATH`        | auto-detect | Custom Claude CLI path                                                                   |
+| `AIW_DISABLE_ACCESS_LOG` | `false`     | Silence the web server's API access log (also `server.disableAccessLog` in `config.yml`) |
 
 The "Open in..." menu is configured via the `openers` field in `config.yml`:
 
@@ -86,15 +86,15 @@ On every startup, ai-workspace syncs a small set of managed hooks into `${AIW_WO
 
 ```yaml
 hooks:
-  sessionStartGitContext: true   # SessionStart: inject `git branch` + `git status --short` as additionalContext
-  blockDangerousBash: true       # PreToolUse(Bash): block `rm -rf /...`, `git push --force` (without --force-with-lease), `git reset --hard`
+  sessionStartGitContext: true # SessionStart: inject `git branch` + `git status --short` as additionalContext
+  blockDangerousBash: true # PreToolUse(Bash): block `rm -rf /...`, `git push --force` (without --force-with-lease), `git reset --hard`
 ```
 
 ### Other config options
 
 ```yaml
 suggest:
-  enabled: true   # set false to disable the post-operation workspace-suggestion background job
+  enabled: true # set false to disable the post-operation workspace-suggestion background job
 ```
 
 ## Architecture
@@ -152,11 +152,11 @@ Claude configuration files and MCP server definitions are resolved relative to `
 
 ### Settings
 
-| Scope | Path | Description |
-|-------|------|-------------|
-| **project** | `${AIW_WORKSPACE_ROOT}/.claude/settings.json` | Project settings (tracked in git) |
-| **local** | `${AIW_WORKSPACE_ROOT}/.claude/settings.local.json` | Local overrides (not tracked in git) |
-| **user** | `~/.claude/settings.json` | Global user settings |
+| Scope       | Path                                                | Description                          |
+| ----------- | --------------------------------------------------- | ------------------------------------ |
+| **project** | `${AIW_WORKSPACE_ROOT}/.claude/settings.json`       | Project settings (tracked in git)    |
+| **local**   | `${AIW_WORKSPACE_ROOT}/.claude/settings.local.json` | Local overrides (not tracked in git) |
+| **user**    | `~/.claude/settings.json`                           | Global user settings                 |
 
 ### MCP Servers
 

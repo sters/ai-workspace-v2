@@ -102,13 +102,23 @@ describe("observePr", () => {
 
   it("reports a head move, a CI flip, a conflict and a merge against the last snapshot", () => {
     const before = pr();
-    const after = pr({ headSha: "bbb", checks: checks({ failure: 1, success: 1 }), mergeable: "CONFLICTING", state: "MERGED" });
+    const after = pr({
+      headSha: "bbb",
+      checks: checks({ failure: 1, success: 1 }),
+      mergeable: "CONFLICTING",
+      state: "MERGED",
+    });
     const kinds = observePr(snapshotOf(before), after, "ws", NOW).events.map((e) => e.kind);
     expect(kinds).toEqual(["push", "ci-failing", "conflict", "merged"]);
   });
 
   it("keeps the last settled CI state while checks are still running", () => {
-    const { events, snapshot } = observePr(snapshotOf(pr()), pr({ checks: checks({ running: 1, success: 1 }) }), "ws", NOW);
+    const { events, snapshot } = observePr(
+      snapshotOf(pr()),
+      pr({ checks: checks({ running: 1, success: 1 }) }),
+      "ws",
+      NOW,
+    );
     expect(snapshot.ci).toBe("passing");
     expect(events).toEqual([]);
     const next = observePr(snapshot, pr({ checks: checks({ failure: 1 }) }), "ws", NOW);
@@ -117,7 +127,12 @@ describe("observePr", () => {
 
   it("stops calling CI failing once no check fails, even while one stays pending", () => {
     const prev = { ...snapshotOf(pr()), ci: "failing" as const };
-    const { events, snapshot } = observePr(prev, pr({ headSha: "bbb", checks: checks({ running: 1, success: 3 }) }), "ws", NOW);
+    const { events, snapshot } = observePr(
+      prev,
+      pr({ headSha: "bbb", checks: checks({ running: 1, success: 3 }) }),
+      "ws",
+      NOW,
+    );
     expect(snapshot.ci).toBe("pending");
     expect(events.map((e) => e.kind)).toEqual(["push"]);
     expect(observePr(snapshot, pr({ headSha: "bbb" }), "ws", NOW).events.map((e) => e.kind)).toEqual(["ci-passing"]);

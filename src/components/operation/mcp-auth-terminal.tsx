@@ -3,11 +3,7 @@ import type { McpAuthTerminalProps } from "@/types/components";
 import { useTerminal } from "@/hooks/use-terminal";
 import { Button } from "../shared/buttons/button";
 
-export function McpAuthTerminal({
-  events,
-  isRunning,
-  operationStatus,
-}: McpAuthTerminalProps) {
+export function McpAuthTerminal({ events, isRunning, operationStatus }: McpAuthTerminalProps) {
   const { containerRef, termRef, init } = useTerminal({ readonly: true });
   const writtenCountRef = useRef(0);
   const [logsOpen, setLogsOpen] = useState(false);
@@ -36,10 +32,7 @@ export function McpAuthTerminal({
   }, [events, termRef]);
 
   const statusLogs = useMemo(
-    () =>
-      events
-        .filter((e) => e.type === "status" && !e.data.startsWith("__"))
-        .map((e) => e.data),
+    () => events.filter((e) => e.type === "status" && !e.data.startsWith("__")).map((e) => e.data),
     [events],
   );
 
@@ -52,15 +45,12 @@ export function McpAuthTerminal({
   const finished = !isRunning && operationStatus;
   const succeeded = operationStatus === "completed";
 
-  const lastStatusMsg =
-    !succeeded && finished ? statusLogs[statusLogs.length - 1] : undefined;
+  const lastStatusMsg = !succeeded && finished ? statusLogs[statusLogs.length - 1] : undefined;
 
   return (
     <div>
       <div className="mb-1 flex items-center gap-1.5 rounded-t bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
-        {isRunning && (
-          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-blue-500" />
-        )}
+        {isRunning && <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-blue-500" />}
         <span>
           {isRunning
             ? "This terminal is automatically operated by AI. No manual input is required."
@@ -69,17 +59,12 @@ export function McpAuthTerminal({
       </div>
 
       <style>{`.mcp-auth-term, .mcp-auth-term * { cursor: default !important; }`}</style>
-      <div
-        ref={containerRef}
-        className="mcp-auth-term min-h-[200px] bg-[#1a1b26] p-1"
-      />
+      <div ref={containerRef} className="mcp-auth-term min-h-[200px] bg-[#1a1b26] p-1" />
 
       {finished && (
         <div
           className={`mt-1 px-3 py-1.5 text-xs font-medium ${
-            succeeded
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-red-50 text-red-700"
+            succeeded ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
           }`}
         >
           {succeeded
@@ -95,9 +80,7 @@ export function McpAuthTerminal({
             onClick={() => setLogsOpen((v) => !v)}
             className="flex w-full items-center gap-1 px-3 py-1 text-left text-xs hover:bg-muted/40"
           >
-            <span className={`transition-transform ${logsOpen ? "rotate-90" : ""}`}>
-              &#9654;
-            </span>
+            <span className={`transition-transform ${logsOpen ? "rotate-90" : ""}`}>&#9654;</span>
             Debug logs ({statusLogs.length})
           </Button>
           {logsOpen && (

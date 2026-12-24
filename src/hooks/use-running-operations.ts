@@ -27,11 +27,9 @@ function expandBatchTypes(inputs?: Record<string, string>): OperationType[] {
 }
 
 export function useRunningOperations() {
-  const { data, mutate } = useSWR<OperationListItem[]>(
-    "/api/operations?status=running",
-    fetcher,
-    { refreshInterval: 10000 },
-  );
+  const { data, mutate } = useSWR<OperationListItem[]>("/api/operations?status=running", fetcher, {
+    refreshInterval: 10000,
+  });
 
   const operations = data ?? [];
 
@@ -52,14 +50,10 @@ export function useRunningOperations() {
     }
   }
 
-  const isWorkspaceRunning = (workspace: string) =>
-    runningWorkspaces.has(workspace);
+  const isWorkspaceRunning = (workspace: string) => runningWorkspaces.has(workspace);
 
   /** Check if a specific operation type (or any of the given types) is running for a workspace. */
-  const isWorkspaceTypeRunning = (
-    workspace: string,
-    type: OperationType | OperationType[],
-  ): boolean => {
+  const isWorkspaceTypeRunning = (workspace: string, type: OperationType | OperationType[]): boolean => {
     const types = runningWorkspaceTypes.get(workspace);
     if (!types) return false;
     if (Array.isArray(type)) return type.some((t) => types.has(t));

@@ -93,11 +93,7 @@ describe("ArtifactsBrowser listing", () => {
   });
 
   it("reveals a nested directory's files when it is clicked", () => {
-    setListing([
-      dir("reviews"),
-      dir("reviews/20260101-000000"),
-      entry("reviews/20260101-000000/SUMMARY.md"),
-    ]);
+    setListing([dir("reviews"), dir("reviews/20260101-000000"), entry("reviews/20260101-000000/SUMMARY.md")]);
 
     render(<ArtifactsBrowser workspaceName="ws" />);
     fireEvent.click(screen.getByText("20260101-000000"));
@@ -133,19 +129,12 @@ describe("ArtifactsBrowser listing", () => {
     render(<ArtifactsBrowser workspaceName="ws" />);
     fireEvent.click(screen.getByText("known-findings.md"));
 
-    expect(mockReplace).toHaveBeenCalledWith(
-      "/workspace/ws/artifacts?file=known-findings.md",
-      { scroll: false },
-    );
+    expect(mockReplace).toHaveBeenCalledWith("/workspace/ws/artifacts?file=known-findings.md", { scroll: false });
   });
 
   it("expands the ancestors of a file named in the url", () => {
     searchParams = new URLSearchParams({ file: "reviews/20260101-000000/SUMMARY.md" });
-    setListing([
-      dir("reviews"),
-      dir("reviews/20260101-000000"),
-      entry("reviews/20260101-000000/SUMMARY.md"),
-    ]);
+    setListing([dir("reviews"), dir("reviews/20260101-000000"), entry("reviews/20260101-000000/SUMMARY.md")]);
     setFile(makeFile({ path: "reviews/20260101-000000/SUMMARY.md" }));
 
     render(<ArtifactsBrowser workspaceName="ws" />);
@@ -173,9 +162,7 @@ describe("ArtifactsBrowser viewer", () => {
 
     render(<ArtifactsBrowser workspaceName="ws" />);
 
-    expect(
-      screen.getByRole("heading", { name: "Known Findings" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Known Findings" })).toBeInTheDocument();
   });
 
   it("shows markdown source when asked", () => {
@@ -185,9 +172,7 @@ describe("ArtifactsBrowser viewer", () => {
     fireEvent.click(screen.getByRole("button", { name: /source/i }));
 
     expect(screen.getByText("# Known Findings")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Known Findings" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Known Findings" })).not.toBeInTheDocument();
   });
 
   it("pretty-prints json", () => {

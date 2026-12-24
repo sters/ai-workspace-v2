@@ -1,7 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  buildReadmeClarityGatePrompt,
-} from "@/lib/templates/prompts/readme-clarity-gate";
+import { buildReadmeClarityGatePrompt } from "@/lib/templates/prompts/readme-clarity-gate";
 
 describe("readme-clarity-gate prompt", () => {
   it("omits the parsed AC section when there are none", () => {

@@ -65,7 +65,13 @@ const starting = startSlackServer({
   appToken: cfg.slack.appToken,
   allowedUserIds: new Set(cfg.slack.allowedUserIds),
   apiBaseUrl: `http://localhost:${cfg.server.port}`,
-  ...(cfg.slack.inboxUserId && { inbox: { me: cfg.slack.inboxUserId, userToken: cfg.slack.userToken, broadcastMentions: cfg.slack.inboxBroadcastMentions } }),
+  ...(cfg.slack.inboxUserId && {
+    inbox: {
+      me: cfg.slack.inboxUserId,
+      userToken: cfg.slack.userToken,
+      broadcastMentions: cfg.slack.inboxBroadcastMentions,
+    },
+  }),
 });
 hotState.__aiwSlackRunning = starting;
 await starting;
@@ -88,6 +94,10 @@ async function shutdown(signal: string): Promise<void> {
 
 if (!hotState.__aiwSlackSignalsBound) {
   hotState.__aiwSlackSignalsBound = true;
-  process.on("SIGINT", () => { void shutdown("SIGINT"); });
-  process.on("SIGTERM", () => { void shutdown("SIGTERM"); });
+  process.on("SIGINT", () => {
+    void shutdown("SIGINT");
+  });
+  process.on("SIGTERM", () => {
+    void shutdown("SIGTERM");
+  });
 }

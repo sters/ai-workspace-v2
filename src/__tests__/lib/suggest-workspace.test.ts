@@ -81,9 +81,7 @@ describe("triggerWorkspaceSuggestion", () => {
 
   it("inserts suggestions when Claude returns valid results", async () => {
     const resultJson = JSON.stringify({
-      suggestions: [
-        { targetRepository: "repo-a", title: "Fix logging", description: "Logging module needs cleanup" },
-      ],
+      suggestions: [{ targetRepository: "repo-a", title: "Fix logging", description: "Logging module needs cleanup" }],
     });
 
     mockGetResultText.mockReturnValue(resultJson);

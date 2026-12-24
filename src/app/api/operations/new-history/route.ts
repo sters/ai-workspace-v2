@@ -28,9 +28,7 @@ export function GET(request: Request) {
     const inMemory = getOperationSummaries().filter(isNewOriginated);
     const inMemoryIds = new Set(inMemory.map((op) => op.id));
 
-    const stored = listRecentNewOriginatedOperations(limit).filter(
-      (op) => !inMemoryIds.has(op.id),
-    );
+    const stored = listRecentNewOriginatedOperations(limit).filter((op) => !inMemoryIds.has(op.id));
 
     const merged: OperationListItem[] = [...inMemory, ...stored];
 

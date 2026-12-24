@@ -9,14 +9,9 @@ import { resolveWorkspace } from "./actions/resolve-workspace";
 import type { PipelinePhase } from "@/types/pipeline";
 import type { InteractionLevel } from "@/types/prompts";
 
-type BatchMode =
-  | "execute-review"
-  | "execute-pr"
-  | "execute-review-pr-gated"
-  | "execute-review-pr";
+type BatchMode = "execute-review" | "execute-pr" | "execute-review-pr-gated" | "execute-review-pr";
 
-const DEFAULT_UPDATE_TODO_INSTRUCTION =
-  "Update TODO item statuses to reflect current implementation progress.";
+const DEFAULT_UPDATE_TODO_INSTRUCTION = "Update TODO item statuses to reflect current implementation progress.";
 
 export function buildBatchPipeline(input: {
   mode: BatchMode;
@@ -63,7 +58,6 @@ export function buildBatchPipeline(input: {
       }
       ctx.emitStatus(`Executing workspace: ${ws}`);
 
-
       const subPhases = await buildExecutePipeline({ workspace: ws, repository: repo });
       return runSubPhases(ctx, subPhases);
     },
@@ -78,7 +72,6 @@ export function buildBatchPipeline(input: {
       fn: async (ctx) => {
         const ws = resolveWorkspace(ctx.operationId, workspace);
         ctx.emitStatus(`Reviewing workspace: ${ws}`);
-
 
         const subPhases = await buildReviewPipeline({ workspace: ws, repository: repo });
         return runSubPhases(ctx, subPhases);
@@ -102,12 +95,8 @@ export function buildBatchPipeline(input: {
         }
         const latest = sessions[0]; // already sorted newest-first
         if (latest.critical > 0) {
-          ctx.emitStatus(
-            `Review found ${latest.critical} critical issue(s) — skipping PR creation`,
-          );
-          ctx.emitResult(
-            `Review gate: **${latest.critical} critical issue(s)** detected. PR creation skipped.`,
-          );
+          ctx.emitStatus(`Review found ${latest.critical} critical issue(s) — skipping PR creation`);
+          ctx.emitResult(`Review gate: **${latest.critical} critical issue(s)** detected. PR creation skipped.`);
           skipPr = true;
         } else {
           ctx.emitStatus("Review passed — no critical issues, proceeding to PR");
@@ -130,7 +119,6 @@ export function buildBatchPipeline(input: {
         }
         const ws = resolveWorkspace(ctx.operationId, workspace);
         ctx.emitStatus(`Creating PR for workspace: ${ws}`);
-
 
         const subPhases = await buildCreatePrPipeline({
           workspace: ws,

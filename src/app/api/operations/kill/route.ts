@@ -9,10 +9,7 @@ export async function POST(request: Request) {
 
   const ok = killOperation(parsed.data.operationId);
   if (!ok) {
-    return Response.json(
-      { error: "Operation not found or not running" },
-      { status: 404 }
-    );
+    return Response.json({ error: "Operation not found or not running" }, { status: 404 });
   }
 
   return Response.json({ ok: true });

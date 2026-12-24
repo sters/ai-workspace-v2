@@ -12,7 +12,9 @@ async function tryStart(task: ScheduledTask, deps: SchedulerDeps): Promise<boole
     await deps.start(task);
     return true;
   } catch (err) {
-    console.warn(`[scheduled-tasks] could not start #${task.id} "${task.title}": ${err instanceof Error ? err.message : err}`);
+    console.warn(
+      `[scheduled-tasks] could not start #${task.id} "${task.title}": ${err instanceof Error ? err.message : err}`,
+    );
     return false;
   }
 }

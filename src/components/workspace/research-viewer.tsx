@@ -101,9 +101,7 @@ export function ResearchViewer({
         <div className="space-y-4">
           {files.map((f) => (
             <details key={f.name} className={cardVariants("flush")}>
-              <summary className="cursor-pointer px-4 py-2 font-medium hover:bg-accent">
-                {f.name}
-              </summary>
+              <summary className="cursor-pointer px-4 py-2 font-medium hover:bg-accent">{f.name}</summary>
               <div className="border-t px-4 py-3">
                 <MarkdownRenderer content={f.content} />
               </div>

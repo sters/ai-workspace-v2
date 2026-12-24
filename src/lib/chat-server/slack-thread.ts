@@ -11,11 +11,7 @@
 
 import { getConfig } from "@/lib/config";
 import { getSession } from "@/lib/db/slack-sessions";
-import {
-  findWorkspaceThread,
-  getThreadTurnStartedAt,
-  getThreadWorkspace,
-} from "@/lib/db/slack-thread-workspaces";
+import { findWorkspaceThread, getThreadTurnStartedAt, getThreadWorkspace } from "@/lib/db/slack-thread-workspaces";
 
 /**
  * Whether the Slack bot is running a turn on the thread. A marker older than
@@ -36,7 +32,10 @@ export function resolveSlackThread(threadKey: string, workspaceId: string, now: 
   }
   const cliSessionId = getSession(threadKey, now);
   if (!cliSessionId) {
-    return { ok: false, error: "The Slack conversation has no session to continue: it never ran a turn, or it expired." };
+    return {
+      ok: false,
+      error: "The Slack conversation has no session to continue: it never ran a turn, or it expired.",
+    };
   }
   if (isSlackTurnInFlight(threadKey, now)) {
     return { ok: false, error: "Slack is answering in that thread right now. Try again once its reply is posted." };

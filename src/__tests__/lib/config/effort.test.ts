@@ -25,7 +25,11 @@ describe("resolveEffort", () => {
     _resetConfig();
     _setConfigFilePath(null);
     if (tmpConfigPath) {
-      try { fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true }); } catch { /* ignore */ }
+      try {
+        fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true });
+      } catch {
+        /* ignore */
+      }
       tmpConfigPath = null;
     }
   });

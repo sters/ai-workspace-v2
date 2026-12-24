@@ -15,7 +15,13 @@ function costState(totalCostUSD: number, opusOut: number) {
     totalAPIDuration: 90_000,
     totalDuration: 9_000_000,
     modelUsage: {
-      "claude-opus-5-5": { inputTokens: 10, outputTokens: opusOut, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, costUSD: totalCostUSD },
+      "claude-opus-5-5": {
+        inputTokens: 10,
+        outputTokens: opusOut,
+        cacheReadInputTokens: 0,
+        cacheCreationInputTokens: 0,
+        costUSD: totalCostUSD,
+      },
     },
   });
 }
@@ -50,16 +56,18 @@ describe("chat cost recording", () => {
     await settleChatCost(SESSION);
     await settleChatCost(SESSION);
 
-    expect(listClaudeRuns("")).toEqual([expect.objectContaining({
-      operationId: SESSION,
-      operationType: "chat",
-      workspace: "ws-1",
-      childLabel: "review-chat",
-      model: "claude-opus-5-5",
-      costUsd: 1.5,
-      durationMs: 90_000,
-      outputTokens: 200,
-    })]);
+    expect(listClaudeRuns("")).toEqual([
+      expect.objectContaining({
+        operationId: SESSION,
+        operationType: "chat",
+        workspace: "ws-1",
+        childLabel: "review-chat",
+        model: "claude-opus-5-5",
+        costUsd: 1.5,
+        durationMs: 90_000,
+        outputTokens: 200,
+      }),
+    ]);
   });
 
   it("counts only what a resumed session added, since cost-state carries over across resumes", async () => {

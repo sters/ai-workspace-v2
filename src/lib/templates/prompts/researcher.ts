@@ -15,12 +15,7 @@ import type {
   ResearchIntegrationInput,
   ResearchFollowUpInput,
 } from "@/types/prompts";
-import {
-  MEASURED_NUMBERS,
-  NO_CD_RULES,
-  SUBAGENT_DELEGATION_POLICY,
-  WRITTEN_DELIVERABLE_LENGTH,
-} from "./shared";
+import { MEASURED_NUMBERS, NO_CD_RULES, SUBAGENT_DELEGATION_POLICY, WRITTEN_DELIVERABLE_LENGTH } from "./shared";
 
 /** Build prompt for a per-repo findings agent (Phase 1). */
 export function buildResearchFindingsRepoPrompt(input: ResearchFindingsRepoInput): string {
@@ -71,9 +66,7 @@ ${repoList}
 
 /** Build prompt for the integration / summary agent (Phase 2). */
 export function buildResearchIntegrationPrompt(input: ResearchIntegrationInput): string {
-  const fileSections = input.allFiles
-    .map((f) => `### ${f.name}\n\n${f.content}`)
-    .join("\n\n---\n\n");
+  const fileSections = input.allFiles.map((f) => `### ${f.name}\n\n${f.content}`).join("\n\n---\n\n");
 
   return `## Workspace: ${input.workspaceName}
 ## Workspace Path: ${input.workspacePath}
@@ -258,4 +251,3 @@ export function getResearchFindingsCrossRepoSystemPrompt(): string {
 export function getResearchIntegrationSystemPrompt(): string {
   return RESEARCH_INTEGRATION_INSTRUCTIONS;
 }
-

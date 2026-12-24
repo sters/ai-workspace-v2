@@ -77,10 +77,7 @@ describe("ReviewDetail", () => {
 
     openSection("REVIEW-github.com_acme_widgets.md");
 
-    expect(mockUseArtifactFile).toHaveBeenCalledWith(
-      "demo",
-      `reviews/${TIMESTAMP}/REVIEW-github.com_acme_widgets.md`,
-    );
+    expect(mockUseArtifactFile).toHaveBeenCalledWith("demo", `reviews/${TIMESTAMP}/REVIEW-github.com_acme_widgets.md`);
     for (const call of mockUseArtifactFile.mock.calls) {
       expect(call[1]).not.toContain("VERIFY-FIXES");
     }

@@ -8,7 +8,9 @@ import { getDb } from "./connection";
 
 /** Emoji names an inbox item offers to react with as the user and mark done. */
 export function listInboxReactions(): string[] {
-  return (getDb().query("SELECT name FROM inbox_reactions ORDER BY position").all() as { name: string }[]).map((r) => r.name);
+  return (getDb().query("SELECT name FROM inbox_reactions ORDER BY position").all() as { name: string }[]).map(
+    (r) => r.name,
+  );
 }
 
 export function setInboxReactions(names: string[]): void {

@@ -120,13 +120,15 @@ function pr(overrides: Partial<WorkspacePullRequest> = {}): WorkspacePullRequest
   };
 }
 
-function setData(opts: {
-  pullRequests?: WorkspacePullRequest[];
-  problems?: { repoName: string; reason: string }[];
-  validations?: Record<string, PrThreadValidation>;
-  isLoading?: boolean;
-  error?: unknown;
-} = {}) {
+function setData(
+  opts: {
+    pullRequests?: WorkspacePullRequest[];
+    problems?: { repoName: string; reason: string }[];
+    validations?: Record<string, PrThreadValidation>;
+    isLoading?: boolean;
+    error?: unknown;
+  } = {},
+) {
   const pullRequests = opts.pullRequests ?? [pr()];
   const problems = opts.problems ?? [];
   mockUsePullRequests.mockReturnValue({
@@ -366,9 +368,7 @@ describe("PullRequestsView", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /src\/cache\.ts:88/ }));
     fireEvent.click(screen.getByRole("button", { name: "Triage" }));
 
-    expect(mockStartAndNavigate.mock.calls[0][1].instruction).toContain(
-      "The lock is not released on the error path.",
-    );
+    expect(mockStartAndNavigate.mock.calls[0][1].instruction).toContain("The lock is not released on the error path.");
   });
 
   it("renders a recorded verdict next to the comment it judges", () => {
@@ -605,14 +605,13 @@ describe("PullRequestsView", () => {
     const data = mockUsePullRequests();
     mockUsePullRequests.mockReturnValue({
       ...data,
-      repos: [
-        { repoName: "gadgets", repoPath: "github.com/acme/gadgets", isLoading: true },
-        ...data.repos,
-      ],
+      repos: [{ repoName: "gadgets", repoPath: "github.com/acme/gadgets", isLoading: true }, ...data.repos],
     });
     render(<PullRequestsView workspaceName="feat" />);
 
-    expect(within(screen.getByRole("region", { name: "gadgets" })).getByText(/Loading pull request/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "gadgets" })).getByText(/Loading pull request/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /src\/cache\.ts:88/ })).toBeInTheDocument();
     // Not "no PR yet" while the read is still out.
     expect(screen.queryByText(/No pull request found on any/i)).not.toBeInTheDocument();
@@ -727,9 +726,7 @@ describe("PullRequestsView", () => {
 
     it("triages a failing check with its log fetched and inlined", async () => {
       setData({
-        pullRequests: [
-          pr({ checks: checksOf([{ name: "lint", state: "failure", url: "https://ci/lint" }]) }),
-        ],
+        pullRequests: [pr({ checks: checksOf([{ name: "lint", state: "failure", url: "https://ci/lint" }]) })],
       });
       render(<PullRequestsView workspaceName="feat" />);
 
@@ -754,9 +751,7 @@ describe("PullRequestsView", () => {
     it("still triages when the log fetch fails, saying so in the instruction", async () => {
       mockFetch.mockRejectedValueOnce(new Error("gh not authenticated"));
       setData({
-        pullRequests: [
-          pr({ checks: checksOf([{ name: "lint", state: "failure", url: "https://ci/lint" }]) }),
-        ],
+        pullRequests: [pr({ checks: checksOf([{ name: "lint", state: "failure", url: "https://ci/lint" }]) })],
       });
       render(<PullRequestsView workspaceName="feat" />);
 
@@ -784,9 +779,7 @@ describe("PullRequestsView", () => {
 
     it("counts checks and comments separately in the action bar", () => {
       setData({
-        pullRequests: [
-          pr({ checks: checksOf([{ name: "lint", state: "failure", url: "https://ci/lint" }]) }),
-        ],
+        pullRequests: [pr({ checks: checksOf([{ name: "lint", state: "failure", url: "https://ci/lint" }]) })],
       });
       render(<PullRequestsView workspaceName="feat" />);
 
@@ -855,9 +848,7 @@ describe("PullRequestsView", () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          logs: [
-            { repoName: "gadgets", name: "lint", url: "https://ci/lint", excerpt: "boom", truncated: false },
-          ],
+          logs: [{ repoName: "gadgets", name: "lint", url: "https://ci/lint", excerpt: "boom", truncated: false }],
         }),
       });
       setData({
@@ -895,9 +886,7 @@ describe("PullRequestsView", () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          logs: [
-            { repoName: "gadgets", name: "lint", url: "https://ci/lint", excerpt: "boom", truncated: false },
-          ],
+          logs: [{ repoName: "gadgets", name: "lint", url: "https://ci/lint", excerpt: "boom", truncated: false }],
         }),
       });
       setData({

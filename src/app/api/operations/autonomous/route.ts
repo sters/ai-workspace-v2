@@ -17,17 +17,11 @@ export async function POST(request: Request) {
 
   if (startWith === "init") {
     if (!description || !description.trim()) {
-      return Response.json(
-        { error: "description is required for init autonomous" },
-        { status: 400 },
-      );
+      return Response.json({ error: "description is required for init autonomous" }, { status: 400 });
     }
   } else {
     if (!workspace || !workspace.trim()) {
-      return Response.json(
-        { error: "workspace is required for this autonomous mode" },
-        { status: 400 },
-      );
+      return Response.json({ error: "workspace is required for this autonomous mode" }, { status: 400 });
     }
     workspace = resolveWorkspaceName(workspace);
     // Empty repos are handled by the pipeline's "Ensure repositories" phase,
@@ -45,21 +39,15 @@ export async function POST(request: Request) {
       repo,
       maxLoops,
     });
-    const operation = startOperationPipeline(
-      "autonomous",
-      startWith === "init" ? "" : workspace!,
-      phases,
-      undefined,
-      {
-        startWith,
-        ...(description?.trim() && { description: description.trim() }),
-        ...(interactionLevel && { interactionLevel }),
-        ...(instruction && { instruction }),
-        ...(draft != null && { draft: String(draft) }),
-        ...(repo && { repo }),
-        ...(maxLoops != null && { maxLoops: String(maxLoops) }),
-      },
-    );
+    const operation = startOperationPipeline("autonomous", startWith === "init" ? "" : workspace!, phases, undefined, {
+      startWith,
+      ...(description?.trim() && { description: description.trim() }),
+      ...(interactionLevel && { interactionLevel }),
+      ...(instruction && { instruction }),
+      ...(draft != null && { draft: String(draft) }),
+      ...(repo && { repo }),
+      ...(maxLoops != null && { maxLoops: String(maxLoops) }),
+    });
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

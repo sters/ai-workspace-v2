@@ -30,12 +30,7 @@ describe("parseTodoItems", () => {
 - [~] In progress task`;
     const items = parseTodoItems(content);
     expect(items).toHaveLength(4);
-    expect(items.map((i) => i.status)).toEqual([
-      "completed",
-      "pending",
-      "blocked",
-      "in_progress",
-    ]);
+    expect(items.map((i) => i.status)).toEqual(["completed", "pending", "blocked", "in_progress"]);
   });
 
   it("captures indent level", () => {
@@ -328,89 +323,65 @@ describe("stripCompletedTodoItems", () => {
 describe("normalizeTodoCheckboxes", () => {
   it("adds checkbox to plain bullet items", () => {
     const content = "- Fix the bug\n- Add the feature";
-    expect(normalizeTodoCheckboxes(content)).toBe(
-      "- [ ] Fix the bug\n- [ ] Add the feature",
-    );
+    expect(normalizeTodoCheckboxes(content)).toBe("- [ ] Fix the bug\n- [ ] Add the feature");
   });
 
   it("preserves existing valid checkboxes", () => {
-    const content =
-      "- [x] Done\n- [ ] Pending\n- [!] Blocked\n- [~] In progress";
+    const content = "- [x] Done\n- [ ] Pending\n- [!] Blocked\n- [~] In progress";
     expect(normalizeTodoCheckboxes(content)).toBe(content);
   });
 
   it("does not add checkbox to child description lines", () => {
-    const content =
-      "- [ ] **[Target]** Fix the thing\n  - Target: path/to/file\n  - Action: Change X";
+    const content = "- [ ] **[Target]** Fix the thing\n  - Target: path/to/file\n  - Action: Change X";
     expect(normalizeTodoCheckboxes(content)).toBe(content);
   });
 
   it("does not add checkbox to children under a normalized parent", () => {
     const content = "- Fix the bug\n  - Target: file.ts\n  - Action: fix it";
-    expect(normalizeTodoCheckboxes(content)).toBe(
-      "- [ ] Fix the bug\n  - Target: file.ts\n  - Action: fix it",
-    );
+    expect(normalizeTodoCheckboxes(content)).toBe("- [ ] Fix the bug\n  - Target: file.ts\n  - Action: fix it");
   });
 
   it("fixes extra spaces in brackets", () => {
-    expect(normalizeTodoCheckboxes("- [  ] Fix something")).toBe(
-      "- [ ] Fix something",
-    );
+    expect(normalizeTodoCheckboxes("- [  ] Fix something")).toBe("- [ ] Fix something");
   });
 
   it("fixes empty brackets", () => {
-    expect(normalizeTodoCheckboxes("- [] Fix something")).toBe(
-      "- [ ] Fix something",
-    );
+    expect(normalizeTodoCheckboxes("- [] Fix something")).toBe("- [ ] Fix something");
   });
 
   it("converts asterisk bullets", () => {
-    expect(normalizeTodoCheckboxes("* [ ] Fix something")).toBe(
-      "- [ ] Fix something",
-    );
+    expect(normalizeTodoCheckboxes("* [ ] Fix something")).toBe("- [ ] Fix something");
   });
 
   it("converts uppercase X marker", () => {
-    expect(normalizeTodoCheckboxes("- [X] Done task")).toBe(
-      "- [x] Done task",
-    );
+    expect(normalizeTodoCheckboxes("- [X] Done task")).toBe("- [x] Done task");
   });
 
   it("preserves headings and non-bullet lines", () => {
     const content = "# TODO: repo\n\n## Section\n\n- Fix the thing";
-    expect(normalizeTodoCheckboxes(content)).toBe(
-      "# TODO: repo\n\n## Section\n\n- [ ] Fix the thing",
-    );
+    expect(normalizeTodoCheckboxes(content)).toBe("# TODO: repo\n\n## Section\n\n- [ ] Fix the thing");
   });
 
   it("resets tracking after blank lines for new sections", () => {
-    const content =
-      "- [ ] Parent\n  - Child note\n\n- New top-level item";
-    expect(normalizeTodoCheckboxes(content)).toBe(
-      "- [ ] Parent\n  - Child note\n\n- [ ] New top-level item",
-    );
+    const content = "- [ ] Parent\n  - Child note\n\n- New top-level item";
+    expect(normalizeTodoCheckboxes(content)).toBe("- [ ] Parent\n  - Child note\n\n- [ ] New top-level item");
   });
 
   it("handles sibling sub-items at same indent", () => {
-    const content =
-      "- [ ] Parent\n  - [ ] Sub with checkbox\n  - Sub without checkbox";
+    const content = "- [ ] Parent\n  - [ ] Sub with checkbox\n  - Sub without checkbox";
     expect(normalizeTodoCheckboxes(content)).toBe(
       "- [ ] Parent\n  - [ ] Sub with checkbox\n  - [ ] Sub without checkbox",
     );
   });
 
   it("does not add checkboxes to items in Notes section", () => {
-    const content =
-      "## Phase 1\n\n- [ ] Task A\n\n## Notes\n\n- Some finding\n- Another note";
+    const content = "## Phase 1\n\n- [ ] Task A\n\n## Notes\n\n- Some finding\n- Another note";
     expect(normalizeTodoCheckboxes(content)).toBe(content);
   });
 
   it("resumes adding checkboxes after Notes section ends", () => {
-    const content =
-      "## Notes\n\n- Just a note\n\n## Phase 2\n\n- Task B";
-    expect(normalizeTodoCheckboxes(content)).toBe(
-      "## Notes\n\n- Just a note\n\n## Phase 2\n\n- [ ] Task B",
-    );
+    const content = "## Notes\n\n- Just a note\n\n## Phase 2\n\n- Task B";
+    expect(normalizeTodoCheckboxes(content)).toBe("## Notes\n\n- Just a note\n\n## Phase 2\n\n- [ ] Task B");
   });
 
   it("handles case-insensitive Notes heading", () => {
@@ -456,15 +427,11 @@ describe("extractPrReviewThreadsSection", () => {
   });
 
   it("returns null when the section exists but is empty", () => {
-    expect(
-      extractPrReviewThreadsSection("## PR Review Threads\n\n\n## Notes\n\n- x"),
-    ).toBeNull();
+    expect(extractPrReviewThreadsSection("## PR Review Threads\n\n\n## Notes\n\n- x")).toBeNull();
   });
 
   it("matches the heading case-insensitively", () => {
-    expect(
-      extractPrReviewThreadsSection("## pr review threads\n\n| PRRT_x | u | s | t |"),
-    ).toContain("PRRT_x");
+    expect(extractPrReviewThreadsSection("## pr review threads\n\n| PRRT_x | u | s | t |")).toContain("PRRT_x");
   });
 
   // The table rows are the run's only durable record of which thread maps to

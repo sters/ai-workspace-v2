@@ -5,10 +5,7 @@ import { readWorkspaceFileDiff } from "@/lib/workspace/changes";
  * workspace) and `?path=` (relative to the worktree). A path that is not one of
  * the listed changes is the same 404 as a missing one.
  */
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ name: string }> },
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name: rawName } = await params;
   const name = decodeURIComponent(rawName);
   if (name.includes("..") || name.includes("/") || name.includes("\\")) {

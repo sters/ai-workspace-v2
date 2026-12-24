@@ -2,15 +2,28 @@ import { describe, it, expect, vi } from "bun:test";
 import type { InboxItem } from "@/types/inbox";
 
 function platformError(data: Record<string, unknown>) {
-  return Object.assign(new Error(`An API error occurred: ${String(data.error)}`), { code: "slack_webapi_platform_error", data: { ok: false, ...data } });
+  return Object.assign(new Error(`An API error occurred: ${String(data.error)}`), {
+    code: "slack_webapi_platform_error",
+    data: { ok: false, ...data },
+  });
 }
 
 let failWith: Error | null = null;
 vi.mock("@slack/web-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@slack/web-api")>()),
   WebClient: class {
-    reactions = { add: async () => { if (failWith) throw failWith; return { ok: true }; } };
-    chat = { postMessage: async () => { if (failWith) throw failWith; return { ok: true, ts: "1.2" }; } };
+    reactions = {
+      add: async () => {
+        if (failWith) throw failWith;
+        return { ok: true };
+      },
+    };
+    chat = {
+      postMessage: async () => {
+        if (failWith) throw failWith;
+        return { ok: true, ts: "1.2" };
+      },
+    };
   },
 }));
 

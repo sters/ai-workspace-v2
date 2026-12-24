@@ -6,9 +6,6 @@ export async function GET() {
     const status = JSON.parse(raw);
     return Response.json(status);
   } catch (err) {
-    return Response.json(
-      { error: String(err), loggedIn: false },
-      { status: 500 },
-    );
+    return Response.json({ error: String(err), loggedIn: false }, { status: 500 });
   }
 }

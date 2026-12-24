@@ -36,9 +36,7 @@ describe("getPrCommentValidatorSystemPrompt", () => {
 
   // Adoption of the cd rule and the search fragment is checked in shared.test.ts.
   it("renders the search fragment after the cd rule, not before it", () => {
-    expect(prompt.indexOf("### Working Directory")).toBeLessThan(
-      prompt.indexOf("### Searching the Repository"),
-    );
+    expect(prompt.indexOf("### Working Directory")).toBeLessThan(prompt.indexOf("### Searching the Repository"));
   });
 });
 

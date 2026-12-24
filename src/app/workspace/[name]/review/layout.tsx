@@ -24,11 +24,7 @@ export default function ReviewLayout({ children }: { children: React.ReactNode }
           fixed width: every row is a fixed-length timestamp plus short counts,
           so a guessed width is either padding or a truncated label. */}
       <div className="grid gap-4 md:grid-cols-[max-content_1fr]">
-        <ReviewSessionList
-          reviews={reviews}
-          basePath={basePath}
-          activeTimestamp={activeTimestamp}
-        />
+        <ReviewSessionList reviews={reviews} basePath={basePath} activeTimestamp={activeTimestamp} />
         <div className="min-w-0">{children}</div>
       </div>
     </div>

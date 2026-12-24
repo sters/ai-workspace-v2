@@ -81,10 +81,7 @@ function PromptForm({
 
 export default function ChatStartPromptsPage() {
   useDocumentTitle("Snippet: Chat");
-  const { data, error, isLoading, mutate } = useSWR<ChatStartPromptsResponse>(
-    "/api/chat-start-prompts",
-    fetcher,
-  );
+  const { data, error, isLoading, mutate } = useSWR<ChatStartPromptsResponse>("/api/chat-start-prompts", fetcher);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -103,7 +100,13 @@ export default function ChatStartPromptsPage() {
         description="Start an Interactive Chat with a saved instruction. Each prompt appears in the Start Chat menu under its title."
         action={
           !creating ? (
-            <Button variant="outline-muted" onClick={() => { setCreating(true); setEditingId(null); }}>
+            <Button
+              variant="outline-muted"
+              onClick={() => {
+                setCreating(true);
+                setEditingId(null);
+              }}
+            >
               New Prompt
             </Button>
           ) : undefined
@@ -114,7 +117,8 @@ export default function ChatStartPromptsPage() {
         <Card className="mb-4 text-sm">
           <h2 className="font-semibold">Common prompt (read-only)</h2>
           <p className="mt-1 text-muted-foreground">
-            Every session started from the menu opens with this message, with the selected prompt&apos;s content in place of the placeholder at the end.
+            Every session started from the menu opens with this message, with the selected prompt&apos;s content in
+            place of the placeholder at the end.
           </p>
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">
             {data.basePrompt}
@@ -173,7 +177,13 @@ export default function ChatStartPromptsPage() {
                     <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{prompt.content}</p>
                   </div>
                   <div className="flex shrink-0 gap-2">
-                    <Button variant="outline-muted" onClick={() => { setEditingId(prompt.id); setCreating(false); }}>
+                    <Button
+                      variant="outline-muted"
+                      onClick={() => {
+                        setEditingId(prompt.id);
+                        setCreating(false);
+                      }}
+                    >
                       Edit
                     </Button>
                     <Button variant="destructive-sm" onClick={() => handleDelete(prompt.id)}>

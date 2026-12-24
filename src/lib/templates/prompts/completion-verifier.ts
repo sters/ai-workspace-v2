@@ -15,14 +15,26 @@ export const COMPLETION_VERIFICATION_SCHEMA = {
   properties: {
     requirements: {
       type: "array",
-      description: "One entry per requirement verified: every Acceptance Criteria checkbox, plus any requirement from the README or a linked ticket the checkboxes do not already cover.",
+      description:
+        "One entry per requirement verified: every Acceptance Criteria checkbox, plus any requirement from the README or a linked ticket the checkboxes do not already cover.",
       items: {
         type: "object",
         properties: {
-          requirement: { type: "string", description: "The requirement, worded closely enough to locate it in the README." },
-          kind: { type: "string", enum: ["auto", "manual"], description: "The criterion's tag; untagged counts as `auto`." },
+          requirement: {
+            type: "string",
+            description: "The requirement, worded closely enough to locate it in the README.",
+          },
+          kind: {
+            type: "string",
+            enum: ["auto", "manual"],
+            description: "The criterion's tag; untagged counts as `auto`.",
+          },
           status: { type: "string", enum: ["SATISFIED", "PARTIAL", "UNSATISFIED", "PENDING-HUMAN"] },
-          evidence: { type: "string", description: "`file:line`, test name or report line backing the status; for PARTIAL / UNSATISFIED, what is missing and where you looked." },
+          evidence: {
+            type: "string",
+            description:
+              "`file:line`, test name or report line backing the status; for PARTIAL / UNSATISFIED, what is missing and where you looked.",
+          },
           notes: { type: "string" },
         },
         required: ["requirement", "kind", "status", "evidence"],
@@ -43,7 +55,11 @@ export const COMPLETION_VERIFICATION_SCHEMA = {
         additionalProperties: false,
       },
     },
-    recommendations: { type: "array", items: { type: "string" }, description: "Concrete next steps for what is not done. Empty when everything is." },
+    recommendations: {
+      type: "array",
+      items: { type: "string" },
+      description: "Concrete next steps for what is not done. Empty when everything is.",
+    },
   },
   required: ["requirements", "todoItems", "recommendations"],
   additionalProperties: false,
@@ -83,7 +99,8 @@ ${REPO_SEARCH_EFFICIENCY}
 
 ${worktreeCdRules({
   examples: "`git diff` (for specific file content)",
-  extra: "Do NOT re-run `git log` or `git diff --stat` / `--name-only` — those are already provided in the user prompt.",
+  extra:
+    "Do NOT re-run `git log` or `git diff --stat` / `--name-only` — those are already provided in the user prompt.",
 })}
 
 ### Output

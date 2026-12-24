@@ -1,9 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import {
-  workspacePruneSchema,
-  operationPruneSchema,
-  quickCreateWorkspaceSchema,
-} from "@/lib/schemas";
+import { workspacePruneSchema, operationPruneSchema, quickCreateWorkspaceSchema } from "@/lib/schemas";
 
 describe.each([
   ["workspacePruneSchema", workspacePruneSchema],
@@ -42,9 +38,7 @@ describe("quickCreateWorkspaceSchema", () => {
   });
 
   it("accepts a name with no note", () => {
-    expect(
-      quickCreateWorkspaceSchema.safeParse({ name: "login crash", repositories: REPOS }).success,
-    ).toBe(true);
+    expect(quickCreateWorkspaceSchema.safeParse({ name: "login crash", repositories: REPOS }).success).toBe(true);
   });
 
   it("rejects a request with nothing to name the workspace after", () => {

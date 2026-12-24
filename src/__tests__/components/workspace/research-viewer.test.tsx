@@ -3,9 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "bun:test";
 import { stubGlobal } from "@/__tests__/helpers/mocks";
 
 vi.mock("@/lib/router/link", () => ({
-  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
+  default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
 
 import { ResearchViewer } from "@/components/workspace/research-viewer";

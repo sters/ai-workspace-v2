@@ -55,9 +55,7 @@ export function buildCreateTodoPipeline(
         ctx.emitStatus(`Creating TODOs from review for ${children.length} repositories`);
         const results = await ctx.runChildGroup(children);
         const allSuccess = results.every(Boolean);
-        ctx.emitStatus(
-          `TODO planning complete: ${results.filter(Boolean).length}/${results.length} succeeded`,
-        );
+        ctx.emitStatus(`TODO planning complete: ${results.filter(Boolean).length}/${results.length} succeeded`);
 
         return allSuccess;
       },

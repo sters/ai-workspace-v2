@@ -106,11 +106,7 @@ export function ServerCard({
                   >
                     Yes
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setConfirmingDelete(false)}
-                    className="py-0.5"
-                  >
+                  <Button variant="outline" onClick={() => setConfirmingDelete(false)} className="py-0.5">
                     No
                   </Button>
                 </>
@@ -141,9 +137,7 @@ export function ServerCard({
           </code>
         )}
         {"url" in server.config && server.config.url != null && (
-          <span className="text-xs text-gray-500">
-            {String(server.config.url)}
-          </span>
+          <span className="text-xs text-gray-500">{String(server.config.url)}</span>
         )}
       </div>
 

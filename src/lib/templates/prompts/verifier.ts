@@ -59,8 +59,11 @@ ${REPO_SEARCH_EFFICIENCY}`;
 function renderRepos(repos: VerifierInput["repos"]): string {
   return repos.length > 0
     ? repos
-      .map((r) => `### ${r.repoName}\n\n- Worktree: \`${r.worktreePath}\`\n- Base branch: \`${r.baseBranch}\`${r.prUrl ? `\n- Pull request: ${r.prUrl}` : ""}\n\n${r.changes}`)
-      .join("\n\n")
+        .map(
+          (r) =>
+            `### ${r.repoName}\n\n- Worktree: \`${r.worktreePath}\`\n- Base branch: \`${r.baseBranch}\`${r.prUrl ? `\n- Pull request: ${r.prUrl}` : ""}\n\n${r.changes}`,
+        )
+        .join("\n\n")
     : "(no repositories on disk)";
 }
 
@@ -105,8 +108,16 @@ export const VERIFY_REVIEW_SCHEMA = {
         properties: {
           item: { type: "string", description: "The criterion or check, as the README or the report names it." },
           problem: { type: "string", description: "What the report leaves unshown, in one or two sentences." },
-          fix: { type: "string", description: "What the next run should do to show it: the environment, the entry point, the data, what to observe." },
-          needsPerson: { type: "boolean", description: "True when only a person can unblock it: their sign-in, a judgement only they can make, or their approval of a write outside this machine." },
+          fix: {
+            type: "string",
+            description:
+              "What the next run should do to show it: the environment, the entry point, the data, what to observe.",
+          },
+          needsPerson: {
+            type: "boolean",
+            description:
+              "True when only a person can unblock it: their sign-in, a judgement only they can make, or their approval of a write outside this machine.",
+          },
         },
         required: ["item", "problem", "fix", "needsPerson"],
         additionalProperties: false,

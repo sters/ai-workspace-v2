@@ -10,10 +10,7 @@ import { listLatestOperationPerWorkspace } from "../db";
  * against that is *not* a CLI error is an agent's prose — and a report is free
  * to discuss rate limiting without the run having hit one.
  */
-const USAGE_LIMIT_PATTERNS = [
-  /you'?ve hit your[^\n]*\blimit\b/i,
-  /usage limit reached/i,
-];
+const USAGE_LIMIT_PATTERNS = [/you'?ve hit your[^\n]*\blimit\b/i, /usage limit reached/i];
 
 /** Whether an operation's last result is the CLI reporting an exhausted allowance. */
 export function isUsageLimitMessage(content: string | undefined): boolean {

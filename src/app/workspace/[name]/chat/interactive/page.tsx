@@ -10,9 +10,7 @@ export default function ChatInteractivePage() {
   // What the page that navigated here asked for — a task, a topic, a chat
   // variant. Read without consuming, and cleared only once a session has it,
   // so a reload before then still applies it and a reload after resumes.
-  const [handoff] = useState(() =>
-    typeof window === "undefined" ? null : peekChatHandoff(name),
-  );
+  const [handoff] = useState(() => (typeof window === "undefined" ? null : peekChatHandoff(name)));
   const onHandoffDelivered = useCallback(() => clearChatHandoff(name), [name]);
 
   return (

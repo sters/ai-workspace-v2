@@ -57,7 +57,13 @@ export async function getIncrementalChanges(
   worktreePath: string,
   baseBranch: string,
   sinceSha: string,
-): Promise<{ sinceSha: string; changedFiles: string; diffStat: string; commitLog: string; hasChanges: boolean } | null> {
+): Promise<{
+  sinceSha: string;
+  changedFiles: string;
+  diffStat: string;
+  commitLog: string;
+  hasChanges: boolean;
+} | null> {
   if (!sinceSha.trim()) return null;
 
   // Ancestry, not mere existence: a rebased or force-pushed baseline still
@@ -71,9 +77,7 @@ export async function getIncrementalChanges(
 
   const branchPaths = await (async () => {
     try {
-      return (await execArgs([
-        "git", "-C", worktreePath, "diff", "--name-only", `origin/${baseBranch}...HEAD`,
-      ]))
+      return (await execArgs(["git", "-C", worktreePath, "diff", "--name-only", `origin/${baseBranch}...HEAD`]))
         .split("\n")
         .map((l) => l.trim())
         .filter((l) => l !== "");
@@ -82,14 +86,14 @@ export async function getIncrementalChanges(
     }
   })();
 
-  const pathspec =
-    branchPaths.length > 0 && branchPaths.length <= MAX_PATHSPEC_ENTRIES
-      ? ["--", ...branchPaths]
-      : [];
+  const pathspec = branchPaths.length > 0 && branchPaths.length <= MAX_PATHSPEC_ENTRIES ? ["--", ...branchPaths] : [];
 
   const run = async (args: string[]): Promise<string> => {
-    try { return await execArgs(["git", "-C", worktreePath, ...args]); }
-    catch { return ""; }
+    try {
+      return await execArgs(["git", "-C", worktreePath, ...args]);
+    } catch {
+      return "";
+    }
   };
 
   const [changedFiles, diffStat, commitLog] = await Promise.all([
@@ -121,12 +125,19 @@ export async function getRepoChanges(
     await exec(`git -C "${worktreePath}" fetch origin "${baseBranch}"`);
   } catch (err) {
     console.debug("[pr] fetch baseBranch failed, trying fetch all:", err);
-    try { await exec(`git -C "${worktreePath}" fetch origin`); } catch { /* ignore fetch fallback */ }
+    try {
+      await exec(`git -C "${worktreePath}" fetch origin`);
+    } catch {
+      /* ignore fetch fallback */
+    }
   }
 
   const read = async (cmd: string, fallback: string): Promise<string> => {
-    try { return await exec(`git -C "${worktreePath}" ${cmd}`); }
-    catch { return fallback; }
+    try {
+      return await exec(`git -C "${worktreePath}" ${cmd}`);
+    } catch {
+      return fallback;
+    }
   };
 
   const [currentBranch, changedFiles, diffStat, commitLog, incremental] = await Promise.all([

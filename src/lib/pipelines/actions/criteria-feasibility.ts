@@ -53,7 +53,9 @@ export async function prepareCriteriaFeasibility(ws: string): Promise<{
     addDirs: repos.map((r) => r.worktreePath),
     allowedTools: READ_ONLY_TOOLS,
     appendSystemPromptFile: await ensureSystemPrompt(wsPath, "criteria-feasibility"),
-    onResultText: (text) => { resultText = text; },
+    onResultText: (text) => {
+      resultText = text;
+    },
     skipAskUserQuestion: true,
   };
 

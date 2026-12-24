@@ -6,23 +6,16 @@ import { UnifiedDiffViewer } from "@/components/shared/content/unified-diff-view
 import { StatusText } from "@/components/shared/feedback/status-text";
 import { parseDiffByFile, type FileDiffEntry } from "@/lib/unified-diff";
 
-function CommitDiff({
-  workspaceName,
-  hash,
-}: {
-  workspaceName: string;
-  hash: string;
-}) {
+function CommitDiff({ workspaceName, hash }: { workspaceName: string; hash: string }) {
   const [diff, setDiff] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(
-      `/api/workspaces/${encodeURIComponent(workspaceName)}/history/${encodeURIComponent(hash)}`,
-      { signal: controller.signal }
-    )
+    fetch(`/api/workspaces/${encodeURIComponent(workspaceName)}/history/${encodeURIComponent(hash)}`, {
+      signal: controller.signal,
+    })
       .then((r) => {
         if (!r.ok) throw new Error("fetch failed");
         return r.json();
@@ -44,7 +37,11 @@ function CommitDiff({
   }
 
   if (error || diff === null) {
-    return <StatusText variant="error" className="py-2 text-xs">Failed to load diff.</StatusText>;
+    return (
+      <StatusText variant="error" className="py-2 text-xs">
+        Failed to load diff.
+      </StatusText>
+    );
   }
 
   if (diff.trim() === "") {
@@ -78,27 +75,17 @@ function FileDiffList({ files }: { files: FileDiffEntry[] }) {
   return (
     <div className="mt-2 space-y-1">
       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-        <span>{files.length} file{files.length !== 1 ? "s" : ""} changed</span>
-        <span className="text-green-500">
-          +{files.reduce((s, f) => s + f.additions, 0)}
+        <span>
+          {files.length} file{files.length !== 1 ? "s" : ""} changed
         </span>
-        <span className="text-red-500">
-          -{files.reduce((s, f) => s + f.deletions, 0)}
-        </span>
+        <span className="text-green-500">+{files.reduce((s, f) => s + f.additions, 0)}</span>
+        <span className="text-red-500">-{files.reduce((s, f) => s + f.deletions, 0)}</span>
         <span className="ml-auto flex gap-1">
-          <button
-            type="button"
-            className="hover:text-foreground transition-colors"
-            onClick={expandAll}
-          >
+          <button type="button" className="hover:text-foreground transition-colors" onClick={expandAll}>
             Expand all
           </button>
           <span>/</span>
-          <button
-            type="button"
-            className="hover:text-foreground transition-colors"
-            onClick={collapseAll}
-          >
+          <button type="button" className="hover:text-foreground transition-colors" onClick={collapseAll}>
             Collapse all
           </button>
         </span>
@@ -161,17 +148,12 @@ export function HistoryTimeline({ workspaceName }: { workspaceName: string }) {
             <div className="flex-1">
               <p className="text-sm">{entry.message}</p>
               <p className="text-xs text-muted-foreground">
-                {entry.hash.slice(0, 7)} &middot;{" "}
-                {new Date(entry.date).toLocaleString()}
+                {entry.hash.slice(0, 7)} &middot; {new Date(entry.date).toLocaleString()}
               </p>
             </div>
-            <span className="text-xs self-center">
-              {expandedHash === entry.hash ? "\u25B2" : "\u25BC"}
-            </span>
+            <span className="text-xs self-center">{expandedHash === entry.hash ? "\u25B2" : "\u25BC"}</span>
           </Button>
-          {expandedHash === entry.hash && (
-            <CommitDiff workspaceName={workspaceName} hash={entry.hash} />
-          )}
+          {expandedHash === entry.hash && <CommitDiff workspaceName={workspaceName} hash={entry.hash} />}
         </div>
       ))}
       {hasMore && (

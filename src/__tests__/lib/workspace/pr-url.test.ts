@@ -55,10 +55,9 @@ describe("extractPrUrls", () => {
   });
 
   it("deduplicates same PR URL appearing multiple times", async () => {
-    const text = [
-      "https://github.com/acme/widgets/pull/42",
-      "same PR: https://github.com/acme/widgets/pull/42",
-    ].join("\n");
+    const text = ["https://github.com/acme/widgets/pull/42", "same PR: https://github.com/acme/widgets/pull/42"].join(
+      "\n",
+    );
     const result = extractPrUrls(text);
     expect(result).toHaveLength(1);
   });

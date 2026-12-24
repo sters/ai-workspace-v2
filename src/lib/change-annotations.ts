@@ -29,37 +29,33 @@ export function fileAnnotations(
 ): ChangeAnnotation[] {
   const fromReview = sources.findings
     .filter((f) => f.repoName === repo.repoName && f.path === filePath)
-    .map(
-      (f): ChangeAnnotation => ({
-        key: `review:${f.id}`,
-        source: "review",
-        line: f.line,
-        startLine: f.startLine,
-        side: f.side,
-        severity: f.severity,
-        heading: f.title,
-        body: f.suggestion ? `${f.body}\n\n\`\`\`\n${f.suggestion}\n\`\`\`` : f.body,
-        url: null,
-      }),
-    );
+    .map((f): ChangeAnnotation => ({
+      key: `review:${f.id}`,
+      source: "review",
+      line: f.line,
+      startLine: f.startLine,
+      side: f.side,
+      severity: f.severity,
+      heading: f.title,
+      body: f.suggestion ? `${f.body}\n\n\`\`\`\n${f.suggestion}\n\`\`\`` : f.body,
+      url: null,
+    }));
   const fromPr = sources.prThreads
     .filter((r) => r.repoName === repo.repoName)
     .flatMap((r) => r.threads)
     .filter((t) => t.kind === "review-thread" && !t.isResolved && t.path === filePath && t.comments.length > 0)
-    .map(
-      (t): ChangeAnnotation => ({
-        key: `pr:${t.id}`,
-        source: "pr",
-        line: t.line,
-        startLine: null,
-        // The thread read carries no side, and most threads are on the new code.
-        side: "RIGHT",
-        severity: null,
-        heading: t.comments[0].author,
-        body: t.comments.map((c, i) => (i === 0 ? c.body : `**${c.author}**: ${c.body}`)).join("\n\n"),
-        url: t.comments[0].url,
-      }),
-    );
+    .map((t): ChangeAnnotation => ({
+      key: `pr:${t.id}`,
+      source: "pr",
+      line: t.line,
+      startLine: null,
+      // The thread read carries no side, and most threads are on the new code.
+      side: "RIGHT",
+      severity: null,
+      heading: t.comments[0].author,
+      body: t.comments.map((c, i) => (i === 0 ? c.body : `**${c.author}**: ${c.body}`)).join("\n\n"),
+      url: t.comments[0].url,
+    }));
   return [...fromReview, ...fromPr];
 }
 

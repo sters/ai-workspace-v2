@@ -16,18 +16,9 @@ import { ARTIFACT_MAX_BYTES } from "@/lib/constants";
 import { formatBytes } from "@/lib/utils";
 import type { ReviewFileRef } from "@/types/workspace";
 
-export function ReviewDetail({
-  workspaceName,
-  timestamp,
-}: {
-  workspaceName: string;
-  timestamp: string;
-}) {
+export function ReviewDetail({ workspaceName, timestamp }: { workspaceName: string; timestamp: string }) {
   const [instruction, setInstruction] = useState("");
-  const { summary, files, isLoading } = useReviewDetail(
-    workspaceName,
-    timestamp
-  );
+  const { summary, files, isLoading } = useReviewDetail(workspaceName, timestamp);
   const { workspace } = useWorkspace(workspaceName);
   const { isWorkspaceRunning } = useRunningOperations();
   const isRunning = isWorkspaceRunning(workspaceName);
@@ -90,12 +81,7 @@ export function ReviewDetail({
       {files && files.length > 0 && (
         <div className="space-y-4">
           {files.map((f) => (
-            <ReviewReportSection
-              key={f.name}
-              workspaceName={workspaceName}
-              timestamp={timestamp}
-              file={f}
-            />
+            <ReviewReportSection key={f.name} workspaceName={workspaceName} timestamp={timestamp} file={f} />
           ))}
         </div>
       )}
@@ -129,37 +115,22 @@ function ReviewReportSection({
         className="flex cursor-pointer items-baseline justify-between gap-3 px-4 py-2 font-medium hover:bg-accent"
       >
         <span className="min-w-0 break-all">{file.name}</span>
-        <span className="shrink-0 text-xs font-normal text-muted-foreground">
-          {formatBytes(file.size)}
-        </span>
+        <span className="shrink-0 text-xs font-normal text-muted-foreground">{formatBytes(file.size)}</span>
       </summary>
       {isOpen && (
         <div className="border-t px-4 py-3">
-          <ReviewReportBody
-            workspaceName={workspaceName}
-            relPath={`reviews/${timestamp}/${file.name}`}
-          />
+          <ReviewReportBody workspaceName={workspaceName} relPath={`reviews/${timestamp}/${file.name}`} />
         </div>
       )}
     </details>
   );
 }
 
-function ReviewReportBody({
-  workspaceName,
-  relPath,
-}: {
-  workspaceName: string;
-  relPath: string;
-}) {
+function ReviewReportBody({ workspaceName, relPath }: { workspaceName: string; relPath: string }) {
   const { file, isLoading, error } = useArtifactFile(workspaceName, relPath);
 
   if (error || (!file && !isLoading)) {
-    return (
-      <StatusText>
-        This report could not be read. A running review may have rewritten it.
-      </StatusText>
-    );
+    return <StatusText>This report could not be read. A running review may have rewritten it.</StatusText>;
   }
   if (!file) return <StatusText>Loading...</StatusText>;
   if (file.kind === "binary") {

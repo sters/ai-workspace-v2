@@ -7,11 +7,7 @@
  */
 
 import path from "node:path";
-import type {
-  PrThreadValidation,
-  PrThreadVerdict,
-  PrValidationStore,
-} from "@/types/pull-request";
+import type { PrThreadValidation, PrThreadVerdict, PrValidationStore } from "@/types/pull-request";
 
 const VERDICTS: readonly PrThreadVerdict[] = ["valid", "invalid", "unclear"];
 
@@ -47,9 +43,7 @@ function normalizeEntry(threadId: string, raw: unknown): PrThreadValidation | nu
     interpretation: str(entry.interpretation),
     reasoning: str(entry.reasoning),
     recommendation: str(entry.recommendation),
-    evidence: Array.isArray(entry.evidence)
-      ? entry.evidence.filter((e): e is string => typeof e === "string")
-      : [],
+    evidence: Array.isArray(entry.evidence) ? entry.evidence.filter((e): e is string => typeof e === "string") : [],
     validatedAt: str(entry.validatedAt),
   };
 }
@@ -81,10 +75,7 @@ export function parseValidationStore(raw: string): PrValidationStore {
  * the newer read of the code is the better one — while threads the run was not
  * asked about are left alone.
  */
-export function mergeValidations(
-  store: PrValidationStore | undefined,
-  fresh: PrThreadValidation[],
-): PrValidationStore {
+export function mergeValidations(store: PrValidationStore | undefined, fresh: PrThreadValidation[]): PrValidationStore {
   const validations = { ...(store?.validations ?? {}) };
   for (const entry of fresh) {
     if (!entry.threadId) continue;
@@ -104,12 +95,8 @@ export async function readPrValidations(wsPath: string): Promise<PrValidationSto
 }
 
 /** Merge verdicts into the workspace's store and persist. Returns the new store. */
-export async function writePrValidations(
-  wsPath: string,
-  fresh: PrThreadValidation[],
-): Promise<PrValidationStore> {
+export async function writePrValidations(wsPath: string, fresh: PrThreadValidation[]): Promise<PrValidationStore> {
   const merged = mergeValidations(await readPrValidations(wsPath), fresh);
   await Bun.write(getPrValidationsPath(wsPath), `${JSON.stringify(merged, null, 2)}\n`);
   return merged;
 }
-

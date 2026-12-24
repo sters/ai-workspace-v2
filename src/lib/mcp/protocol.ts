@@ -55,7 +55,10 @@ function toolResult(data: unknown, isError: boolean) {
 async function callTool(tool: McpTool, rawArgs: unknown) {
   const parsed = tool.input.safeParse(rawArgs ?? {});
   if (!parsed.success) {
-    return toolResult(parsed.error.issues.map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join("; "), true);
+    return toolResult(
+      parsed.error.issues.map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join("; "),
+      true,
+    );
   }
   try {
     const { data, isError } = await tool.call(parsed.data);

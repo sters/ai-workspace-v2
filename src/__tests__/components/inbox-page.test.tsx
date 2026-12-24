@@ -14,9 +14,23 @@ const { default: InboxPage } = await import("@/app/(tools)/inbox/page");
 
 function item(id: number, over: Partial<InboxListItem>): InboxListItem {
   return {
-    id, source: "slack", key: String(id), section: "personal", workspace: null, title: `#chan-${id}`, url: null, meta: {},
-    reasons: [], reasonsDismissedAt: null, draft: null, draftOperationId: null, updatedAt: "", status: "open",
-    drafting: false, draftFailed: false, entries: [],
+    id,
+    source: "slack",
+    key: String(id),
+    section: "personal",
+    workspace: null,
+    title: `#chan-${id}`,
+    url: null,
+    meta: {},
+    reasons: [],
+    reasonsDismissedAt: null,
+    draft: null,
+    draftOperationId: null,
+    updatedAt: "",
+    status: "open",
+    drafting: false,
+    draftFailed: false,
+    entries: [],
     ...over,
   };
 }

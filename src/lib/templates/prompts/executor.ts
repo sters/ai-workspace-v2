@@ -91,8 +91,7 @@ ${SUBAGENT_DELEGATION_POLICY}
 ${worktreeCdRules({
   examples: "`git status`, `git commit`, `make lint`, etc.",
   forbidden: "`git -C` or `make -C`",
-  extra:
-    "Use Read/Edit with the absolute TODO file path specified in the user prompt to access it.",
+  extra: "Use Read/Edit with the absolute TODO file path specified in the user prompt to access it.",
 })}
 
 ### Bash Sandbox Restrictions

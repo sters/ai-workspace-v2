@@ -25,7 +25,11 @@ describe("group concurrency", () => {
     _resetConfig();
     _setConfigFilePath(null);
     if (tmpConfigPath) {
-      try { fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true }); } catch { /* ignore */ }
+      try {
+        fs.rmSync(path.dirname(tmpConfigPath), { recursive: true, force: true });
+      } catch {
+        /* ignore */
+      }
       tmpConfigPath = null;
     }
   });
@@ -42,9 +46,7 @@ describe("group concurrency", () => {
     // review behind the rest.
     setConfig({});
     expect(getMaxGroupConcurrency()).toBeGreaterThanOrEqual(7);
-    expect(CONFIG_DEFAULTS.operations.maxGroupConcurrency).toBe(
-      getMaxGroupConcurrency(),
-    );
+    expect(CONFIG_DEFAULTS.operations.maxGroupConcurrency).toBe(getMaxGroupConcurrency());
   });
 
   it("is read at call time, not captured at module load", () => {

@@ -61,7 +61,15 @@ export function planPrInbox(input: PrInboxInput): PrInboxPlan {
         : input.legacyHandledAt !== null && e.occurredAt <= input.legacyHandledAt
           ? ({ state: "done", settledBy: "legacy" } as const)
           : ({ state: "open", settledBy: null } as const);
-    return { key: e.url!, author: e.author, authorName: null, body: e.body, url: e.url, occurredAt: e.occurredAt, ...start };
+    return {
+      key: e.url!,
+      author: e.author,
+      authorName: null,
+      body: e.body,
+      url: e.url,
+      occurredAt: e.occurredAt,
+      ...start,
+    };
   });
 
   const reasons: InboxReason[] = [];

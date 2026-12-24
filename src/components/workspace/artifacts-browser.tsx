@@ -1,14 +1,6 @@
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "@/lib/router/navigation";
-import {
-  ChevronDown,
-  ChevronRight,
-  File as FileIcon,
-  FileCode,
-  FileText,
-  Folder,
-  FolderOpen,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, File as FileIcon, FileCode, FileText, Folder, FolderOpen } from "lucide-react";
 import { useArtifacts, useArtifactFile } from "@/hooks/use-workspace";
 import { Callout } from "../shared/containers/callout";
 import { Card } from "../shared/containers/card";
@@ -57,10 +49,9 @@ export function ArtifactsBrowser({ workspaceName }: { workspaceName: string }) {
   }, [entries, overrides, selected]);
 
   const select = (filePath: string) => {
-    router.replace(
-      `/workspace/${encodeURIComponent(workspaceName)}/artifacts?file=${encodeURIComponent(filePath)}`,
-      { scroll: false },
-    );
+    router.replace(`/workspace/${encodeURIComponent(workspaceName)}/artifacts?file=${encodeURIComponent(filePath)}`, {
+      scroll: false,
+    });
   };
 
   if (isLoading && entries.length === 0) {
@@ -81,9 +72,7 @@ export function ArtifactsBrowser({ workspaceName }: { workspaceName: string }) {
                 key={item.path}
                 entry={item}
                 expanded={isExpanded(item)}
-                onToggle={() =>
-                  setOverrides((prev) => ({ ...prev, [item.path]: !isExpanded(item) }))
-                }
+                onToggle={() => setOverrides((prev) => ({ ...prev, [item.path]: !isExpanded(item) }))}
               />
             ) : (
               <FileRow
@@ -117,8 +106,7 @@ function indent(depth: number): React.CSSProperties {
   return { paddingLeft: `${depth * 0.75 + 0.5}rem` };
 }
 
-const ROW_CLASS =
-  "flex w-full items-center gap-1.5 py-1 pr-2 text-left hover:bg-accent";
+const ROW_CLASS = "flex w-full items-center gap-1.5 py-1 pr-2 text-left hover:bg-accent";
 
 function DirectoryRow({
   entry,
@@ -170,15 +158,7 @@ function FileGlyph({ name }: { name: string }) {
   return <FileIcon className={className} />;
 }
 
-function FileRow({
-  entry,
-  active,
-  onSelect,
-}: {
-  entry: ArtifactEntry;
-  active: boolean;
-  onSelect: () => void;
-}) {
+function FileRow({ entry, active, onSelect }: { entry: ArtifactEntry; active: boolean; onSelect: () => void }) {
   return (
     <li>
       <button
@@ -191,21 +171,13 @@ function FileRow({
         <span className="w-3.5 shrink-0" />
         <FileGlyph name={entry.name} />
         <FileName name={entry.name} />
-        <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
-          {formatBytes(entry.size)}
-        </span>
+        <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{formatBytes(entry.size)}</span>
       </button>
     </li>
   );
 }
 
-function ArtifactViewer({
-  workspaceName,
-  filePath,
-}: {
-  workspaceName: string;
-  filePath: string;
-}) {
+function ArtifactViewer({ workspaceName, filePath }: { workspaceName: string; filePath: string }) {
   const { file, isLoading, error } = useArtifactFile(workspaceName, filePath);
   const [showSource, setShowSource] = useState(false);
 
@@ -214,8 +186,7 @@ function ArtifactViewer({
       <Callout variant="error">
         <p className="font-medium">{filePath}</p>
         <p className="text-sm">
-          This artifact could not be read. It may have been removed or rewritten by a
-          running operation.
+          This artifact could not be read. It may have been removed or rewritten by a running operation.
         </p>
       </Callout>
     );
@@ -256,13 +227,7 @@ function ArtifactViewer({
   );
 }
 
-function ArtifactBody({
-  file,
-  showSource,
-}: {
-  file: ArtifactFileContent;
-  showSource: boolean;
-}) {
+function ArtifactBody({ file, showSource }: { file: ArtifactFileContent; showSource: boolean }) {
   if (file.kind === "binary") {
     return (
       <Callout variant="info" className="text-sm">
@@ -294,9 +259,7 @@ function prettyJson(content: string): string {
 function Pre({ children }: { children: string }) {
   return (
     <Card variant="flush" className="overflow-x-auto p-3">
-      <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
-        {children}
-      </pre>
+      <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">{children}</pre>
     </Card>
   );
 }

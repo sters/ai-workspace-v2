@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   const parsed = parseBody(inboxReactSchema, await request.json().catch(() => ({})));
   if (!parsed.success) return parsed.response;
   const { itemId, reaction } = parsed.data;
-  if (!listInboxReactions().includes(reaction)) return Response.json({ error: `${reaction} is not an inbox reaction` }, { status: 400 });
+  if (!listInboxReactions().includes(reaction))
+    return Response.json({ error: `${reaction} is not an inbox reaction` }, { status: 400 });
   const item = getInboxItem(itemId);
   const latest = item?.source === "slack" ? item.entries.at(-1) : undefined;
   if (!item || !latest) return Response.json({ error: "Slack inbox item not found" }, { status: 404 });

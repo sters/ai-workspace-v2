@@ -7,13 +7,7 @@ import { killOperation } from "@/lib/api";
 import type { OperationListItem, OperationType } from "@/types/operation";
 
 /** An operation that belongs to no workspace, shown on a page of its own. */
-export function OperationDetail({
-  operation,
-  onRefresh,
-}: {
-  operation: OperationListItem;
-  onRefresh: () => void;
-}) {
+export function OperationDetail({ operation, onRefresh }: { operation: OperationListItem; onRefresh: () => void }) {
   const router = useRouter();
   useDocumentTitle(`Operation: ${operation.type}`);
 
@@ -41,11 +35,7 @@ export function OperationDetail({
 
   return (
     <div>
-      <PageHeader
-        title={operation.type}
-        description={operation.workspace || undefined}
-        onRefresh={onRefresh}
-      />
+      <PageHeader title={operation.type} description={operation.workspace || undefined} onRefresh={onRefresh} />
       <OperationCard
         key={`${operation.id}:${operation.status}`}
         operation={operation}

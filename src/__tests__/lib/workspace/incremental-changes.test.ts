@@ -15,7 +15,13 @@ describe("getIncrementalChanges", () => {
     const result = Bun.spawnSync(["git", "-C", repo, ...args], {
       stdout: "pipe",
       stderr: "pipe",
-      env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "t",
+        GIT_AUTHOR_EMAIL: "t@t",
+        GIT_COMMITTER_NAME: "t",
+        GIT_COMMITTER_EMAIL: "t@t",
+      },
     });
     if (!result.success) throw new Error(result.stderr.toString());
     return result.stdout.toString().trim();
@@ -119,7 +125,11 @@ describe("getIncrementalChanges", () => {
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     git("checkout", "feature");
     // Resolve in favour of the branch so the merge produces a real change.
-    Bun.spawnSync(["git", "-C", repo, "merge", "main", "-m", "Merge main"], { stdout: "pipe", stderr: "pipe", env: process.env });
+    Bun.spawnSync(["git", "-C", repo, "merge", "main", "-m", "Merge main"], {
+      stdout: "pipe",
+      stderr: "pipe",
+      env: process.env,
+    });
     fs.writeFileSync(path.join(repo, "shared.txt"), "resolved\n");
     git("add", "shared.txt");
     git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-m", "resolve conflict");

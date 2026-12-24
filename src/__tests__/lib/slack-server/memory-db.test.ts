@@ -22,16 +22,10 @@ describe("slack-server/memory-db", () => {
 
     const db = new Database(dbPath);
     try {
-      const cols = (db.query("PRAGMA table_info(memories)").all() as Array<{ name: string }>).map(
-        (c) => c.name,
-      );
-      expect(cols).toEqual(
-        expect.arrayContaining(["id", "user_id", "content", "created_at", "updated_at"]),
-      );
+      const cols = (db.query("PRAGMA table_info(memories)").all() as Array<{ name: string }>).map((c) => c.name);
+      expect(cols).toEqual(expect.arrayContaining(["id", "user_id", "content", "created_at", "updated_at"]));
       db.run("INSERT INTO memories (user_id, content) VALUES ('U1', 'likes X')");
-      const rows = db
-        .query("SELECT content FROM memories WHERE user_id = 'U1'")
-        .all() as Array<{ content: string }>;
+      const rows = db.query("SELECT content FROM memories WHERE user_id = 'U1'").all() as Array<{ content: string }>;
       expect(rows).toEqual([{ content: "likes X" }]);
     } finally {
       db.close();

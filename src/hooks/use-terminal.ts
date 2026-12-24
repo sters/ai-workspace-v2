@@ -76,7 +76,7 @@ export function useTerminal(options?: UseTerminalOptions): UseTerminalReturn {
     const imports: [
       typeof import("@xterm/xterm"),
       typeof import("@xterm/addon-fit"),
-      (typeof import("@xterm/addon-web-links") | null),
+      typeof import("@xterm/addon-web-links") | null,
     ] = await Promise.all([
       import("@xterm/xterm"),
       import("@xterm/addon-fit"),
@@ -95,9 +95,7 @@ export function useTerminal(options?: UseTerminalOptions): UseTerminalReturn {
     const fitAddon = new FitAddon();
     fitAddonRef.current = fitAddon;
 
-    const theme = isReadonly
-      ? { ...TERMINAL_THEME, cursor: TERMINAL_THEME.background }
-      : TERMINAL_THEME;
+    const theme = isReadonly ? { ...TERMINAL_THEME, cursor: TERMINAL_THEME.background } : TERMINAL_THEME;
 
     const term = new Terminal({
       cursorBlink: !isReadonly,
@@ -123,7 +121,7 @@ export function useTerminal(options?: UseTerminalOptions): UseTerminalReturn {
     // `term.cols`/`term.rows` straight after awaiting init() to size the PTY
     // (chat's start message, the claude-usage request), and a deferred fit
     // hands them xterm's 80x24 construction default instead.
-    await new Promise<void>(r => requestAnimationFrame(() => r()));
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
     if (termRef.current !== term) return;
     fit();
   }, [options?.readonly, options?.webLinks, dispose, fit]);

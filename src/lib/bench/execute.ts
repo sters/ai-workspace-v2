@@ -78,24 +78,58 @@ async function git(cwd: string, ...args: string[]): Promise<string> {
 
 const fileName = (label: string) => label.replace(/[^\w.-]+/g, "_");
 
-async function runConstraints(worktree: string, baseBranch: string, constraints: RepoConstraint[]): Promise<ConstraintExecResult[]> {
-  const scope = constraints.some((c) => usesScope(c.command)) ? await resolveConstraintScope(worktree, baseBranch) : null;
+async function runConstraints(
+  worktree: string,
+  baseBranch: string,
+  constraints: RepoConstraint[],
+): Promise<ConstraintExecResult[]> {
+  const scope = constraints.some((c) => usesScope(c.command))
+    ? await resolveConstraintScope(worktree, baseBranch)
+    : null;
   const results: ConstraintExecResult[] = [];
   for (const constraint of constraints) {
     const head = expandConstraintCommand(constraint, scope, "head");
     if (head.kind === "skip") {
-      results.push({ label: constraint.label, command: constraint.command, exitCode: null, passed: false, stdout: "", stderr: head.reason, timedOut: false, durationMs: 0, status: "SKIPPED" });
+      results.push({
+        label: constraint.label,
+        command: constraint.command,
+        exitCode: null,
+        passed: false,
+        stdout: "",
+        stderr: head.reason,
+        timedOut: false,
+        durationMs: 0,
+        status: "SKIPPED",
+      });
       continue;
     }
     const r = await execConstraintCommand(head.command, { cwd: worktree });
-    const status = r.timedOut ? "FAIL" : r.exitCode === 0 ? "PASS" : r.exitCode === 126 || r.exitCode === 127 ? "SKIPPED" : "FAIL";
-    results.push({ label: constraint.label, command: constraint.command, ...(head.command !== constraint.command ? { ran: head.command } : {}), ...r, passed: status === "PASS", status });
+    const status = r.timedOut
+      ? "FAIL"
+      : r.exitCode === 0
+        ? "PASS"
+        : r.exitCode === 126 || r.exitCode === 127
+          ? "SKIPPED"
+          : "FAIL";
+    results.push({
+      label: constraint.label,
+      command: constraint.command,
+      ...(head.command !== constraint.command ? { ran: head.command } : {}),
+      ...r,
+      passed: status === "PASS",
+      status,
+    });
   }
   return results;
 }
 
 const brief = (results: ConstraintExecResult[]) =>
-  results.map((r) => ({ label: r.label, status: r.timedOut ? "TIMEOUT" : r.status ?? (r.passed ? "PASS" : "FAIL"), exitCode: r.exitCode, durationMs: r.durationMs }));
+  results.map((r) => ({
+    label: r.label,
+    status: r.timedOut ? "TIMEOUT" : (r.status ?? (r.passed ? "PASS" : "FAIL")),
+    exitCode: r.exitCode,
+    durationMs: r.durationMs,
+  }));
 
 export async function runExecuteBench(input: ExecuteBenchInput): Promise<ExecuteBenchResult | { error: string }> {
   const wsPath = path.join(getWorkspaceDir(), input.workspace);
@@ -107,12 +141,14 @@ export async function runExecuteBench(input: ExecuteBenchInput): Promise<Execute
   const todoName = `TODO-${repo.repoName}.md`;
   const readmeContent = await git(wsPath, "show", `${from}:README.md`);
   const todoContent = await git(wsPath, "show", `${from}:${todoName}`).catch(() => "");
-  if (!parseTodoItems(todoContent).some((i) => i.status !== "completed")) return { error: `${todoName} at ${from.slice(0, 8)} has nothing to do` };
+  if (!parseTodoItems(todoContent).some((i) => i.status !== "completed"))
+    return { error: `${todoName} at ${from.slice(0, 8)} has nothing to do` };
 
   const baseBranch = await resolveRepoBaseBranch(parseReadmeMeta(readmeContent), repo);
   const plannedAt = await git(wsPath, "log", "-n1", "--format=%cI", from);
   const start = input.start ?? (await findPlanStart(repo.worktreePath, plannedAt));
-  if (!start) return { error: `${repo.repoName} has no commit after ${from.slice(0, 8)}; pass --start <repository commit>` };
+  if (!start)
+    return { error: `${repo.repoName} has no commit after ${from.slice(0, 8)}; pass --start <repository commit>` };
   const constraints = parseConstraints(readmeContent).find((c) => c.repoName === repo.repoName)?.constraints ?? [];
   const guidancePath = repoGuidancePath(wsPath, repo.repoName);
   const guidanceFile = Bun.file(guidancePath);
@@ -125,7 +161,14 @@ export async function runExecuteBench(input: ExecuteBenchInput): Promise<Execute
   const withSandbox = async <T>(name: string, fn: (sandboxWs: string, worktree: string) => Promise<T>): Promise<T> => {
     const sandboxWs = path.join(sandboxRoot, name);
     const branch = `aiw-bench/${path.basename(input.outDir)}/${name}`;
-    const worktree = await prepareSandbox({ sourceWorktree: repo.worktreePath, startSha: start, branch, sandboxWsPath: sandboxWs, repoPath: repo.repoPath, files });
+    const worktree = await prepareSandbox({
+      sourceWorktree: repo.worktreePath,
+      startSha: start,
+      branch,
+      sandboxWsPath: sandboxWs,
+      repoPath: repo.repoPath,
+      files,
+    });
     try {
       return await fn(sandboxWs, worktree);
     } finally {
@@ -135,9 +178,14 @@ export async function runExecuteBench(input: ExecuteBenchInput): Promise<Execute
 
   input.onAttempt?.(`baseline: running ${constraints.length} constraint command(s) at ${start.slice(0, 10)}`);
   const baselineResults = await withSandbox("baseline", (_ws, wt) => runConstraints(wt, baseBranch, constraints));
-  await Bun.write(path.join(input.outDir, "baseline.constraints.md"), buildConstraintReport(repo.repoName, baselineResults));
+  await Bun.write(
+    path.join(input.outDir, "baseline.constraints.md"),
+    buildConstraintReport(repo.repoName, baselineResults),
+  );
 
-  const jobs = input.configs.flatMap((config) => Array.from({ length: input.repeats }, (_, i) => ({ config, label: `${config} #${i + 1}` })));
+  const jobs = input.configs.flatMap((config) =>
+    Array.from({ length: input.repeats }, (_, i) => ({ config, label: `${config} #${i + 1}` })),
+  );
   const records: ExecuteAttemptRecord[] = new Array(jobs.length);
   let next = 0;
   const worker = async () => {
@@ -157,15 +205,23 @@ export async function runExecuteBench(input: ExecuteBenchInput): Promise<Execute
           repoGuidance: (await readRepoGuidance(sandboxWs, repo.repoName))?.implementation,
         });
         if (index === 0) await Bun.write(path.join(input.outDir, "prompt.md"), prompt);
-        const run = await runAttempt(`bench-execute-${index}`, prompt, {
-          addDirs: [sandboxWs],
-          appendSystemPromptFile: await ensureSystemPrompt(sandboxWs, "executor"),
-          skipAskUserQuestion: true,
-          model,
-          effort,
-        }, input.ttl ?? "1h", EXECUTE_TIMEOUT_MS);
+        const run = await runAttempt(
+          `bench-execute-${index}`,
+          prompt,
+          {
+            addDirs: [sandboxWs],
+            appendSystemPromptFile: await ensureSystemPrompt(sandboxWs, "executor"),
+            skipAskUserQuestion: true,
+            model,
+            effort,
+          },
+          input.ttl ?? "1h",
+          EXECUTE_TIMEOUT_MS,
+        );
         const outcome = await collectSandboxOutcome(worktree, start);
-        const todoAfter = await Bun.file(path.join(sandboxWs, todoName)).text().catch(() => "");
+        const todoAfter = await Bun.file(path.join(sandboxWs, todoName))
+          .text()
+          .catch(() => "");
         const constraintResults = await runConstraints(worktree, baseBranch, constraints);
 
         const stem = path.join(answersDir, fileName(label));
@@ -176,12 +232,24 @@ export async function runExecuteBench(input: ExecuteBenchInput): Promise<Execute
         const todo: Record<string, number> = {};
         for (const item of parseTodoItems(todoAfter)) todo[item.status] = (todo[item.status] ?? 0) + 1;
         const record: ExecuteAttemptRecord = {
-          label, config, ok: run.ok, costUsd: run.costUsd, durationMs: run.durationMs, outputTokens: run.outputTokens, numTurns: run.numTurns,
-          commits: outcome.commits, uncommitted: outcome.uncommitted, diffStat: outcome.diffStat, todo, constraints: brief(constraintResults),
+          label,
+          config,
+          ok: run.ok,
+          costUsd: run.costUsd,
+          durationMs: run.durationMs,
+          outputTokens: run.outputTokens,
+          numTurns: run.numTurns,
+          commits: outcome.commits,
+          uncommitted: outcome.uncommitted,
+          diffStat: outcome.diffStat,
+          todo,
+          constraints: brief(constraintResults),
         };
         await Bun.write(`${stem}.json`, JSON.stringify(record, null, 2));
         const passed = constraintResults.filter((r) => r.passed).length;
-        input.onAttempt?.(`  ${label.padEnd(30)} ${run.ok ? "ok    " : "FAILED"} $${run.costUsd.toFixed(3)}  ${Math.round(run.durationMs / 1000)}s  ${outcome.commits.length} commit(s)  constraints ${passed}/${constraintResults.length}`);
+        input.onAttempt?.(
+          `  ${label.padEnd(30)} ${run.ok ? "ok    " : "FAILED"} $${run.costUsd.toFixed(3)}  ${Math.round(run.durationMs / 1000)}s  ${outcome.commits.length} commit(s)  constraints ${passed}/${constraintResults.length}`,
+        );
         return record;
       });
     }

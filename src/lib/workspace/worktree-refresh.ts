@@ -46,7 +46,6 @@ export interface WorktreeRefreshResult {
 /** Namespace for pre-reset heads. Outside `refs/heads` and `refs/tags`, so it shows up in neither listing. */
 const BACKUP_REF_PREFIX = "refs/aiw-refresh-backup";
 
-
 function shortSha(sha: string): string {
   return sha.slice(0, 8);
 }
@@ -211,9 +210,7 @@ export function summarizeWorktreeRefresh(results: WorktreeRefreshResult[]): stri
   ].filter(Boolean);
 
   const headline =
-    moved.length === 0 && warnings.length === 0
-      ? "Every worktree was already at its tracked branch"
-      : parts.join(", ");
+    moved.length === 0 && warnings.length === 0 ? "Every worktree was already at its tracked branch" : parts.join(", ");
 
   return [headline, "", ...results.map((r) => `- ${r.detail}`)].join("\n");
 }

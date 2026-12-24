@@ -21,7 +21,11 @@ const port = Number(process.env.AIW_PORT || "3741");
 
 async function gitHash(): Promise<string> {
   try {
-    const proc = Bun.spawn(["git", "rev-parse", "--short", "HEAD"], { cwd: projectDir, stdout: "pipe", stderr: "ignore" });
+    const proc = Bun.spawn(["git", "rev-parse", "--short", "HEAD"], {
+      cwd: projectDir,
+      stdout: "pipe",
+      stderr: "ignore",
+    });
     return (await new Response(proc.stdout).text()).trim() || "unknown";
   } catch {
     return "unknown";

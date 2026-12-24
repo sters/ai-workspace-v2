@@ -14,13 +14,7 @@ export const SELECT_TRIAGE_PARAM = "triage";
  * Pull Requests tab and only fills its selection, so the comments and checks
  * can be read before the existing Triage starts.
  */
-export function WorkspaceSuggestions({
-  workspaceName,
-  onArchive,
-}: {
-  workspaceName: string;
-  onArchive: () => void;
-}) {
+export function WorkspaceSuggestions({ workspaceName, onArchive }: { workspaceName: string; onArchive: () => void }) {
   const { suggestions, dismiss } = usePrSuggestions(workspaceName);
   const { isWorkspaceRunning } = useRunningOperations();
   const startAndNavigate = useStartAndNavigate(workspaceName);

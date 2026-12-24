@@ -203,13 +203,7 @@ describe("mergeConfig", () => {
 
 describe("getConfig", () => {
   const savedEnv: Record<string, string | undefined> = {};
-  const envKeys = [
-    "AIW_WORKSPACE_ROOT",
-    "AIW_PORT",
-    "AIW_CHAT_PORT",
-    "AIW_CLAUDE_PATH",
-    "AIW_DISABLE_ACCESS_LOG",
-  ];
+  const envKeys = ["AIW_WORKSPACE_ROOT", "AIW_PORT", "AIW_CHAT_PORT", "AIW_CLAUDE_PATH", "AIW_DISABLE_ACCESS_LOG"];
 
   beforeEach(() => {
     _resetConfig();
@@ -268,12 +262,7 @@ describe("getConfig", () => {
 
 describe("getOperationConfig", () => {
   const savedEnv: Record<string, string | undefined> = {};
-  const envKeys = [
-    "AIW_WORKSPACE_ROOT",
-    "AIW_PORT",
-    "AIW_CHAT_PORT",
-    "AIW_CLAUDE_PATH",
-  ];
+  const envKeys = ["AIW_WORKSPACE_ROOT", "AIW_PORT", "AIW_CHAT_PORT", "AIW_CLAUDE_PATH"];
 
   beforeEach(() => {
     _resetConfig();
@@ -369,11 +358,7 @@ describe("ensureConfigFile", () => {
 
 describe("migrateConfigContent", () => {
   it("adds missing nested key as comment at end of section", () => {
-    const content = [
-      "operations:",
-      "  maxConcurrent: 3",
-      "",
-    ].join("\n");
+    const content = ["operations:", "  maxConcurrent: 3", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("#   batchSize:");
     expect(result).toContain("#   claudeTimeoutMinutes:");
@@ -385,55 +370,35 @@ describe("migrateConfigContent", () => {
   });
 
   it("comments out unknown active top-level key", () => {
-    const content = [
-      "unknownSetting: value",
-      "editor: code {path}",
-      "",
-    ].join("\n");
+    const content = ["unknownSetting: value", "editor: code {path}", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("# unknownSetting: value");
     expect(result).toContain("editor: code {path}");
   });
 
   it("comments out unknown active nested key", () => {
-    const content = [
-      "operations:",
-      "  maxConcurrent: 3",
-      "  oldSetting: true",
-      "",
-    ].join("\n");
+    const content = ["operations:", "  maxConcurrent: 3", "  oldSetting: true", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("#   oldSetting: true");
     expect(result).toContain("  maxConcurrent: 3");
   });
 
   it("preserves active known keys unchanged", () => {
-    const content = [
-      "editor: vim {path}",
-      "terminal: open -a iTerm {path}",
-      "",
-    ].join("\n");
+    const content = ["editor: vim {path}", "terminal: open -a iTerm {path}", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("editor: vim {path}");
     expect(result).toContain("terminal: open -a iTerm {path}");
   });
 
   it("preserves commented known keys unchanged", () => {
-    const content = [
-      "# editor: code {path}",
-      "# terminal: open -a Terminal {path}",
-      "",
-    ].join("\n");
+    const content = ["# editor: code {path}", "# terminal: open -a Terminal {path}", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("# editor: code {path}");
     expect(result).toContain("# terminal: open -a Terminal {path}");
   });
 
   it("adds missing section with all its keys", () => {
-    const content = [
-      "editor: code {path}",
-      "",
-    ].join("\n");
+    const content = ["editor: code {path}", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("# operations:");
     expect(result).toContain("#   maxConcurrent:");
@@ -445,12 +410,7 @@ describe("migrateConfigContent", () => {
   });
 
   it("comments out children of unknown section header", () => {
-    const content = [
-      "oldSection:",
-      "  oldChild: value",
-      "  anotherChild: 42",
-      "",
-    ].join("\n");
+    const content = ["oldSection:", "  oldChild: value", "  anotherChild: 42", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("# oldSection:");
     expect(result).toContain("#   oldChild: value");
@@ -458,13 +418,7 @@ describe("migrateConfigContent", () => {
   });
 
   it("preserves user comments and blank lines", () => {
-    const content = [
-      "# ai-workspace configuration",
-      "# My custom note",
-      "",
-      "editor: vim {path}",
-      "",
-    ].join("\n");
+    const content = ["# ai-workspace configuration", "# My custom note", "", "editor: vim {path}", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("# ai-workspace configuration");
     expect(result).toContain("# My custom note");
@@ -547,8 +501,8 @@ describe("migrateConfigContent", () => {
       "",
       "slack:",
       "  enabled: false",
-      "  botToken: \"{ENV:AIW_SLACK_BOT_TOKEN}\"",
-      "  appToken: \"{ENV:AIW_SLACK_APP_TOKEN}\"",
+      '  botToken: "{ENV:AIW_SLACK_BOT_TOKEN}"',
+      '  appToken: "{ENV:AIW_SLACK_APP_TOKEN}"',
       "  allowedUserIds: []",
       "  chatModel: sonnet",
       "  chatEffort: medium",
@@ -558,7 +512,7 @@ describe("migrateConfigContent", () => {
       "  memoryEnabled: true",
       "  inboxUserId: null",
       "  inboxBroadcastMentions: false",
-      "  userToken: \"\"",
+      '  userToken: ""',
       "",
     ].join("\n");
     const result = migrateConfigContent(content);
@@ -566,13 +520,7 @@ describe("migrateConfigContent", () => {
   });
 
   it("adds missing keys to partially filled section", () => {
-    const content = [
-      "server:",
-      "  port: 9999",
-      "",
-      "editor: code {path}",
-      "",
-    ].join("\n");
+    const content = ["server:", "  port: 9999", "", "editor: code {path}", ""].join("\n");
     const result = migrateConfigContent(content);
     expect(result).toContain("#   chatPort:");
     expect(result).toContain("  port: 9999");

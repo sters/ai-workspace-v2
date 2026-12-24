@@ -5,9 +5,7 @@ import type { TodoItem } from "@/types/workspace";
 
 // Mock the MarkdownRenderer since it has heavy dependencies (react-markdown)
 vi.mock("@/components/shared/content/markdown-renderer", () => ({
-  MarkdownRenderer: ({ content }: { content: string }) => (
-    <div data-testid="markdown-renderer">{content}</div>
-  ),
+  MarkdownRenderer: ({ content }: { content: string }) => <div data-testid="markdown-renderer">{content}</div>,
 }));
 
 describe("TodoItemRow", () => {
@@ -30,7 +28,7 @@ describe("TodoItemRow", () => {
         item={makeItem({
           children: ["Detail line 1", "Detail line 2"],
         })}
-      />
+      />,
     );
     const renderer = screen.getByTestId("markdown-renderer");
     expect(renderer).toBeInTheDocument();
@@ -38,9 +36,7 @@ describe("TodoItemRow", () => {
   });
 
   it("applies indent via paddingLeft style", () => {
-    const { container } = render(
-      <TodoItemRow item={makeItem({ indent: 4 })} />
-    );
+    const { container } = render(<TodoItemRow item={makeItem({ indent: 4 })} />);
     const styledDiv = container.querySelector("[style]");
     expect(styledDiv).not.toBeNull();
     // indent * 0.75 + 0.5 = 4 * 0.75 + 0.5 = 3.5rem

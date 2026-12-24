@@ -77,10 +77,7 @@ export function insertNotificationLog(entry: {
   });
 }
 
-export function getNotificationLogs(
-  limit = 50,
-  offset = 0,
-): { logs: NotificationLog[]; total: number } {
+export function getNotificationLogs(limit = 50, offset = 0): { logs: NotificationLog[]; total: number } {
   const db = getDb();
   const s = stmts(db);
   const rows = s.list.all({ $limit: limit, $offset: offset }) as NotificationLogRow[];

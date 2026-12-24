@@ -93,11 +93,7 @@ export function workspaceDirName(input: {
  * is re-parsed here rather than the naming inputs being threaded through.
  * `fallbackDateStamp` is used when the name carries no date suffix.
  */
-export function deriveBranchName(
-  workspaceName: string,
-  repoAlias: string,
-  fallbackDateStamp: string,
-): string {
+export function deriveBranchName(workspaceName: string, repoAlias: string, fallbackDateStamp: string): string {
   const parts = workspaceName.split("-");
   const taskType = parts[0];
   const date = workspaceName.match(/(\d{8})$/)?.[1] ?? fallbackDateStamp;
@@ -110,17 +106,11 @@ export function deriveBranchName(
       .replace(new RegExp(`^${taskType}-${ticketId}-`), "")
       .replace(new RegExp(`-${date}$`), "");
   } else {
-    description = workspaceName
-      .replace(new RegExp(`^${taskType}-`), "")
-      .replace(new RegExp(`-${date}$`), "");
+    description = workspaceName.replace(new RegExp(`^${taskType}-`), "").replace(new RegExp(`-${date}$`), "");
   }
 
   if (ticketId) {
-    return repoAlias
-      ? `${taskType}/${ticketId}-${description}-${repoAlias}`
-      : `${taskType}/${ticketId}-${description}`;
+    return repoAlias ? `${taskType}/${ticketId}-${description}-${repoAlias}` : `${taskType}/${ticketId}-${description}`;
   }
-  return repoAlias
-    ? `${taskType}/${description}-${repoAlias}`
-    : `${taskType}/${description}-${date}`;
+  return repoAlias ? `${taskType}/${description}-${repoAlias}` : `${taskType}/${description}-${date}`;
 }

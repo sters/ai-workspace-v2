@@ -20,8 +20,7 @@ import type { FindingGrounding, ReviewFinding } from "@/types/review-findings";
 const MAX_COMMENT_CHARS = 800;
 
 function quote(text: string): string {
-  const trimmed =
-    text.length > MAX_COMMENT_CHARS ? `${text.slice(0, MAX_COMMENT_CHARS).trimEnd()}…` : text;
+  const trimmed = text.length > MAX_COMMENT_CHARS ? `${text.slice(0, MAX_COMMENT_CHARS).trimEnd()}…` : text;
   return trimmed
     .split("\n")
     .map((line) => `> ${line}`)
@@ -36,10 +35,7 @@ function quote(text: string): string {
  * A finding whose review session has since been pruned still yields an ask from
  * the comment alone — the ask is on the PR either way.
  */
-export function formatPostedAsk(input: {
-  grounding: FindingGrounding;
-  finding: ReviewFinding | undefined;
-}): string {
+export function formatPostedAsk(input: { grounding: FindingGrounding; finding: ReviewFinding | undefined }): string {
   const { grounding, finding } = input;
   const location = finding
     ? `${finding.path}:${finding.line ?? "(file)"} — ${finding.title}`
@@ -113,7 +109,9 @@ export async function collectPostedAsks(workspace: string): Promise<Map<string, 
   const wsPath = path.join(getWorkspaceDir(), workspace);
   const store = await readFindingGroundings(wsPath);
   const postedIds = new Set(
-    Object.values(store.groundings).filter((g) => g.posted).map((g) => g.findingId),
+    Object.values(store.groundings)
+      .filter((g) => g.posted)
+      .map((g) => g.findingId),
   );
   if (postedIds.size === 0) return new Map();
 

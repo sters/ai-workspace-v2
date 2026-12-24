@@ -18,12 +18,17 @@ export function useArchiveToggle(onDone: () => void) {
     const res = await fetch(
       `/api/workspaces/${encodeURIComponent(name)}/archive`,
       closeOpenPrs
-        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ closeOpenPrs: true }) }
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ closeOpenPrs: true }),
+          }
         : { method: "POST" },
     );
-    const body = (await res.json().catch(() => null)) as
-      | { error?: string; openPullRequests?: OpenPullRequestInfo[] }
-      | null;
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+      openPullRequests?: OpenPullRequestInfo[];
+    } | null;
     if (res.status === 409 && body?.openPullRequests) {
       setPending({ name, prs: body.openPullRequests });
       return;

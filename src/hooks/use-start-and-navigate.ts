@@ -28,13 +28,9 @@ export function useStartAndNavigate(workspaceName: string) {
       }
       const op = await res.json();
       // Invalidate operations SWR caches so the new operation appears on the target page
-      mutate(
-        (key) => typeof key === "string" && key.startsWith("/api/operations"),
-        undefined,
-        { revalidate: true },
-      );
+      mutate((key) => typeof key === "string" && key.startsWith("/api/operations"), undefined, { revalidate: true });
       router.push(
-        `/workspace/${encodeURIComponent(workspaceName)}/operations?operationId=${encodeURIComponent(op.id)}`
+        `/workspace/${encodeURIComponent(workspaceName)}/operations?operationId=${encodeURIComponent(op.id)}`,
       );
       return op.id as string;
     },

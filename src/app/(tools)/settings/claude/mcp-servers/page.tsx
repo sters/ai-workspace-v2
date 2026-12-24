@@ -22,19 +22,14 @@ export default function McpServersPage() {
     revalidateOnReconnect: false,
   });
 
-  const { data: toolsData } = useSWR<{ tools: McpServerTools[] }>(
-    "/api/mcp-servers/tools",
-    fetcher,
-    { revalidateOnFocus: false, revalidateOnReconnect: false }
-  );
+  const { data: toolsData } = useSWR<{ tools: McpServerTools[] }>("/api/mcp-servers/tools", fetcher, {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+  });
 
-  const statusMap = new Map(
-    (statusData?.statuses ?? []).map((s) => [s.name, s])
-  );
+  const statusMap = new Map((statusData?.statuses ?? []).map((s) => [s.name, s]));
 
-  const toolsMap = new Map(
-    (toolsData?.tools ?? []).map((t) => [t.name, t.tools])
-  );
+  const toolsMap = new Map((toolsData?.tools ?? []).map((t) => [t.name, t.tools]));
 
   const handleSaved = useCallback(() => {
     mutate();
@@ -51,18 +46,13 @@ export default function McpServersPage() {
       <AddMcpServerForm onAdded={handleSaved} />
 
       {isLoading && <StatusText>Loading...</StatusText>}
-      {error && (
-        <StatusText variant="error">Failed to load MCP servers.</StatusText>
-      )}
+      {error && <StatusText variant="error">Failed to load MCP servers.</StatusText>}
 
       {data && data.servers.length === 0 && (
         <Card variant="dashed" className="p-8 text-center">
           <p className="text-muted-foreground">
-            No MCP servers configured. Add servers to{" "}
-            <code className="text-xs">~/.claude/settings.json</code> or your
-            project&apos;s{" "}
-            <code className="text-xs">.claude/settings.json</code> to see them
-            here.
+            No MCP servers configured. Add servers to <code className="text-xs">~/.claude/settings.json</code> or your
+            project&apos;s <code className="text-xs">.claude/settings.json</code> to see them here.
           </p>
         </Card>
       )}

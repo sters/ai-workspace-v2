@@ -1,10 +1,5 @@
 import { startOperationPipeline, ConcurrencyLimitError } from "@/lib/pipeline";
-import {
-  acquireInterject,
-  releaseInterject,
-  killAndAwait,
-  scheduleAutonomousRekick,
-} from "@/lib/pipeline/interject";
+import { acquireInterject, releaseInterject, killAndAwait, scheduleAutonomousRekick } from "@/lib/pipeline/interject";
 import { resolveWorkspaceName } from "@/lib/config";
 import { buildUpdateTodoPipeline } from "@/lib/pipelines/update-todo";
 import { updateTodoSchema } from "@/lib/schemas";
@@ -21,10 +16,7 @@ export async function POST(request: Request) {
 
   if (interject) {
     if (!acquireInterject(workspace)) {
-      return Response.json(
-        { error: `Interject already in flight for workspace ${workspace}` },
-        { status: 409 },
-      );
+      return Response.json({ error: `Interject already in flight for workspace ${workspace}` }, { status: 409 });
     }
 
     try {

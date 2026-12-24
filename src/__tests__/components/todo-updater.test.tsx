@@ -143,9 +143,7 @@ describe("TodoUpdater", () => {
 
     it("keeps the empty state when the README declares no repositories either", () => {
       setRunning({});
-      render(
-        <TodoUpdater todos={[]} workspacePath="/ws/ws" workspaceName="ws" repositories={[]} />,
-      );
+      render(<TodoUpdater todos={[]} workspacePath="/ws/ws" workspaceName="ws" repositories={[]} />);
 
       expect(screen.getByText(/no todo files found/i)).toBeInTheDocument();
     });
@@ -185,23 +183,14 @@ describe("TodoUpdater", () => {
   // must be committed and pushed by the phase that verified it.
   describe("Solve PR base branch conflicts", () => {
     function renderTab() {
-      render(
-        <TodoUpdater
-          todos={[makeTodo()]}
-          workspacePath="/ws/ws"
-          workspaceName="ws"
-          repositories={[]}
-        />,
-      );
+      render(<TodoUpdater todos={[makeTodo()]} workspacePath="/ws/ws" workspaceName="ws" repositories={[]} />);
     }
 
     it("starts the merge for the whole workspace with no instruction", () => {
       setRunning({});
       renderTab();
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /solve pr base branch conflicts/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /solve pr base branch conflicts/i })[0]);
 
       expect(mockStartAndNavigate).toHaveBeenCalledWith("resolve-base-conflicts", {
         workspace: "/ws/ws",
@@ -225,14 +214,7 @@ describe("TodoUpdater", () => {
 
   it("submits update-todo with interject=true in interject mode", () => {
     setRunning({ workspaceRunning: true });
-    render(
-      <TodoUpdater
-        todos={[makeTodo()]}
-        workspacePath="/ws/ws"
-        workspaceName="ws"
-        repositories={[]}
-      />,
-    );
+    render(<TodoUpdater todos={[makeTodo()]} workspacePath="/ws/ws" workspaceName="ws" repositories={[]} />);
 
     const ta = screen.getAllByRole("textbox")[0];
     fireEvent.change(ta, { target: { value: "refresh TODOs" } });

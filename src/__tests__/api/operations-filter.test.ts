@@ -8,7 +8,13 @@ vi.mock("@/lib/pipeline", () => ({
   getOperationSummaries: () => mockGetOperationSummaries(),
 }));
 
-function op(id: string, type: Operation["type"], status: Operation["status"], workspace: string, minute: number): Operation {
+function op(
+  id: string,
+  type: Operation["type"],
+  status: Operation["status"],
+  workspace: string,
+  minute: number,
+): Operation {
   const at = `2026-01-01T00:${String(minute).padStart(2, "0")}:00Z`;
   return { id, type, workspace, status, startedAt: at, completedAt: status === "running" ? undefined : at };
 }
@@ -25,7 +31,10 @@ describe("GET /api/operations filters", () => {
     _resetDb();
     _setDbPath(":memory:");
     getDb();
-    for (const o of [op("stored-review", "review", "failed", "acme-widgets", 1), op("stored-harvest", "harvest-lessons", "completed", "other", 2)]) {
+    for (const o of [
+      op("stored-review", "review", "failed", "acme-widgets", 1),
+      op("stored-harvest", "harvest-lessons", "completed", "other", 2),
+    ]) {
       insertOperation(o);
       updateOperationStatus(o.id, o.status, o.completedAt);
     }
@@ -40,7 +49,10 @@ describe("GET /api/operations filters", () => {
     expect(await list("status=completed&type=review")).toEqual(["done-review", "stored-review"]);
     expect(await list("status=completed&outcome=failed")).toEqual(["stored-review"]);
     expect(await list("status=completed&q=acme")).toEqual(["done-review", "stored-review"]);
-    expect(await list("status=completed&type=review,harvest-lessons&outcome=completed")).toEqual(["done-review", "stored-harvest"]);
+    expect(await list("status=completed&type=review,harvest-lessons&outcome=completed")).toEqual([
+      "done-review",
+      "stored-harvest",
+    ]);
     expect(await list("status=completed&type=")).toEqual([]);
   });
 

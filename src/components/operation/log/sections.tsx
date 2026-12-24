@@ -17,7 +17,7 @@ function DisplayNodeList({ nodes }: { nodes: DisplayNode[] }) {
           <SubAgentSection key={node.toolUseId} group={node} />
         ) : node.type === "child-group" ? (
           <ChildGroupSection key={node.label} group={node} />
-        ) : null
+        ) : null,
       )}
     </div>
   );
@@ -25,11 +25,7 @@ function DisplayNodeList({ nodes }: { nodes: DisplayNode[] }) {
 
 // Phase-group section (for "all phases" view)
 
-export function PhaseGroupSection({
-  group,
-}: {
-  group: Extract<DisplayNode, { type: "phase-group" }>;
-}) {
+export function PhaseGroupSection({ group }: { group: Extract<DisplayNode, { type: "phase-group" }> }) {
   return (
     <div className="rounded-md border">
       <div className="flex items-center gap-2 px-2.5 py-1.5 text-xs bg-muted/30">
@@ -46,11 +42,7 @@ export function PhaseGroupSection({
 
 // Child-group section (for operation groups/pipelines)
 
-export function ChildGroupSection({
-  group,
-}: {
-  group: Extract<DisplayNode, { type: "child-group" }>;
-}) {
+export function ChildGroupSection({ group }: { group: Extract<DisplayNode, { type: "child-group" }> }) {
   const [expanded, setExpanded] = useState(false);
 
   // Separate result entries (green output) from the rest so they stay visible outside the fold
@@ -81,17 +73,11 @@ export function ChildGroupSection({
         }}
         className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs cursor-pointer hover:bg-accent/50"
       >
-        <span className="text-muted-foreground">
-          {expanded ? "\u25BC" : "\u25B6"}
-        </span>
+        <span className="text-muted-foreground">{expanded ? "\u25BC" : "\u25B6"}</span>
         <span className={`${statusColor} font-medium`}>{statusIcon}</span>
         <span className="font-medium text-foreground">{group.label}</span>
-        <span className="text-muted-foreground">
-          ({otherNodes.length} events)
-        </span>
-        {group.status === "running" && (
-          <span className="text-blue-500 animate-pulse">...</span>
-        )}
+        <span className="text-muted-foreground">({otherNodes.length} events)</span>
+        {group.status === "running" && <span className="text-blue-500 animate-pulse">...</span>}
       </div>
 
       {expanded && otherNodes.length > 0 && (
@@ -103,9 +89,7 @@ export function ChildGroupSection({
       {resultNodes.length > 0 && (
         <div className="border-t border-teal-200 p-2 dark:border-teal-800">
           <div className="space-y-1.5">
-            {resultNodes.map((node, i) =>
-              node.type === "entry" ? <EntryRow key={i} entry={node.entry} /> : null
-            )}
+            {resultNodes.map((node, i) => (node.type === "entry" ? <EntryRow key={i} entry={node.entry} /> : null))}
           </div>
         </div>
       )}
@@ -113,20 +97,13 @@ export function ChildGroupSection({
   );
 }
 
-export function SubAgentSection({
-  group,
-}: {
-  group: Extract<DisplayNode, { type: "subagent" }>;
-}) {
+export function SubAgentSection({ group }: { group: Extract<DisplayNode, { type: "subagent" }> }) {
   const [expanded, setExpanded] = useState(false);
   const hasChildren = group.children.length > 0;
   const hasOutputFile = !!group.outputFile;
   const isExpandable = hasChildren || hasOutputFile || group.status === "running";
 
-  const output = useSubagentOutput(
-    group.outputFile,
-    expanded && !hasChildren && hasOutputFile
-  );
+  const output = useSubagentOutput(group.outputFile, expanded && !hasChildren && hasOutputFile);
 
   // Parse output file content (JSON lines) into DisplayNode[] just like the main stream
   const outputNodes = useMemo(() => {
@@ -149,36 +126,30 @@ export function SubAgentSection({
         role={isExpandable ? "button" : undefined}
         tabIndex={isExpandable ? 0 : undefined}
         onClick={isExpandable ? () => setExpanded(!expanded) : undefined}
-        onKeyDown={isExpandable ? (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setExpanded(!expanded);
-          }
-        } : undefined}
+        onKeyDown={
+          isExpandable
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setExpanded(!expanded);
+                }
+              }
+            : undefined
+        }
         className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs${
           isExpandable ? " cursor-pointer hover:bg-accent/50" : ""
         }`}
       >
         {isExpandable ? (
-          <span className="text-muted-foreground">
-            {expanded ? "\u25BC" : "\u25B6"}
-          </span>
+          <span className="text-muted-foreground">{expanded ? "\u25BC" : "\u25B6"}</span>
         ) : (
           <span className="w-3" />
         )}
         <span className={`${statusColor} font-medium`}>{statusIcon}</span>
         <span className="font-medium text-foreground">{group.description}</span>
-        {group.usage && (
-          <span className="text-muted-foreground">{group.usage}</span>
-        )}
-        {hasChildren && (
-          <span className="text-muted-foreground">
-            ({group.children.length} events)
-          </span>
-        )}
-        {group.status === "running" && (
-          <span className="text-blue-500 animate-pulse">...</span>
-        )}
+        {group.usage && <span className="text-muted-foreground">{group.usage}</span>}
+        {hasChildren && <span className="text-muted-foreground">({group.children.length} events)</span>}
+        {group.status === "running" && <span className="text-blue-500 animate-pulse">...</span>}
       </div>
 
       {/* Summary from task_notification */}
@@ -215,9 +186,7 @@ export function SubAgentSection({
       {/* Running background task with no output file yet */}
       {expanded && !hasChildren && !hasOutputFile && group.status === "running" && (
         <div className="border-t border-indigo-200 bg-indigo-50/30 p-2 dark:border-indigo-800 dark:bg-indigo-950/20">
-          <div className="text-xs text-muted-foreground italic">
-            Task running in background...
-          </div>
+          <div className="text-xs text-muted-foreground italic">Task running in background...</div>
         </div>
       )}
     </div>

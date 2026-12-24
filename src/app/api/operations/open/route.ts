@@ -18,10 +18,7 @@ export async function POST(request: Request) {
 
   const opener = listOpeners().find((o) => o.name === parsed.data.openerName);
   if (!opener) {
-    return Response.json(
-      { error: `Unknown opener: ${parsed.data.openerName}` },
-      { status: 404 },
-    );
+    return Response.json({ error: `Unknown opener: ${parsed.data.openerName}` }, { status: 404 });
   }
 
   // subPath is sourced from workspace README repository metadata, but reject
@@ -29,10 +26,7 @@ export async function POST(request: Request) {
   const sub = parsed.data.subPath?.trim();
   if (sub) {
     if (sub.includes("..") || path.isAbsolute(sub)) {
-      return Response.json(
-        { error: "subPath must be a relative path without '..'" },
-        { status: 400 },
-      );
+      return Response.json({ error: "subPath must be a relative path without '..'" }, { status: 400 });
     }
   }
   const targetPath = sub ? path.join(workspacePath, sub) : workspacePath;
@@ -55,10 +49,7 @@ export async function POST(request: Request) {
 
   if (proc.exitCode !== 0) {
     const stderr = await new Response(proc.stderr).text();
-    return Response.json(
-      { error: stderr || `Failed to launch opener "${opener.name}"` },
-      { status: 500 },
-    );
+    return Response.json({ error: stderr || `Failed to launch opener "${opener.name}"` }, { status: 500 });
   }
 
   return Response.json({ ok: true });

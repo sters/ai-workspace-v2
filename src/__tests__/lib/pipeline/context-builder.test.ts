@@ -106,9 +106,7 @@ describe("buildPhaseFunctionContext — childLabel attachment", () => {
     });
 
     // Don't await — we just want to inspect the emitted assistant message
-    void ctx.emitAsk([
-      { question: "Proceed?", options: [{ label: "Yes" }, { label: "No" }] },
-    ]);
+    void ctx.emitAsk([{ question: "Proceed?", options: [{ label: "Yes" }, { label: "No" }] }]);
 
     const outputs = events.filter((e) => e.type === "output");
     expect(outputs.length).toBeGreaterThan(0);
@@ -124,9 +122,7 @@ describe("buildPhaseFunctionContext — childLabel attachment", () => {
 
     ctx.setWorkspace("new-ws");
 
-    const setWsEvent = events.find(
-      (e) => e.type === "status" && e.data.startsWith("__setWorkspace:"),
-    );
+    const setWsEvent = events.find((e) => e.type === "status" && e.data.startsWith("__setWorkspace:"));
     expect(setWsEvent).toBeDefined();
     expect(setWsEvent?.childLabel).toBe("Setup workspace");
   });

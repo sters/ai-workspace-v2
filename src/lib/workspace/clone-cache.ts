@@ -38,11 +38,7 @@ export function cloneCachePath(key: string, dir: string): string {
 }
 
 /** The cache file for the clone `worktreePath` belongs to, or `null` when it has none (see `cloneKey`). */
-export async function cloneCacheFile(
-  worktreePath: string,
-  dir: string,
-  git: GitExec,
-): Promise<string | null> {
+export async function cloneCacheFile(worktreePath: string, dir: string, git: GitExec): Promise<string | null> {
   const key = await cloneKey(worktreePath, git);
   return key ? cloneCachePath(key, dir) : null;
 }

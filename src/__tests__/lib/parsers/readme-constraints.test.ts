@@ -43,9 +43,7 @@ describe("parseConstraints", () => {
     expect(result[0].repoName).toBe("frontend");
     expect(result[0].constraints).toHaveLength(2);
     expect(result[1].repoName).toBe("backend");
-    expect(result[1].constraints).toEqual([
-      { label: "Lint", command: "make lint" },
-    ]);
+    expect(result[1].constraints).toEqual([{ label: "Lint", command: "make lint" }]);
   });
 
   it("returns empty array when no section exists", () => {
@@ -76,9 +74,7 @@ describe("parseConstraints", () => {
 - Type Check: \`tsc --noEmit\`
 `;
     const result = parseConstraints(content);
-    expect(result[0].constraints).toEqual([
-      { label: "Type Check", command: "tsc --noEmit" },
-    ]);
+    expect(result[0].constraints).toEqual([{ label: "Type Check", command: "tsc --noEmit" }]);
   });
 
   it("ignores lines without backtick-wrapped commands", () => {

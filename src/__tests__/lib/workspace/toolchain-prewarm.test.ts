@@ -44,11 +44,7 @@ describe("selectPrewarmCommands", () => {
       { label: "Submodules", command: "git submodule update --init" },
       { label: "Lint", command: "pnpm lint" },
     ]);
-    expect(picked.map((c) => c.command)).toEqual([
-      "mise install",
-      "pnpm install",
-      "git submodule update --init",
-    ]);
+    expect(picked.map((c) => c.command)).toEqual(["mise install", "pnpm install", "git submodule update --init"]);
   });
 
   it("excludes commands that write into the worktree", () => {
@@ -75,16 +71,11 @@ describe("startToolchainPrewarm", () => {
       ]),
     });
 
-    expect(started).toEqual([
-      { repoName: "repo", commands: ["mise install", "pnpm install"] },
-    ]);
+    expect(started).toEqual([{ repoName: "repo", commands: ["mise install", "pnpm install"] }]);
 
     const [result] = await awaitToolchainPrewarm("ws", ["repo"]);
     expect(result.ok).toBe(true);
-    expect(execConstraintCommand.mock.calls.map((c) => c[0])).toEqual([
-      "mise install",
-      "pnpm install",
-    ]);
+    expect(execConstraintCommand.mock.calls.map((c) => c[0])).toEqual(["mise install", "pnpm install"]);
     expect(execConstraintCommand.mock.calls[0][1]).toMatchObject({ cwd: "/wt/repo" });
   });
 

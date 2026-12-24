@@ -32,10 +32,7 @@ vi.mock("@xterm/xterm/css/xterm.css", () => ({}));
 
 import { McpAuthTerminal } from "@/components/operation/mcp-auth-terminal";
 
-function makeEvent(
-  type: OperationEvent["type"],
-  data: string,
-): OperationEvent {
+function makeEvent(type: OperationEvent["type"], data: string): OperationEvent {
   return {
     type,
     operationId: "test-op",
@@ -73,10 +70,7 @@ describe("McpAuthTerminal", () => {
   });
 
   it("shows status events in debug logs section", async () => {
-    const events: OperationEvent[] = [
-      makeEvent("status", "Starting..."),
-      makeEvent("status", "Step 2"),
-    ];
+    const events: OperationEvent[] = [makeEvent("status", "Starting..."), makeEvent("status", "Step 2")];
 
     const { rerender } = render(<McpAuthTerminal {...defaultProps} />);
 
@@ -122,10 +116,7 @@ describe("McpAuthTerminal", () => {
     expect(mockWrite).toHaveBeenCalledTimes(1);
     expect(mockWrite).toHaveBeenCalledWith("first");
 
-    const events2: OperationEvent[] = [
-      ...events1,
-      makeEvent("terminal", "second"),
-    ];
+    const events2: OperationEvent[] = [...events1, makeEvent("terminal", "second")];
     rerender(<McpAuthTerminal {...defaultProps} events={events2} />);
 
     expect(mockWrite).toHaveBeenCalledTimes(2);
@@ -133,28 +124,17 @@ describe("McpAuthTerminal", () => {
   });
 
   it("shows success message when completed", async () => {
-    render(
-      <McpAuthTerminal
-        events={[makeEvent("terminal", "done")]}
-        isRunning={false}
-        operationStatus="completed"
-      />,
-    );
+    render(<McpAuthTerminal events={[makeEvent("terminal", "done")]} isRunning={false} operationStatus="completed" />);
     await waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
-    expect(
-      screen.getByText(/completed successfully/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/completed successfully/)).toBeInTheDocument();
   });
 
   it("shows failure message with last status when failed", async () => {
     render(
       <McpAuthTerminal
-        events={[
-          makeEvent("status", "Spawn failed"),
-          makeEvent("status", "Error: connection refused"),
-        ]}
+        events={[makeEvent("status", "Spawn failed"), makeEvent("status", "Error: connection refused")]}
         isRunning={false}
         operationStatus="failed"
       />,
@@ -162,9 +142,7 @@ describe("McpAuthTerminal", () => {
     await waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
-    expect(
-      screen.getByText(/Authentication failed.*connection refused/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Authentication failed.*connection refused/)).toBeInTheDocument();
   });
 
   it("disposes xterm on unmount", async () => {

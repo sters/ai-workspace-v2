@@ -15,7 +15,9 @@ const { parseMcpToolsFromInitEvent } = await import("@/lib/claude/mcp");
 describe("parseMcpToolsFromInitEvent", () => {
   it("extracts MCP tools grouped by server name", () => {
     const tools = [
-      "Bash", "Read", "Edit",
+      "Bash",
+      "Read",
+      "Edit",
       "mcp__github__create_issue",
       "mcp__github__list_repos",
       "mcp__filesystem__read_file",
@@ -39,18 +41,11 @@ describe("parseMcpToolsFromInitEvent", () => {
   it("ignores malformed mcp__ entries without double underscore separator", () => {
     const tools = ["mcp__badformat", "mcp__github__valid_tool"];
     const result = parseMcpToolsFromInitEvent(tools);
-    expect(result).toEqual([
-      { name: "github", tools: ["valid_tool"] },
-    ]);
+    expect(result).toEqual([{ name: "github", tools: ["valid_tool"] }]);
   });
 
   it("preserves order of servers and tools", () => {
-    const tools = [
-      "mcp__beta__z_tool",
-      "mcp__alpha__a_tool",
-      "mcp__beta__a_tool",
-      "mcp__alpha__z_tool",
-    ];
+    const tools = ["mcp__beta__z_tool", "mcp__alpha__a_tool", "mcp__beta__a_tool", "mcp__alpha__z_tool"];
     const result = parseMcpToolsFromInitEvent(tools);
     expect(result).toEqual([
       { name: "beta", tools: ["z_tool", "a_tool"] },

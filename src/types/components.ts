@@ -1,14 +1,7 @@
 import type { OperationType, OperationEvent, OperationListItem } from "./operation";
 
 export type ButtonVariant =
-  | "primary"
-  | "secondary"
-  | "destructive"
-  | "destructive-sm"
-  | "outline"
-  | "outline-muted"
-  | "ghost"
-  | "ghost-toggle";
+  "primary" | "secondary" | "destructive" | "destructive-sm" | "outline" | "outline-muted" | "ghost" | "ghost-toggle";
 
 export interface SplitButtonItem {
   label: string;

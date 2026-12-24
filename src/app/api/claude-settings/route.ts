@@ -28,9 +28,6 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true });
   } catch (err) {
-    return Response.json(
-      { error: String(err) },
-      { status: 500 }
-    );
+    return Response.json({ error: String(err) }, { status: 500 });
   }
 }

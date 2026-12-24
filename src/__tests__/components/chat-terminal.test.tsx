@@ -18,9 +18,8 @@ vi.mock("@/hooks/use-chat-session", () => ({
 
 vi.mock("swr", () => ({
   default: (key: string) => ({
-    data: key === "/api/chat-start-prompts"
-      ? { prompts: [{ id: 1, title: "Saved", content: "Saved prompt" }] }
-      : undefined,
+    data:
+      key === "/api/chat-start-prompts" ? { prompts: [{ id: 1, title: "Saved", content: "Saved prompt" }] } : undefined,
   }),
 }));
 

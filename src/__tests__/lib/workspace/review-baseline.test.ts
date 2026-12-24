@@ -1,10 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  readPreviousReviewBaseline,
-  writeReviewBaseline,
-} from "@/lib/workspace/review-baseline";
+import { readPreviousReviewBaseline, writeReviewBaseline } from "@/lib/workspace/review-baseline";
 
 describe("review baseline", () => {
   let wsPath: string;

@@ -70,7 +70,9 @@ export async function setupWorkspace(
     try {
       const ops = listOperations(name);
       if (ops.length > 0) return true;
-    } catch { /* DB not ready yet — skip check */ }
+    } catch {
+      /* DB not ready yet — skip check */
+    }
     return false;
   };
 
@@ -104,4 +106,3 @@ export async function setupWorkspace(
 
   return { workspaceName: dirName, workspacePath: wsPath };
 }
-

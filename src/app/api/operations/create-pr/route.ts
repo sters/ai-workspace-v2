@@ -17,10 +17,7 @@ export async function POST(request: Request) {
   const repos = await listWorkspaceRepos(workspace);
 
   if (repos.length === 0) {
-    return Response.json(
-      { error: "No repositories found in workspace" },
-      { status: 400 }
-    );
+    return Response.json({ error: "No repositories found in workspace" }, { status: 400 });
   }
 
   try {

@@ -26,7 +26,9 @@ vi.mock("node:fs/promises", () => {
       if (text === undefined) throw Object.assign(new Error(`ENOENT: ${p}`), { code: "ENOENT" });
       return text;
     }),
-    writeFile: vi.fn(async (p: string, text: string) => { files.set(p, text); }),
+    writeFile: vi.fn(async (p: string, text: string) => {
+      files.set(p, text);
+    }),
     stat: vi.fn(async (p: string) => {
       const mtimeMs = mtimes.get(p);
       if (mtimeMs === undefined) throw Object.assign(new Error(`ENOENT: ${p}`), { code: "ENOENT" });
@@ -71,24 +73,15 @@ function defaultExec(cmd: unknown): string {
 }
 
 function fetchCalls(): string[] {
-  return mockExec.mock.calls
-    .map((c) => String(c[0]))
-    .filter((cmd) => cmd.includes("fetch --all"));
+  return mockExec.mock.calls.map((c) => String(c[0])).filter((cmd) => cmd.includes("fetch --all"));
 }
 
 function revParseCalls(): string[] {
-  return mockExec.mock.calls
-    .map((c) => String(c[0]))
-    .filter((cmd) => cmd.includes("rev-parse --verify"));
+  return mockExec.mock.calls.map((c) => String(c[0])).filter((cmd) => cmd.includes("rev-parse --verify"));
 }
 
 function setup(emitStatus = vi.fn()) {
-  return setupRepository(
-    WORKSPACE,
-    "github.com/acme/repo:dev",
-    "master",
-    emitStatus,
-  );
+  return setupRepository(WORKSPACE, "github.com/acme/repo:dev", "master", emitStatus);
 }
 
 describe("setupRepository", () => {
@@ -118,9 +111,7 @@ describe("setupRepository", () => {
 
     expect(fetchCalls()).toHaveLength(2);
     expect(result.repoPath).toBe("github.com/acme/repo___dev");
-    expect(
-      mockExec.mock.calls.some((c) => String(c[0]).includes("worktree add")),
-    ).toBe(true);
+    expect(mockExec.mock.calls.some((c) => String(c[0]).includes("worktree add"))).toBe(true);
   });
 
   it("continues with the refs already on disk when every fetch attempt fails", async () => {
@@ -134,15 +125,11 @@ describe("setupRepository", () => {
 
     expect(fetchCalls().length).toBeGreaterThanOrEqual(3);
     expect(result.branchName).toBe("feature/ABC-1-thing-dev");
-    expect(
-      mockExec.mock.calls.some((c) => String(c[0]).includes("worktree add")),
-    ).toBe(true);
+    expect(mockExec.mock.calls.some((c) => String(c[0]).includes("worktree add"))).toBe(true);
 
     // The warning has to carry git's reason, which is the last line of a long
     // transcript rather than the first.
-    const warning = emitStatus.mock.calls
-      .map((c) => String(c[0]))
-      .find((m) => m.startsWith("Warning:"));
+    const warning = emitStatus.mock.calls.map((c) => String(c[0])).find((m) => m.startsWith("Warning:"));
     expect(warning).toMatch(/case-insensitive filesystem/);
     expect(warning).toMatch(/continuing with the refs already on disk/);
   });
@@ -158,12 +145,8 @@ describe("setupRepository", () => {
 
     expect(revParseCalls().length).toBeLessThan(300);
     expect(result.branchName).toMatch(/^feature\/ABC-1-thing-dev-\d{14}$/);
-    expect(
-      mockExec.mock.calls.some((c) => String(c[0]).includes("worktree add")),
-    ).toBe(true);
-    const warning = emitStatus.mock.calls
-      .map((c) => String(c[0]))
-      .find((m) => m.startsWith("Warning:"));
+    expect(mockExec.mock.calls.some((c) => String(c[0]).includes("worktree add"))).toBe(true);
+    const warning = emitStatus.mock.calls.map((c) => String(c[0])).find((m) => m.startsWith("Warning:"));
     expect(warning).toMatch(/reported as taken/);
   });
 
@@ -219,7 +202,9 @@ describe("skipping a fetch the clone had a moment ago", () => {
     mtimes.set(FETCH_HEAD, Date.now() - 3 * MINUTE);
     const emitted: string[] = [];
 
-    const [outcome] = await setupRepositories(WORKSPACE, [{ repoPath: "github.com/acme/repo" }], (m) => emitted.push(m));
+    const [outcome] = await setupRepositories(WORKSPACE, [{ repoPath: "github.com/acme/repo" }], (m) =>
+      emitted.push(m),
+    );
 
     expect(outcome.ok).toBe(true);
     expect(fetchCalls()).toEqual([]);
@@ -277,10 +262,7 @@ describe("setupRepositories", () => {
   it("fetches each clone once however many worktrees are cut from it", async () => {
     const outcomes = await setupRepositories(
       WORKSPACE,
-      [
-        ...ALIASES.map((a) => ({ repoPath: `github.com/acme/repo:${a}` })),
-        { repoPath: "github.com/acme/other" },
-      ],
+      [...ALIASES.map((a) => ({ repoPath: `github.com/acme/repo:${a}` })), { repoPath: "github.com/acme/other" }],
       vi.fn(),
     );
 
@@ -369,9 +351,9 @@ describe("setupRepositories", () => {
     // the new branch's upstream.
     expect(maxAdds).toBe(1);
     expect(maxCheckouts).toBeGreaterThan(1);
-    expect(
-      mockExec.mock.calls.filter((c) => String(c[0]).includes("worktree add --no-checkout")),
-    ).toHaveLength(ALIASES.length);
+    expect(mockExec.mock.calls.filter((c) => String(c[0]).includes("worktree add --no-checkout"))).toHaveLength(
+      ALIASES.length,
+    );
   });
 
   it("reports a failed worktree in its own slot and still sets up the rest, in input order", async () => {
@@ -442,47 +424,55 @@ describe("recording the base branch in the README", () => {
   });
 
   it("replaces a declared base the repository does not have with the one the worktree was cut from", async () => {
-    files.set(README_ABS, [
-      "## Repositories",
-      "- **dev**: `github.com/acme/repo:dev` (base: `main`)",
-      "- **prod**: `github.com/acme/repo:prod` (base: `main`)",
-      "- **other**: `github.com/acme/other` (base: `develop`)",
-    ].join("\n"));
+    files.set(
+      README_ABS,
+      [
+        "## Repositories",
+        "- **dev**: `github.com/acme/repo:dev` (base: `main`)",
+        "- **prod**: `github.com/acme/repo:prod` (base: `main`)",
+        "- **other**: `github.com/acme/other` (base: `develop`)",
+      ].join("\n"),
+    );
 
     const outcomes = await setupRepositories(
       WORKSPACE,
-      [
-        { repoPath: "github.com/acme/repo:dev", baseBranchOverride: "main" },
-        { repoPath: "github.com/acme/repo:prod" },
-      ],
+      [{ repoPath: "github.com/acme/repo:dev", baseBranchOverride: "main" }, { repoPath: "github.com/acme/repo:prod" }],
       vi.fn(),
     );
 
     expect(outcomes.every((o) => o.ok)).toBe(true);
-    expect(files.get(README_ABS)).toBe([
-      "## Repositories",
-      "- **dev**: `github.com/acme/repo:dev` (base: `master`)",
-      "- **prod**: `github.com/acme/repo:prod` (base: `master`)",
-      "- **other**: `github.com/acme/other` (base: `develop`)",
-    ].join("\n"));
+    expect(files.get(README_ABS)).toBe(
+      [
+        "## Repositories",
+        "- **dev**: `github.com/acme/repo:dev` (base: `master`)",
+        "- **prod**: `github.com/acme/repo:prod` (base: `master`)",
+        "- **other**: `github.com/acme/other` (base: `develop`)",
+      ].join("\n"),
+    );
   });
 
   it("does not take a path that merely starts with the set-up one for its line", async () => {
-    files.set(README_ABS, [
-      "- **repo-tools**: `github.com/acme/repo-tools` (base: `main`)",
-      "- **repo**: `github.com/acme/repo` (base: `main`)",
-    ].join("\n"));
+    files.set(
+      README_ABS,
+      [
+        "- **repo-tools**: `github.com/acme/repo-tools` (base: `main`)",
+        "- **repo**: `github.com/acme/repo` (base: `main`)",
+      ].join("\n"),
+    );
 
     await setupRepository(WORKSPACE, "github.com/acme/repo", undefined, vi.fn());
 
-    expect(files.get(README_ABS)).toBe([
-      "- **repo-tools**: `github.com/acme/repo-tools` (base: `main`)",
-      "- **repo**: `github.com/acme/repo` (base: `master`)",
-    ].join("\n"));
+    expect(files.get(README_ABS)).toBe(
+      [
+        "- **repo-tools**: `github.com/acme/repo-tools` (base: `main`)",
+        "- **repo**: `github.com/acme/repo` (base: `master`)",
+      ].join("\n"),
+    );
   });
 
   it("sets up the worktree when the workspace has no README", async () => {
-    await expect(setupRepository(WORKSPACE, "github.com/acme/repo", undefined, vi.fn()))
-      .resolves.toMatchObject({ baseBranch: "master" });
+    await expect(setupRepository(WORKSPACE, "github.com/acme/repo", undefined, vi.fn())).resolves.toMatchObject({
+      baseBranch: "master",
+    });
   });
 });

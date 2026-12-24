@@ -94,10 +94,12 @@ describe("buildDiscoverGuidancePhase", () => {
     fs.writeFileSync(file, GUIDANCE);
     const ctx = createMockCtx(writingChildren());
 
-    expect(await phaseFor([
-      { repoName: "web", worktreePath: "/w/web" },
-      { repoName: "api", worktreePath: "/w/api" },
-    ]).fn(ctx)).toBe(true);
+    expect(
+      await phaseFor([
+        { repoName: "web", worktreePath: "/w/web" },
+        { repoName: "api", worktreePath: "/w/api" },
+      ]).fn(ctx),
+    ).toBe(true);
 
     const [children] = mocked(ctx.runChildGroup).mock.calls[0];
     expect(children.map((c) => c.label)).toEqual(["guidance-api"]);

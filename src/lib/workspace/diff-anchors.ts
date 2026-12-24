@@ -97,10 +97,7 @@ export function parseDiffHunks(diff: string): DiffHunks {
  * that moved on does not turn other people's commits into this PR's changes.
  */
 export async function readPrDiff(worktreePath: string, baseRefName: string): Promise<string> {
-  return execArgs(
-    ["git", "diff", "--unified=3", `origin/${baseRefName}...HEAD`],
-    { cwd: worktreePath },
-  );
+  return execArgs(["git", "diff", "--unified=3", `origin/${baseRefName}...HEAD`], { cwd: worktreePath });
 }
 
 /**
@@ -132,8 +129,7 @@ export function resolveAnchor(
 
   // A startLine that is not strictly before the line is not a range — treat it
   // as a single-line comment rather than sending GitHub an inverted pair.
-  const rangeStart =
-    finding.startLine !== null && finding.startLine < finding.line ? finding.startLine : null;
+  const rangeStart = finding.startLine !== null && finding.startLine < finding.line ? finding.startLine : null;
 
   if (!contains(finding.line) || (rangeStart !== null && !contains(rangeStart))) {
     return {

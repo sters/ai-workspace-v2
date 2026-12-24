@@ -251,11 +251,7 @@ export function buildInitPrompt(workspaceId: string, workspacePath: string): str
  * first message in the browser terminal, so this reads as the user saying what
  * they want — which is what it is.
  */
-export function buildTaskChatPrompt(
-  workspaceId: string,
-  workspacePath: string,
-  task: string,
-): string {
+export function buildTaskChatPrompt(workspaceId: string, workspacePath: string, task: string): string {
   return [
     firstTurnSection(
       workspacePath,
@@ -275,11 +271,7 @@ export function buildTaskChatPrompt(
  * in verbatim and last, so the visible first message reads as the user saying
  * what they want to talk about, links and all.
  */
-export function buildDiscussionChatPrompt(
-  workspaceId: string,
-  workspacePath: string,
-  topic: string,
-): string {
+export function buildDiscussionChatPrompt(workspaceId: string, workspacePath: string, topic: string): string {
   return [
     firstTurnSection(
       workspacePath,
@@ -297,28 +289,16 @@ export function buildDiscussionChatPrompt(
  * prompt. The saved content goes in verbatim and last, so it is the final word
  * on what the first turn does.
  */
-export function buildStartPromptChatPrompt(
-  workspaceId: string,
-  workspacePath: string,
-  content: string,
-): string {
+export function buildStartPromptChatPrompt(workspaceId: string, workspacePath: string, content: string): string {
   return [
-    firstTurnSection(
-      workspacePath,
-      [],
-      "then carry out the instruction below",
-    ),
+    firstTurnSection(workspacePath, [], "then carry out the instruction below"),
     START_PROMPT_HEADING,
     "",
     content,
   ].join("\n");
 }
 
-export function buildReviewChatPrompt(
-  workspaceId: string,
-  workspacePath: string,
-  reviewTimestamp: string,
-): string {
+export function buildReviewChatPrompt(workspaceId: string, workspacePath: string, reviewTimestamp: string): string {
   const reviewDir = `${workspacePath}/artifacts/reviews/${reviewTimestamp}/`;
   return [
     firstTurnSection(workspacePath, [`${reviewDir}SUMMARY.md`]),
@@ -327,10 +307,7 @@ export function buildReviewChatPrompt(
   ].join("\n");
 }
 
-export function buildResearchChatPrompt(
-  workspaceId: string,
-  workspacePath: string,
-): string {
+export function buildResearchChatPrompt(workspaceId: string, workspacePath: string): string {
   const researchDir = `${workspacePath}/artifacts/research/`;
   return [
     firstTurnSection(workspacePath, [`${researchDir}summary.md`]),

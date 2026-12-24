@@ -67,13 +67,7 @@ function renderCheck(check: PrChatCheck): string {
   ].join("\n");
 }
 
-export function buildPrChatTopic({
-  threads,
-  checks,
-}: {
-  threads: PrChatThread[];
-  checks: PrChatCheck[];
-}): string {
+export function buildPrChatTopic({ threads, checks }: { threads: PrChatThread[]; checks: PrChatCheck[] }): string {
   const items = [...threads.map(renderThread), ...checks.map(renderCheck)];
   return [
     "On this workspace's pull requests (paths are relative to the workspace directory):",

@@ -2,9 +2,7 @@ import { mergeWithThreadLink } from "@/lib/slack-server/thread-link";
 
 describe("mergeWithThreadLink", () => {
   it("returns just the labeled link when description is empty", () => {
-    expect(mergeWithThreadLink("", "https://slack.com/x")).toBe(
-      "--- Slack thread ---\nhttps://slack.com/x",
-    );
+    expect(mergeWithThreadLink("", "https://slack.com/x")).toBe("--- Slack thread ---\nhttps://slack.com/x");
   });
 
   it("returns just the description when permalink is empty", () => {

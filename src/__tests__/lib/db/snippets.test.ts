@@ -1,11 +1,6 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
-import {
-  insertSnippet,
-  updateSnippet,
-  deleteSnippet,
-  listSnippets,
-} from "@/lib/db/snippets";
+import { insertSnippet, updateSnippet, deleteSnippet, listSnippets } from "@/lib/db/snippets";
 
 describe("db/snippets", () => {
   beforeEach(() => {

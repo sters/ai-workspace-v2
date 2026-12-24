@@ -43,7 +43,7 @@ export const USAGE = [
   "on it instead of creating another one.",
   "",
   "Tip: post the mention inside an existing thread to fold the thread's",
-  "messages into the description automatically."
+  "messages into the description automatically.",
 ].join("\n");
 
 const MENTION_RE = /^<@[UW][^>|]+(?:\|[^>]+)?>\s*/;
@@ -93,7 +93,7 @@ function parseInit(rest: string): ParseResult {
     const afterIdx = start + onlyMatch[0].length;
     const after = working.slice(afterIdx);
     // Replace the match with a single space to keep word boundaries clean.
-    working = (before + (onlyMatch[1] && (after || onlyMatch[2].trim() === "") ? " " : "") + after);
+    working = before + (onlyMatch[1] && (after || onlyMatch[2].trim() === "") ? " " : "") + after;
   }
 
   const stray = working.match(/(?:^|\s)(--\S+)/);

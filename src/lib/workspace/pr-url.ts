@@ -15,9 +15,7 @@ export interface PrBranchInfo {
 }
 
 export async function resolvePrBranch(prUrl: PrUrlInfo): Promise<PrBranchInfo> {
-  const output = await exec(
-    `gh pr view "${prUrl.url}" --json headRefName,baseRefName,headRepositoryOwner,title,body`,
-  );
+  const output = await exec(`gh pr view "${prUrl.url}" --json headRefName,baseRefName,headRepositoryOwner,title,body`);
   const data = JSON.parse(output) as {
     headRefName: string;
     baseRefName: string;

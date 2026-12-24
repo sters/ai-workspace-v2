@@ -2,9 +2,7 @@ import type z from "zod";
 import { getConfig } from "./config";
 import type { InteractionLevel } from "@/types/prompts";
 
-type ParseResult<T> =
-  | { success: true; data: T }
-  | { success: false; response: Response };
+type ParseResult<T> = { success: true; data: T } | { success: false; response: Response };
 
 export function parseBody<S extends z.ZodTypeAny>(schema: S, body: unknown): ParseResult<z.output<S>> {
   const result = schema.safeParse(body);

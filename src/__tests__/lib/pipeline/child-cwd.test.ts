@@ -104,7 +104,13 @@ describe("child cwd", () => {
   });
 
   it("runs each group child from the workspace directory", async () => {
-    const phase: PipelinePhaseGroup = { kind: "group", children: [{ label: "a", prompt: "p1" }, { label: "b", prompt: "p2" }] };
+    const phase: PipelinePhaseGroup = {
+      kind: "group",
+      children: [
+        { label: "a", prompt: "p1" },
+        { label: "b", prompt: "p2" },
+      ],
+    };
     await runGroupPhase(makeManaged(), phase, "op-1", 0, 1, phaseExtra);
     expect([cwdOf(0), cwdOf(1)]).toEqual([ws1, ws1]);
   });

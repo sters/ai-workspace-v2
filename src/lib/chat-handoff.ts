@@ -27,11 +27,7 @@ function key(workspaceId: string): string {
   return `aiw-chat-handoff:${workspaceId}`;
 }
 
-export function stashChatHandoff(
-  workspaceId: string,
-  handoff: ChatHandoff,
-  now: number = Date.now(),
-): void {
+export function stashChatHandoff(workspaceId: string, handoff: ChatHandoff, now: number = Date.now()): void {
   try {
     sessionStorage.setItem(key(workspaceId), JSON.stringify({ handoff, at: now }));
   } catch {

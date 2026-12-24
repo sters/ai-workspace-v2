@@ -107,9 +107,13 @@ export function startNotifier(opts: NotifierOptions): Notifier {
           // outstanding, so "no PRs were created" would read as a clean no-op.
           const incompleteStop = extractIncompleteStop(events);
           const prs = extractCreatedPrs(events, { inputDescription });
-          body = clarityStop ?? (incompleteStop !== null
-            ? withCreatedPrs(incompleteStop, prs)
-            : op && op.type !== "autonomous" ? PLANNED_MSG : buildCompletionMessage(prs));
+          body =
+            clarityStop ??
+            (incompleteStop !== null
+              ? withCreatedPrs(incompleteStop, prs)
+              : op && op.type !== "autonomous"
+                ? PLANNED_MSG
+                : buildCompletionMessage(prs));
         } else if (row.messageTs) {
           body = FAILED_MSG;
         }
@@ -133,10 +137,7 @@ export function startNotifier(opts: NotifierOptions): Notifier {
         try {
           deleteNotification(row.operationId);
         } catch (err) {
-          console.error(
-            `[slack-server] notifier: failed to delete pending row for op=${row.operationId}:`,
-            err,
-          );
+          console.error(`[slack-server] notifier: failed to delete pending row for op=${row.operationId}:`, err);
         }
       }
     }
@@ -176,10 +177,7 @@ const GH_PR_CREATE_RE = /^\s*gh\s+pr\s+create\b/;
  * description (e.g. the user pasted "review https://github.com/.../pull/N")
  * is also excluded as a safety net.
  */
-export function extractCreatedPrs(
-  events: OperationEvent[],
-  opts: { inputDescription?: string } = {},
-): PrUrlInfo[] {
+export function extractCreatedPrs(events: OperationEvent[], opts: { inputDescription?: string } = {}): PrUrlInfo[] {
   const phaseEvents = events.filter((e) => e.phaseLabel === CREATE_PR_PHASE_LABEL);
   const ghPrCreateIds = new Set<string>();
   const resultTexts: string[] = [];
@@ -250,11 +248,7 @@ export function extractIncompleteStop(events: OperationEvent[]): string | null {
     }
     if (!parsed || typeof parsed !== "object") continue;
     const p = parsed as { type?: unknown; result?: unknown };
-    if (
-      p.type === "result" &&
-      typeof p.result === "string" &&
-      p.result.startsWith(FINAL_CYCLE_STOP_PREFIX)
-    ) {
+    if (p.type === "result" && typeof p.result === "string" && p.result.startsWith(FINAL_CYCLE_STOP_PREFIX)) {
       return p.result;
     }
   }
@@ -293,9 +287,11 @@ function toolResultText(content: unknown): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
   return content
-    .map((c) => (c && typeof c === "object" && typeof (c as { text?: unknown }).text === "string"
-      ? (c as { text: string }).text
-      : ""))
+    .map((c) =>
+      c && typeof c === "object" && typeof (c as { text?: unknown }).text === "string"
+        ? (c as { text: string }).text
+        : "",
+    )
     .join("\n");
 }
 

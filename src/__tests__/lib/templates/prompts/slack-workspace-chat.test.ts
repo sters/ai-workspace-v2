@@ -34,8 +34,9 @@ describe("parseSlackWorkspacePlan", () => {
 
   it("drops blank and repeated repositories", () => {
     expect(
-      parseSlackWorkspacePlan('{"repositories":["github.com/acme/web"," ","github.com/acme/web"],"taskType":"feature","name":"x"}')
-        ?.repositories,
+      parseSlackWorkspacePlan(
+        '{"repositories":["github.com/acme/web"," ","github.com/acme/web"],"taskType":"feature","name":"x"}',
+      )?.repositories,
     ).toEqual(["github.com/acme/web"]);
   });
 

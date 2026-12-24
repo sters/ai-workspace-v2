@@ -10,7 +10,12 @@ function thread(id: string, urls: string[], isResolved = false): PrReviewThread 
     isOutdated: false,
     path: "src/a.ts",
     line: 1,
-    comments: urls.map((url) => ({ url, author: "reviewer", body: `body of ${url}`, createdAt: "2026-12-01T00:00:00Z" })),
+    comments: urls.map((url) => ({
+      url,
+      author: "reviewer",
+      body: `body of ${url}`,
+      createdAt: "2026-12-01T00:00:00Z",
+    })),
   };
 }
 
@@ -49,7 +54,9 @@ describe("pickTriageTargets", () => {
 
   it("takes only the failing checks, of the failing repositories", () => {
     const failing = { name: "test", state: "failure" as const, url: "https://ci/1" };
-    const widgets = pr("widgets", { checks: { checks: [failing, { name: "lint", state: "success", url: null }] } as WorkspacePullRequest["checks"] });
+    const widgets = pr("widgets", {
+      checks: { checks: [failing, { name: "lint", state: "success", url: null }] } as WorkspacePullRequest["checks"],
+    });
     const gadgets = pr("gadgets", { checks: { checks: [failing] } as WorkspacePullRequest["checks"] });
     const picked = pickTriageTargets([widgets, gadgets], { commentUrls: [], failingRepos: ["widgets"] });
     expect(picked.checks.map((c) => [c.pr.repoName, c.check.name])).toEqual([["widgets", "test"]]);

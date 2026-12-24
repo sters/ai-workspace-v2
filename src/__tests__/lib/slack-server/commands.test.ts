@@ -14,11 +14,12 @@ describe("parseCommand", () => {
     it("preserves multi-word description with extra whitespace", () => {
       const r = parseCommand("init   fix   the   broken   thing");
       expect(r.ok).toBe(true);
-      if (r.ok) expect(r.command).toEqual({
-        op: "init",
-        only: false,
-        description: "fix   the   broken   thing",
-      });
+      if (r.ok)
+        expect(r.command).toEqual({
+          op: "init",
+          only: false,
+          description: "fix   the   broken   thing",
+        });
     });
 
     it("allows empty description (handler decides whether thread context can fill it)", () => {

@@ -29,9 +29,7 @@ function stmts(db: Database) {
     _get = db.prepare("SELECT * FROM snippets WHERE id = ?");
   }
   if (!_list) {
-    _list = db.prepare(
-      "SELECT * FROM snippets WHERE kind = ? ORDER BY updated_at DESC, id DESC",
-    );
+    _list = db.prepare("SELECT * FROM snippets WHERE kind = ? ORDER BY updated_at DESC, id DESC");
   }
   return { insert: _insert, update: _update, delete: _delete, get: _get, list: _list };
 }
@@ -75,10 +73,7 @@ export function insertSnippet(s: { title: string; content: string; kind?: Snippe
   return rowToDomain(row);
 }
 
-export function updateSnippet(
-  id: number,
-  s: { title: string; content: string },
-): Snippet | null {
+export function updateSnippet(id: number, s: { title: string; content: string }): Snippet | null {
   const db = getDb();
   const st = stmts(db);
   const result = st.update.run({ $id: id, $title: s.title, $content: s.content });

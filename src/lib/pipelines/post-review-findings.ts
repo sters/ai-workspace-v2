@@ -11,16 +11,8 @@
 
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
-import {
-  buildFindingGrounderPrompt,
-  FINDING_GROUNDING_SCHEMA,
-} from "@/lib/templates/prompts/finding-grounder";
-import {
-  normalizeHolds,
-  normalizeScope,
-  shouldPost,
-  writeFindingGroundings,
-} from "@/lib/workspace/finding-groundings";
+import { buildFindingGrounderPrompt, FINDING_GROUNDING_SCHEMA } from "@/lib/templates/prompts/finding-grounder";
+import { normalizeHolds, normalizeScope, shouldPost, writeFindingGroundings } from "@/lib/workspace/finding-groundings";
 import { appendKnownFindings } from "@/lib/workspace/known-findings";
 import type { KnownFinding } from "@/lib/workspace/known-findings";
 import { postReviewComments } from "@/lib/workspace/pr-review-comments";
@@ -82,9 +74,7 @@ export function parseGroundingResult(
     repoName: context.repoName,
     holds: normalizeHolds(str(json.holds)),
     scope: normalizeScope(str(json.scope)),
-    evidence: Array.isArray(json.evidence)
-      ? json.evidence.filter((e): e is string => typeof e === "string")
-      : [],
+    evidence: Array.isArray(json.evidence) ? json.evidence.filter((e): e is string => typeof e === "string") : [],
     comment: str(json.comment),
     reason: str(json.reason),
     // Set by the posting phase; a verdict on its own has not reached GitHub.
@@ -100,9 +90,7 @@ export function parseGroundingResult(
  * Filtered on `shouldPost`, not `posted`: a finding that earned a comment but failed
  * to reach GitHub still has to be reported.
  */
-export function knownFindingsFromGroundings(
-  entries: { grounding: FindingGrounding; title: string }[],
-): KnownFinding[] {
+export function knownFindingsFromGroundings(entries: { grounding: FindingGrounding; title: string }[]): KnownFinding[] {
   const findings: KnownFinding[] = [];
 
   for (const { grounding, title } of entries) {
@@ -155,16 +143,10 @@ export function summarizeGroundings(groundings: FindingGrounding[]): string {
   const posted = groundings.filter((g) => g.posted).length;
   const refuted = groundings.filter((g) => g.holds === "no").length;
   const unclear = groundings.filter((g) => g.holds === "unclear").length;
-  const localOnly = groundings.filter(
-    (g) => g.holds === "yes" && g.scope === "local-only",
-  ).length;
-  const preExisting = groundings.filter(
-    (g) => g.holds === "yes" && g.scope === "pre-existing",
-  ).length;
+  const localOnly = groundings.filter((g) => g.holds === "yes" && g.scope === "local-only").length;
+  const preExisting = groundings.filter((g) => g.holds === "yes" && g.scope === "pre-existing").length;
 
-  const beyondPr = groundings.filter(
-    (g) => g.holds === "yes" && g.scope === "beyond-pr",
-  ).length;
+  const beyondPr = groundings.filter((g) => g.holds === "yes" && g.scope === "beyond-pr").length;
 
   const parts = [
     posted > 0 ? `${posted} posted` : null,
@@ -186,9 +168,7 @@ export function summarizeGroundings(groundings: FindingGrounding[]): string {
  *
  * Bounded, because only their language and register matter here.
  */
-function conventionSamples(
-  comments: { author: string; body: string }[],
-): { author: string; body: string }[] {
+function conventionSamples(comments: { author: string; body: string }[]): { author: string; body: string }[] {
   const samples: { author: string; body: string }[] = [];
   let budget = MAX_CONVENTION_CHARS;
   for (const comment of comments) {
@@ -280,29 +260,31 @@ export function buildPostReviewFindingsPipeline(input: {
         const children: GroupChild[] = targets.map(({ finding, repo }) => {
           const worktreePath = worktrees.get(repo.repoName)?.worktreePath ?? "";
           return {
-          label: `ground-${repo.repoName}-${finding.path}:${finding.line ?? "file"}`,
-          prompt: buildFindingGrounderPrompt({
-            workspaceName: workspace,
-            repoName: repo.repoName,
-            repoPath: worktrees.get(repo.repoName)?.repoPath ?? repo.repoName,
-            worktreePath,
-            baseBranch: repo.pr?.baseRefName || "main",
-            prUrl: repo.pr?.url ?? "",
-            finding,
-            conventionSamples: conventionSamples(commentsByRepo.get(repo.repoName) ?? []),
-          }),
-          cwd: worktreePath,
-          addDirs: [worktreePath],
-          // Read-only by construction, not by prompt alone: setting `allowedTools`
-          // at all replaces the Edit/Write grants `addDirs` would generate, and
-          // `gh` narrowed to `pr view` puts every mutation out of reach. The
-          // posting is this phase's job.
-          allowedTools: ["Bash(git:*)", "Bash(gh pr view:*)"],
-          jsonSchema: FINDING_GROUNDING_SCHEMA as unknown as Record<string, unknown>,
-          stepType: STEP_TYPES.GROUND_FINDING,
-          appendSystemPromptFile: systemPromptFile,
-          skipAskUserQuestion: true,
-          onResultText: (text) => { resultTexts.set(finding.id, text); },
+            label: `ground-${repo.repoName}-${finding.path}:${finding.line ?? "file"}`,
+            prompt: buildFindingGrounderPrompt({
+              workspaceName: workspace,
+              repoName: repo.repoName,
+              repoPath: worktrees.get(repo.repoName)?.repoPath ?? repo.repoName,
+              worktreePath,
+              baseBranch: repo.pr?.baseRefName || "main",
+              prUrl: repo.pr?.url ?? "",
+              finding,
+              conventionSamples: conventionSamples(commentsByRepo.get(repo.repoName) ?? []),
+            }),
+            cwd: worktreePath,
+            addDirs: [worktreePath],
+            // Read-only by construction, not by prompt alone: setting `allowedTools`
+            // at all replaces the Edit/Write grants `addDirs` would generate, and
+            // `gh` narrowed to `pr view` puts every mutation out of reach. The
+            // posting is this phase's job.
+            allowedTools: ["Bash(git:*)", "Bash(gh pr view:*)"],
+            jsonSchema: FINDING_GROUNDING_SCHEMA as unknown as Record<string, unknown>,
+            stepType: STEP_TYPES.GROUND_FINDING,
+            appendSystemPromptFile: systemPromptFile,
+            skipAskUserQuestion: true,
+            onResultText: (text) => {
+              resultTexts.set(finding.id, text);
+            },
           };
         });
 
@@ -373,9 +355,7 @@ export function buildPostReviewFindingsPipeline(input: {
               }`,
             );
           } catch (err) {
-            lines.push(
-              `- **${repoName}**: posting failed — ${err instanceof Error ? err.message : String(err)}`,
-            );
+            lines.push(`- **${repoName}**: posting failed — ${err instanceof Error ? err.message : String(err)}`);
           }
         }
 
@@ -396,9 +376,7 @@ export function buildPostReviewFindingsPipeline(input: {
             ),
           );
           if (ledgered.length > 0) {
-            ctx.emitStatus(
-              `Recorded ${ledgered.length} declined finding(s) in the known-findings ledger`,
-            );
+            ctx.emitStatus(`Recorded ${ledgered.length} declined finding(s) in the known-findings ledger`);
           }
         }
 

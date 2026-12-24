@@ -16,11 +16,7 @@ import {
   buildCrossRepositoryReviewerPrompt,
   buildFixVerifierPrompt,
 } from "@/lib/templates";
-import {
-  captureRepoHead,
-  readPreviousReviewBaseline,
-  writeReviewBaseline,
-} from "@/lib/workspace/review-baseline";
+import { captureRepoHead, readPreviousReviewBaseline, writeReviewBaseline } from "@/lib/workspace/review-baseline";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
 import { readKnownFindings } from "@/lib/workspace/known-findings";
 import { readRepoGuidance } from "@/lib/workspace/repo-guidance";
@@ -47,11 +43,7 @@ import {
   buildNoConstraintsReport,
 } from "@/lib/workspace/constraint-runner";
 import type { ConstraintExecResult } from "@/lib/workspace/constraint-runner";
-import {
-  expandConstraintCommand,
-  resolveConstraintScope,
-  usesScope,
-} from "@/lib/workspace/constraint-scope";
+import { expandConstraintCommand, resolveConstraintScope, usesScope } from "@/lib/workspace/constraint-scope";
 import { getCleanEnv } from "@/lib/env";
 import { writeGrants } from "@/lib/claude/read-only-tools";
 import { STEP_TYPES } from "@/types/pipeline";
@@ -192,9 +184,7 @@ export function buildDeferredReviewPhase(input: ReviewPipelineInput): PipelinePh
   };
 }
 
-export async function buildReviewPipeline(
-  input: ReviewPipelineInput,
-): Promise<PipelinePhase[]> {
+export async function buildReviewPipeline(input: ReviewPipelineInput): Promise<PipelinePhase[]> {
   const { workspace, repository, requestedFixes } = input;
 
   if (input.refreshFromRemote) {
@@ -229,9 +219,8 @@ export async function buildReviewPipeline(
   // only when the caller has no asks of its own: a cycle's gate asks are the
   // ones that cycle stands behind, and the gate is the only thing that can
   // retire them.
-  const postedAsks = input.carryPostedFindings && !hasRequestedFixes
-    ? await collectPostedAsks(workspace)
-    : new Map<string, string[]>();
+  const postedAsks =
+    input.carryPostedFindings && !hasRequestedFixes ? await collectPostedAsks(workspace) : new Map<string, string[]>();
 
   // Pre-render the Acceptance Criteria checklist so the completion verifier gets an
   // unambiguous auto/manual split instead of re-parsing prose.
@@ -328,9 +317,7 @@ export async function buildReviewPipeline(
     // repository's PR. Separate from the code reviewer so the "did the ask
     // land" verdict and the "is this code good" verdict stay in different files
     // with different scopes.
-    const repoFixes = hasRequestedFixes
-      ? requestedFixes
-      : postedAsks.get(repo.repoName) ?? [];
+    const repoFixes = hasRequestedFixes ? requestedFixes : (postedAsks.get(repo.repoName) ?? []);
 
     if (repoFixes.length > 0) {
       const fixVerifyFileName = `VERIFY-FIXES-${stem}.md`;
@@ -361,7 +348,14 @@ export async function buildReviewPipeline(
     // diff and files to answer "was the planned work done". It returns data, and
     // the summary phase renders both reports from it.
     const verifier = await buildCompletionVerifierChild({
-      workspace, wsPath, repo, baseBranch, readmeContent, acceptanceCriteria, repoChanges: repoChangesText, reviewDir,
+      workspace,
+      wsPath,
+      repo,
+      baseBranch,
+      readmeContent,
+      acceptanceCriteria,
+      repoChanges: repoChangesText,
+      reviewDir,
     });
     reviewChildren.push({
       ...verifier.child,
@@ -417,9 +411,7 @@ export async function buildReviewPipeline(
         const env = getCleanEnv();
 
         for (const repo of repos) {
-          const repoConstraints = allConstraints.find(
-            (c) => c.repoName === repo.repoName,
-          );
+          const repoConstraints = allConstraints.find((c) => c.repoName === repo.repoName);
           const baseBranch = repoBaseBranches.get(repo.repoName) ?? "main";
           const constraintFileName = `CONSTRAINTS-${repoReportStem(repo.repoPath, repo.repoName)}.md`;
 
@@ -427,14 +419,9 @@ export async function buildReviewPipeline(
           // clean run downstream, and no other phase runs these commands.
           if (!repoConstraints || repoConstraints.constraints.length === 0) {
             anyUndeclared = true;
-            ctx.emitStatus(
-              `[${repo.repoName}] No constraints declared in README — nothing to run`,
-            );
+            ctx.emitStatus(`[${repo.repoName}] No constraints declared in README — nothing to run`);
             constraintOutcomes.set(repo.repoName, { file: constraintFileName, undeclared: true });
-            await Bun.write(
-              path.join(reviewDir, constraintFileName),
-              buildNoConstraintsReport(repo.repoName),
-            );
+            await Bun.write(path.join(reviewDir, constraintFileName), buildNoConstraintsReport(repo.repoName));
             continue;
           }
 
@@ -477,9 +464,10 @@ export async function buildReviewPipeline(
               // A scoped command whose files all are new to the branch has
               // nothing to run on the merge-base: the failure is the branch's.
               const base = expandConstraintCommand(constraint, scope, "base");
-              status = base.kind === "skip"
-                ? "FAIL"
-                : await checkPreExisting(base.command, repo.worktreePath, baseBranch, env);
+              status =
+                base.kind === "skip"
+                  ? "FAIL"
+                  : await checkPreExisting(base.command, repo.worktreePath, baseBranch, env);
             }
 
             const passed = status === "PASS";
@@ -505,9 +493,7 @@ export async function buildReviewPipeline(
             // Skip the rest of this repo's constraints: they often depend on the
             // timed-out command's artifacts and stacking 5min timeouts blows the phase budget.
             if (result.timedOut) {
-              ctx.emitStatus(
-                `[${repo.repoName}] timeout detected — skipping remaining constraints for this repo`,
-              );
+              ctx.emitStatus(`[${repo.repoName}] timeout detected — skipping remaining constraints for this repo`);
               break;
             }
           }
@@ -520,13 +506,9 @@ export async function buildReviewPipeline(
         if (anyFailure) {
           ctx.emitResult("Constraint verification completed with failures");
         } else if (anyUndeclared && allConstraints.length === 0) {
-          ctx.emitResult(
-            "No constraints declared in the README — nothing was verified mechanically",
-          );
+          ctx.emitResult("No constraints declared in the README — nothing was verified mechanically");
         } else if (anyUndeclared) {
-          ctx.emitResult(
-            "All declared constraints passed (or skipped/pre-existing); some repos declare none",
-          );
+          ctx.emitResult("All declared constraints passed (or skipped/pre-existing); some repos declare none");
         } else {
           ctx.emitResult("All constraints passed (or skipped/pre-existing)");
         }
@@ -559,7 +541,8 @@ export async function buildReviewPipeline(
             const readmeFile = `VERIFY-README-${stem}.md`;
             const todoFile = verified.hasTodo ? `VERIFY-TODO-${stem}.md` : null;
             await Bun.write(path.join(reviewDir, readmeFile), renderReadmeVerification(repo.repoName, verified.data));
-            if (todoFile) await Bun.write(path.join(reviewDir, todoFile), renderTodoVerification(repo.repoName, verified.data));
+            if (todoFile)
+              await Bun.write(path.join(reviewDir, todoFile), renderTodoVerification(repo.repoName, verified.data));
             verification = { readmeFile, todoFile, data: verified.data };
           }
 
@@ -608,32 +591,42 @@ async function checkPreExisting(
   env: Record<string, string | undefined>,
 ): Promise<"FAIL" | "PRE-EXISTING"> {
   try {
-    const mergeBaseProc = Bun.spawn(
-      ["git", "merge-base", "HEAD", `origin/${baseBranch}`],
-      { cwd: worktreePath, stdout: "pipe", stderr: "pipe", env },
-    );
+    const mergeBaseProc = Bun.spawn(["git", "merge-base", "HEAD", `origin/${baseBranch}`], {
+      cwd: worktreePath,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
     const mergeBaseExit = await mergeBaseProc.exited;
     if (mergeBaseExit !== 0) return "FAIL"; // Can't determine merge-base, treat as regression
 
     const mergeBase = (await new Response(mergeBaseProc.stdout).text()).trim();
     if (!mergeBase) return "FAIL";
 
-    const statusProc = Bun.spawn(
-      ["git", "status", "--porcelain"],
-      { cwd: worktreePath, stdout: "pipe", stderr: "pipe", env },
-    );
+    const statusProc = Bun.spawn(["git", "status", "--porcelain"], {
+      cwd: worktreePath,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
     await statusProc.exited;
     const hasChanges = (await new Response(statusProc.stdout).text()).trim() !== "";
 
     if (hasChanges) {
       const stash = Bun.spawn(["git", "stash", "--include-untracked"], {
-        cwd: worktreePath, stdout: "pipe", stderr: "pipe", env,
+        cwd: worktreePath,
+        stdout: "pipe",
+        stderr: "pipe",
+        env,
       });
       await stash.exited;
     }
 
     const checkout = Bun.spawn(["git", "checkout", mergeBase, "--quiet"], {
-      cwd: worktreePath, stdout: "pipe", stderr: "pipe", env,
+      cwd: worktreePath,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
     });
     await checkout.exited;
 
@@ -643,13 +636,19 @@ async function checkPreExisting(
     });
 
     const checkoutBack = Bun.spawn(["git", "checkout", "-"], {
-      cwd: worktreePath, stdout: "pipe", stderr: "pipe", env,
+      cwd: worktreePath,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
     });
     await checkoutBack.exited;
 
     if (hasChanges) {
       const stashPop = Bun.spawn(["git", "stash", "pop"], {
-        cwd: worktreePath, stdout: "pipe", stderr: "pipe", env,
+        cwd: worktreePath,
+        stdout: "pipe",
+        stderr: "pipe",
+        env,
       });
       await stashPop.exited;
     }

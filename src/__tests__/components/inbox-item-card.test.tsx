@@ -18,11 +18,37 @@ const onChanged = vi.fn();
 
 function item(over: Partial<InboxListItem> = {}): InboxListItem {
   return {
-    id: 7, source: "slack", key: "C1:100.0", section: "personal", workspace: null, title: "#general",
-    url: "https://acme.slack.com/archives/C1/p1000", meta: { channel: "C1", channelType: "channel" },
-    reasons: [], reasonsDismissedAt: null, draft: null, draftOperationId: null, updatedAt: "", status: "open",
-    drafting: false, draftFailed: false,
-    entries: [{ id: 1, key: "100.0", author: "U2", authorName: "alice", body: "can you review the cache change?", url: null, occurredAt: "2026-12-01T00:00:00.000Z", state: "open", settledBy: null, note: null, operationId: null }],
+    id: 7,
+    source: "slack",
+    key: "C1:100.0",
+    section: "personal",
+    workspace: null,
+    title: "#general",
+    url: "https://acme.slack.com/archives/C1/p1000",
+    meta: { channel: "C1", channelType: "channel" },
+    reasons: [],
+    reasonsDismissedAt: null,
+    draft: null,
+    draftOperationId: null,
+    updatedAt: "",
+    status: "open",
+    drafting: false,
+    draftFailed: false,
+    entries: [
+      {
+        id: 1,
+        key: "100.0",
+        author: "U2",
+        authorName: "alice",
+        body: "can you review the cache change?",
+        url: null,
+        occurredAt: "2026-12-01T00:00:00.000Z",
+        state: "open",
+        settledBy: null,
+        note: null,
+        operationId: null,
+      },
+    ],
     ...over,
   };
 }
@@ -53,7 +79,9 @@ describe("InboxItemCard", () => {
   });
 
   it("stays closed after Close until a new draft arrives", () => {
-    const { rerender } = render(<InboxItemCard item={item({ draft: "Looking now." })} canReply onChanged={onChanged} />);
+    const { rerender } = render(
+      <InboxItemCard item={item({ draft: "Looking now." })} canReply onChanged={onChanged} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("textbox", { name: "Reply" })).toBeNull();
 
@@ -75,7 +103,9 @@ describe("InboxItemCard", () => {
 
   it("reacts with a configured reaction to mark the item done", async () => {
     render(<InboxItemCard item={item()} canReply reactions={["white_check_mark", "pray"]} onChanged={onChanged} />);
-    fireEvent.change(screen.getByRole("combobox", { name: "React as you and mark done" }), { target: { value: "pray" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "React as you and mark done" }), {
+      target: { value: "pray" },
+    });
     await waitFor(() => expect(bodyOf("/api/inbox/react")).toEqual({ itemId: 7, reaction: "pray" }));
   });
 
@@ -87,7 +117,9 @@ describe("InboxItemCard", () => {
   it("folds a long PR comment to its last lines until asked", () => {
     const body = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`).join("\n");
     const pr = item({
-      source: "pr", title: "acme/widgets#1", url: null,
+      source: "pr",
+      title: "acme/widgets#1",
+      url: null,
       entries: [{ ...item().entries[0], body }],
     });
     const { container } = render(<InboxItemCard item={pr} canReply={false} onChanged={onChanged} />);
@@ -123,13 +155,38 @@ describe("InboxItemCard", () => {
 
   const prItem = (over: Partial<InboxListItem> = {}) =>
     item({
-      source: "pr", section: "pr", key: "feat", workspace: "feat", title: "feat", url: "/workspace/feat/pull-requests",
-      entries: [{ id: 1, key: "u1", author: "reviewer", authorName: null, body: "This skips the unlock.", url: "u1", occurredAt: "2026-12-01T00:00:00.000Z", state: "open", settledBy: null, note: "Validated valid: wrap it in try/finally", operationId: null }],
+      source: "pr",
+      section: "pr",
+      key: "feat",
+      workspace: "feat",
+      title: "feat",
+      url: "/workspace/feat/pull-requests",
+      entries: [
+        {
+          id: 1,
+          key: "u1",
+          author: "reviewer",
+          authorName: null,
+          body: "This skips the unlock.",
+          url: "u1",
+          occurredAt: "2026-12-01T00:00:00.000Z",
+          state: "open",
+          settledBy: null,
+          note: "Validated valid: wrap it in try/finally",
+          operationId: null,
+        },
+      ],
       ...over,
     });
 
   it("offers check, validate and triage on a PR item, with its reasons and verdicts, but no Slack actions", () => {
-    render(<InboxItemCard item={prItem({ reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })} canReply onChanged={onChanged} />);
+    render(
+      <InboxItemCard
+        item={prItem({ reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })}
+        canReply
+        onChanged={onChanged}
+      />,
+    );
     expect(screen.getByText("CI failing on widgets")).toBeInTheDocument();
     expect(screen.getByText("Validated valid: wrap it in try/finally")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Draft a reply" })).toBeNull();
@@ -151,7 +208,13 @@ describe("InboxItemCard", () => {
   });
 
   it("offers only triage when nothing but failing CI is open", () => {
-    render(<InboxItemCard item={prItem({ entries: [], reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })} canReply onChanged={onChanged} />);
+    render(
+      <InboxItemCard
+        item={prItem({ entries: [], reasons: [{ kind: "ci-failing", repoName: "widgets", since: null }] })}
+        canReply
+        onChanged={onChanged}
+      />,
+    );
     expect(screen.getByRole("button", { name: "Triage" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Validate" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Check if needed" })).toBeNull();
@@ -162,7 +225,9 @@ describe("InboxItemCard labels", () => {
   it("leads with where the item comes from", () => {
     const { rerender } = render(<InboxItemCard item={item({ section: "broadcast" })} canReply onChanged={onChanged} />);
     expect(screen.getByText("Slack")).toBeInTheDocument();
-    rerender(<InboxItemCard item={item({ source: "pr", section: "pr", title: "feat" })} canReply onChanged={onChanged} />);
+    rerender(
+      <InboxItemCard item={item({ source: "pr", section: "pr", title: "feat" })} canReply onChanged={onChanged} />,
+    );
     expect(screen.getByText("PR")).toBeInTheDocument();
   });
 
@@ -177,7 +242,10 @@ describe("InboxItemCard labels", () => {
   });
 
   it("shows a Slack message the way Slack does, with its links", () => {
-    const entry = { ...item().entries[0], body: "<!here> see <https://example.com/doc|the doc> for <!subteam^S1|@foo-bar>" };
+    const entry = {
+      ...item().entries[0],
+      body: "<!here> see <https://example.com/doc|the doc> for <!subteam^S1|@foo-bar>",
+    };
     render(<InboxItemCard item={item({ entries: [entry] })} canReply onChanged={onChanged} />);
     expect(screen.getByText(/@here see/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "the doc" })).toHaveAttribute("href", "https://example.com/doc");

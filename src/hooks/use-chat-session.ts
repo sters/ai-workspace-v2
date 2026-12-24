@@ -3,7 +3,6 @@ import { useTerminal } from "./use-terminal";
 import type { ChatSessionInfo, SessionState, ServerMessage } from "@/types/chat";
 import { chatWsUrl } from "@/lib/api/client-config";
 
-
 // localStorage helpers
 
 function chatStorageKey(workspaceId: string): string {
@@ -178,8 +177,11 @@ export function useChatSession(
 
       // Wait one frame so React commits the state update and the container
       // becomes visible (switches from display:none to display:block).
-      await new Promise<void>(r => requestAnimationFrame(() => r()));
-      if (generationRef.current !== gen) { dispose(); return; }
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      if (generationRef.current !== gen) {
+        dispose();
+        return;
+      }
 
       try {
         await init();
@@ -303,115 +305,137 @@ export function useChatSession(
     [workspaceId, cleanup, init, dispose, termRef, deliverHandoff],
   );
 
-  const startSession = useCallback(async (opening: { startPrompt?: string; slackThread?: string; resumeLatest?: boolean } = {}) => {
-    const { startPrompt, slackThread, resumeLatest } = opening;
-    const replaces = sessionIdRef.current ?? loadChatSession(workspaceId);
-    cleanup();
-    const gen = ++generationRef.current;
-    setState("connecting");
-    setExitCode(null);
-    setError(null);
+  const startSession = useCallback(
+    async (opening: { startPrompt?: string; slackThread?: string; resumeLatest?: boolean } = {}) => {
+      const { startPrompt, slackThread, resumeLatest } = opening;
+      const replaces = sessionIdRef.current ?? loadChatSession(workspaceId);
+      cleanup();
+      const gen = ++generationRef.current;
+      setState("connecting");
+      setExitCode(null);
+      setError(null);
 
-    // Wait one frame so React commits the state update and the container
-    // becomes visible (switches from display:none to display:block).
-    // xterm.js needs a visible container with non-zero dimensions to init.
-    await new Promise<void>(r => requestAnimationFrame(() => r()));
-    if (generationRef.current !== gen) { dispose(); return; }
-
-    try {
-      await init();
-    } catch {
-      clearChatSession(workspaceId);
-      setError("Failed to initialize terminal");
-      setState("exited");
-      return;
-    }
-
-    const wsUrl = await chatWsUrl();
-
-    // If another session init started while we awaited, abandon this one.
-    if (generationRef.current !== gen) {
-      dispose();
-      return;
-    }
-
-    const term = termRef.current;
-    if (!term) {
-      clearChatSession(workspaceId);
-      setError("Failed to initialize terminal");
-      setState("exited");
-      return;
-    }
-
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      // A resumed conversation already has its opening; the handoff would be a second one.
-      const spent = handoffSpentRef.current || resumeLatest;
-      const prompt = spent ? undefined : initialPromptRef.current;
-      const review = spent ? undefined : reviewTimestampRef.current;
-      const research = spent ? undefined : researchChatRef.current;
-      const task = spent ? undefined : taskRef.current;
-      const discussion = spent ? undefined : discussionRef.current;
-      const opening = startPrompt ?? (spent ? undefined : startPromptRef.current);
-      ws.send(JSON.stringify({ type: "start", workspaceId, cols: term.cols, rows: term.rows, ...(prompt && { initialPrompt: prompt }), ...(review && { reviewTimestamp: review }), ...(research && { researchChat: true }), ...(task && { task }), ...(discussion && { discussion }), ...(opening && { startPrompt: opening }), ...(slackThread && { slackThread }), ...(resumeLatest && { resumeLatest }), ...(replaces && { replaces }) }));
-    };
-
-    ws.onmessage = (event) => {
-      let msg: ServerMessage;
-      try {
-        msg = JSON.parse(event.data);
-      } catch {
+      // Wait one frame so React commits the state update and the container
+      // becomes visible (switches from display:none to display:block).
+      // xterm.js needs a visible container with non-zero dimensions to init.
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      if (generationRef.current !== gen) {
+        dispose();
         return;
       }
 
-      switch (msg.type) {
-        case "started":
-          setState("running");
-          if (msg.sessionId) {
-            sessionIdRef.current = msg.sessionId;
-            saveChatSession(workspaceId, msg.sessionId);
-          }
-          deliverHandoff();
-          break;
-        case "output":
-          if (msg.data) term.write(msg.data);
-          break;
-        case "exited":
-          setState("exited");
-          setExitCode(msg.code ?? -1);
-          break;
-        case "error":
-          clearChatSession(workspaceId);
-          setError(msg.message ?? "Unknown error");
-          setState("exited");
-          break;
-      }
-    };
-
-    ws.onerror = () => {
-      clearChatSession(workspaceId);
-      setError("WebSocket connection failed. Is the chat server running?");
-      setState("exited");
-    };
-
-    ws.onclose = () => {
-      if (stateRef.current === "running" || stateRef.current === "connecting") {
+      try {
+        await init();
+      } catch {
+        clearChatSession(workspaceId);
+        setError("Failed to initialize terminal");
         setState("exited");
+        return;
       }
-    };
 
-    // Forward terminal input to WebSocket
-    if (onDataDisposableRef.current) {
-      onDataDisposableRef.current.dispose();
-    }
-    onDataDisposableRef.current = term.onData((data: string) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "input", data }));
+      const wsUrl = await chatWsUrl();
+
+      // If another session init started while we awaited, abandon this one.
+      if (generationRef.current !== gen) {
+        dispose();
+        return;
       }
-    });
-  }, [workspaceId, cleanup, init, dispose, termRef, deliverHandoff]);
+
+      const term = termRef.current;
+      if (!term) {
+        clearChatSession(workspaceId);
+        setError("Failed to initialize terminal");
+        setState("exited");
+        return;
+      }
+
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        // A resumed conversation already has its opening; the handoff would be a second one.
+        const spent = handoffSpentRef.current || resumeLatest;
+        const prompt = spent ? undefined : initialPromptRef.current;
+        const review = spent ? undefined : reviewTimestampRef.current;
+        const research = spent ? undefined : researchChatRef.current;
+        const task = spent ? undefined : taskRef.current;
+        const discussion = spent ? undefined : discussionRef.current;
+        const opening = startPrompt ?? (spent ? undefined : startPromptRef.current);
+        ws.send(
+          JSON.stringify({
+            type: "start",
+            workspaceId,
+            cols: term.cols,
+            rows: term.rows,
+            ...(prompt && { initialPrompt: prompt }),
+            ...(review && { reviewTimestamp: review }),
+            ...(research && { researchChat: true }),
+            ...(task && { task }),
+            ...(discussion && { discussion }),
+            ...(opening && { startPrompt: opening }),
+            ...(slackThread && { slackThread }),
+            ...(resumeLatest && { resumeLatest }),
+            ...(replaces && { replaces }),
+          }),
+        );
+      };
+
+      ws.onmessage = (event) => {
+        let msg: ServerMessage;
+        try {
+          msg = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        switch (msg.type) {
+          case "started":
+            setState("running");
+            if (msg.sessionId) {
+              sessionIdRef.current = msg.sessionId;
+              saveChatSession(workspaceId, msg.sessionId);
+            }
+            deliverHandoff();
+            break;
+          case "output":
+            if (msg.data) term.write(msg.data);
+            break;
+          case "exited":
+            setState("exited");
+            setExitCode(msg.code ?? -1);
+            break;
+          case "error":
+            clearChatSession(workspaceId);
+            setError(msg.message ?? "Unknown error");
+            setState("exited");
+            break;
+        }
+      };
+
+      ws.onerror = () => {
+        clearChatSession(workspaceId);
+        setError("WebSocket connection failed. Is the chat server running?");
+        setState("exited");
+      };
+
+      ws.onclose = () => {
+        if (stateRef.current === "running" || stateRef.current === "connecting") {
+          setState("exited");
+        }
+      };
+
+      // Forward terminal input to WebSocket
+      if (onDataDisposableRef.current) {
+        onDataDisposableRef.current.dispose();
+      }
+      onDataDisposableRef.current = term.onData((data: string) => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "input", data }));
+        }
+      });
+    },
+    [workspaceId, cleanup, init, dispose, termRef, deliverHandoff],
+  );
 
   // Shared by every button that opens a chat, so a burst of clicks across them
   // opens one session rather than one per click.
@@ -426,38 +450,44 @@ export function useChatSession(
    * A saved start prompt always starts a fresh session, replacing a live one:
    * the session it would resume is already about something else.
    */
-  const openSession = useCallback(async (startPrompt?: string) => {
-    if (openingRef.current) return;
-    openingRef.current = true;
-    try {
-      if (startPrompt) {
-        await startSession({ startPrompt });
-        return;
+  const openSession = useCallback(
+    async (startPrompt?: string) => {
+      if (openingRef.current) return;
+      openingRef.current = true;
+      try {
+        if (startPrompt) {
+          await startSession({ startPrompt });
+          return;
+        }
+        const live = await findLiveSession(workspaceId, sessionIdRef.current ?? loadChatSession(workspaceId));
+        if (live) await resumeSession(live);
+        else await startSession();
+      } finally {
+        openingRef.current = false;
       }
-      const live = await findLiveSession(workspaceId, sessionIdRef.current ?? loadChatSession(workspaceId));
-      if (live) await resumeSession(live);
-      else await startSession();
-    } finally {
-      openingRef.current = false;
-    }
-  }, [workspaceId, resumeSession, startSession]);
+    },
+    [workspaceId, resumeSession, startSession],
+  );
 
   /**
    * Continue a Slack thread's conversation here: the server resumes the
    * thread's CLI session. Like a start prompt, it replaces a live plain chat,
    * which is about something else.
    */
-  const continueSlackThread = useCallback(async (threadKey: string) => {
-    if (openingRef.current) return;
-    openingRef.current = true;
-    try {
-      const live = await findSlackThreadSession(workspaceId, threadKey);
-      if (live) await resumeSession(live);
-      else await startSession({ slackThread: threadKey });
-    } finally {
-      openingRef.current = false;
-    }
-  }, [workspaceId, resumeSession, startSession]);
+  const continueSlackThread = useCallback(
+    async (threadKey: string) => {
+      if (openingRef.current) return;
+      openingRef.current = true;
+      try {
+        const live = await findSlackThreadSession(workspaceId, threadKey);
+        if (live) await resumeSession(live);
+        else await startSession({ slackThread: threadKey });
+      } finally {
+        openingRef.current = false;
+      }
+    },
+    [workspaceId, resumeSession, startSession],
+  );
 
   /**
    * Reopen the workspace's latest chat conversation in a new process, for when
@@ -495,7 +525,13 @@ export function useChatSession(
   useEffect(() => {
     if (stateRef.current !== "idle") return;
     let cancelled = false;
-    if (initialPromptRef.current || reviewTimestampRef.current || researchChatRef.current || discussionRef.current || startPromptRef.current) {
+    if (
+      initialPromptRef.current ||
+      reviewTimestampRef.current ||
+      researchChatRef.current ||
+      discussionRef.current ||
+      startPromptRef.current
+    ) {
       // Custom prompt requested — start a fresh session regardless of saved
       // state. The saved one stays in localStorage so the start can name it as
       // the session it replaces; "started" overwrites it.

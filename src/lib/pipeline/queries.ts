@@ -39,10 +39,7 @@ export function getOperationEvents(id: string): OperationEvent[] {
   return operations.get(id)?.events ?? [];
 }
 
-export function subscribeToOperation(
-  id: string,
-  listener: (event: OperationEvent) => void,
-): () => void {
+export function subscribeToOperation(id: string, listener: (event: OperationEvent) => void): () => void {
   const managed = operations.get(id);
   if (!managed) return () => {};
   managed.listeners.add(listener);

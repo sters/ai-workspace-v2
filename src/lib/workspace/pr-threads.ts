@@ -81,8 +81,7 @@ export const REVIEW_THREADS_QUERY = `query($owner:String!,$name:String!,$number:
   }
 }`;
 
-const PR_VIEW_FIELDS =
-  "number,url,title,state,isDraft,headRefName,headRefOid,baseRefName,author,updatedAt,mergeable";
+const PR_VIEW_FIELDS = "number,url,title,state,isDraft,headRefName,headRefOid,baseRefName,author,updatedAt,mergeable";
 
 export interface PrLocator {
   host: string;
@@ -153,8 +152,8 @@ export function parseReviewThreads(raw: string): PrReviewThread[] {
   let nodes: unknown;
   try {
     const json = JSON.parse(raw) as Record<string, unknown>;
-    nodes = (json as { data?: { repository?: { pullRequest?: { reviewThreads?: { nodes?: unknown } } } } })
-      .data?.repository?.pullRequest?.reviewThreads?.nodes;
+    nodes = (json as { data?: { repository?: { pullRequest?: { reviewThreads?: { nodes?: unknown } } } } }).data
+      ?.repository?.pullRequest?.reviewThreads?.nodes;
   } catch {
     return [];
   }
@@ -211,10 +210,7 @@ export function parseConversationComments(raw: string): PrReviewThread[] {
     Array.isArray(conn?.nodes) ? (conn.nodes as Record<string, unknown>[]) : [];
   const str = (value: unknown): string => (typeof value === "string" ? value : "");
 
-  const toItem = (
-    n: Record<string, unknown>,
-    kind: "comment" | "review",
-  ): PrReviewThread | null => {
+  const toItem = (n: Record<string, unknown>, kind: "comment" | "review"): PrReviewThread | null => {
     if (typeof n.id !== "string" || n.id === "") return null;
     if (str(n.body).trim() === "") return null;
     return {
@@ -243,9 +239,7 @@ export function parseConversationComments(raw: string): PrReviewThread[] {
       .map((n) => toItem(n, "review")),
   ].filter((item): item is PrReviewThread => item !== null);
 
-  return items.sort((a, b) =>
-    a.comments[0].createdAt.localeCompare(b.comments[0].createdAt),
-  );
+  return items.sort((a, b) => a.comments[0].createdAt.localeCompare(b.comments[0].createdAt));
 }
 
 /**
@@ -353,8 +347,7 @@ export function parseStatusChecks(raw: string): PrChecksSummary {
   if (!Array.isArray(nodes)) return emptyChecks();
 
   const str = (value: unknown): string => (typeof value === "string" ? value : "");
-  const url = (value: unknown): string | null =>
-    typeof value === "string" && value !== "" ? value : null;
+  const url = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
 
   const checks: PrCheck[] = nodes.map((node) => {
     const n = node as Record<string, unknown>;
@@ -374,9 +367,7 @@ export function parseStatusChecks(raw: string): PrChecksSummary {
         };
   });
 
-  checks.sort(
-    (a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name),
-  );
+  checks.sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name));
 
   const counts = zeroCounts();
   for (const check of checks) counts[check.state] += 1;
@@ -389,12 +380,19 @@ async function fetchThreadsAndChecks(pr: WorkspacePullRequest): Promise<{
   checks: PrChecksSummary;
 }> {
   const args = [
-    "gh", "api", "graphql",
-    "--hostname", pr.host,
-    "-f", `query=${REVIEW_THREADS_QUERY}`,
-    "-F", `owner=${pr.owner}`,
-    "-F", `name=${pr.repo}`,
-    "-F", `number=${pr.number}`,
+    "gh",
+    "api",
+    "graphql",
+    "--hostname",
+    pr.host,
+    "-f",
+    `query=${REVIEW_THREADS_QUERY}`,
+    "-F",
+    `owner=${pr.owner}`,
+    "-F",
+    `name=${pr.repo}`,
+    "-F",
+    `number=${pr.number}`,
   ];
   const raw = await execArgs(args, { cwd: pr.worktreePath });
   return {
@@ -412,10 +410,7 @@ async function fetchThreadsAndChecks(pr: WorkspacePullRequest): Promise<{
 export async function readRepoPullRequest(repo: WorkspaceRepo): Promise<RepoPullRequestRead> {
   let pr: WorkspacePullRequest | null;
   try {
-    const raw = await execArgs(
-      ["gh", "pr", "view", "--json", PR_VIEW_FIELDS],
-      { cwd: repo.worktreePath },
-    );
+    const raw = await execArgs(["gh", "pr", "view", "--json", PR_VIEW_FIELDS], { cwd: repo.worktreePath });
     pr = parsePrView(raw, repo);
   } catch (err) {
     // `gh pr view` exits non-zero both when no PR exists for the branch and

@@ -28,9 +28,7 @@ export async function writeTodoTemplate(wsPath: string, taskType: string): Promi
 export async function writeReportTemplates(wsPath: string): Promise<void> {
   const dir = await ensureTemplatesDir(wsPath);
   await Promise.all(
-    Object.entries(REPORT_TEMPLATES).map(([filename, content]) =>
-      Bun.write(path.join(dir, filename), content),
-    ),
+    Object.entries(REPORT_TEMPLATES).map(([filename, content]) => Bun.write(path.join(dir, filename), content)),
   );
 }
 

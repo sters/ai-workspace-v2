@@ -160,7 +160,6 @@ describe("POST /api/workspaces — what starts after the create", () => {
 });
 
 describe("POST /api/workspaces", () => {
-
   it("defaults the task type to feature", async () => {
     await post({ name: "n", repositories: ["github.com/acme/web"] });
     expect(mockCreateQuickWorkspace.mock.calls[0][0].taskType).toBe("feature");

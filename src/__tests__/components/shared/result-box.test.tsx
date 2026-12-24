@@ -3,9 +3,7 @@ import { describe, expect, it, vi } from "bun:test";
 import { ResultBox } from "@/components/shared/feedback/result-box";
 
 vi.mock("@/components/shared/content/markdown-renderer", () => ({
-  MarkdownRenderer: ({ content }: { content: string }) => (
-    <div data-testid="markdown-renderer">{content}</div>
-  ),
+  MarkdownRenderer: ({ content }: { content: string }) => <div data-testid="markdown-renderer">{content}</div>,
 }));
 
 describe("ResultBox", () => {

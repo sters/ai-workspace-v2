@@ -8,8 +8,15 @@ const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 
 function snap(repoName: string, overrides: Partial<PrWatchSnapshot> = {}): PrWatchSnapshot {
   return {
-    workspace: "ws", repoName, prUrl: `https://github.com/acme/${repoName}/pull/1`,
-    state: "OPEN", headSha: "a", ci: "passing", mergeable: "MERGEABLE", seenComments: [], settledComments: [],
+    workspace: "ws",
+    repoName,
+    prUrl: `https://github.com/acme/${repoName}/pull/1`,
+    state: "OPEN",
+    headSha: "a",
+    ci: "passing",
+    mergeable: "MERGEABLE",
+    seenComments: [],
+    settledComments: [],
     ...overrides,
   };
 }
@@ -18,7 +25,19 @@ let nextId = 1;
 function entry(occurredAt: string, state: InboxEntry["state"] = "open"): InboxEntry {
   const id = nextId++;
   const url = `https://github.com/acme/widgets/pull/1#c${id}`;
-  return { id, key: url, author: "reviewer", authorName: null, body: "", url, occurredAt, state, settledBy: null, note: null, operationId: null };
+  return {
+    id,
+    key: url,
+    author: "reviewer",
+    authorName: null,
+    body: "",
+    url,
+    occurredAt,
+    state,
+    settledBy: null,
+    note: null,
+    operationId: null,
+  };
 }
 
 const failing: InboxReason = { kind: "ci-failing", repoName: "widgets", since: ago(10) };
@@ -37,12 +56,19 @@ describe("computePrSuggestions", () => {
   });
 
   it("proposes triage of failing CI on its own", () => {
-    expect(computePrSuggestions({ ...base, reasons: [failing], entries: [] }).triage).toEqual({ commentUrls: [], failingRepos: ["widgets"] });
+    expect(computePrSuggestions({ ...base, reasons: [failing], entries: [] }).triage).toEqual({
+      commentUrls: [],
+      failingRepos: ["widgets"],
+    });
     expect(computePrSuggestions({ ...base, entries: [] }).triage).toBeNull();
   });
 
   it("proposes resolving the conflicts its reasons name", () => {
-    const s = computePrSuggestions({ ...base, reasons: [{ kind: "conflict", repoName: "widgets", since: null }], entries: [] });
+    const s = computePrSuggestions({
+      ...base,
+      reasons: [{ kind: "conflict", repoName: "widgets", since: null }],
+      entries: [],
+    });
     expect(s.conflicts).toEqual(["widgets"]);
   });
 

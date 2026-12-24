@@ -28,6 +28,10 @@ export async function GET(request: Request) {
   return Response.json({
     items,
     gaps: listInboxGaps("slack", new Date(Date.now() - GAPS_SHOWN_MS)),
-    slack: { collecting: Boolean(inboxUserId), canReply: Boolean(inboxUserId && userToken), reactions: listInboxReactions() },
+    slack: {
+      collecting: Boolean(inboxUserId),
+      canReply: Boolean(inboxUserId && userToken),
+      reactions: listInboxReactions(),
+    },
   });
 }

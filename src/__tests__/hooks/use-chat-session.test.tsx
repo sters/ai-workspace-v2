@@ -115,7 +115,10 @@ describe("useChatSession task", () => {
   });
 
   it("stays idle with neither a task, a saved session nor a live one", async () => {
-    stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => [] })),
+    );
     renderHook(() => useChatSession("ws"));
 
     await new Promise<void>((r) => setTimeout(r, 20));
@@ -125,13 +128,16 @@ describe("useChatSession task", () => {
   // A session the server started on its own (quick create) is saved in no
   // browser, and the user who asked for it may have been elsewhere since.
   it("attaches on mount to the workspace's live session when none is saved", async () => {
-    stubGlobal("fetch", vi.fn(async () => ({
-      ok: true,
-      json: async () => [
-        { id: "chat-9", workspaceId: "ws", startedAt: 9 },
-        { id: "chat-10", workspaceId: "other", startedAt: 10 },
-      ],
-    })));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => [
+          { id: "chat-9", workspaceId: "ws", startedAt: 9 },
+          { id: "chat-10", workspaceId: "other", startedAt: 10 },
+        ],
+      })),
+    );
     renderHook(() => useChatSession("ws"));
 
     await waitFor(() => expect(sockets[0]?.sent).toHaveLength(1));
@@ -140,9 +146,15 @@ describe("useChatSession task", () => {
 
   it("does not attach once unmounted while the live list was being read", async () => {
     let answer: (sessions: unknown[]) => void = () => {};
-    stubGlobal("fetch", vi.fn(() => new Promise((resolve) => {
-      answer = (sessions) => resolve({ ok: true, json: async () => sessions });
-    })));
+    stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            answer = (sessions) => resolve({ ok: true, json: async () => sessions });
+          }),
+      ),
+    );
     const { unmount } = renderHook(() => useChatSession("ws"));
 
     unmount();
@@ -220,7 +232,10 @@ describe("useChatSession handoff delivery", () => {
     await waitFor(() => expect(sockets[0]?.sent).toHaveLength(1));
     act(() => sockets[0].receive({ type: "started", sessionId: "chat-1" }));
     act(() => sockets[0].receive({ type: "exited", code: 0 }));
-    stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => [] })),
+    );
 
     await act(() => result.current.openSession());
     await waitFor(() => expect(sockets[1]?.sent).toHaveLength(1));
@@ -246,7 +261,10 @@ describe("useChatSession replacing a session", () => {
     act(() => sockets[0].receive({ type: "started", sessionId: "chat-1" }));
     act(() => sockets[0].onerror?.());
     expect(localStorage.getItem("aiw-chat:ws")).toBeNull();
-    stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => [] })),
+    );
 
     await act(() => result.current.openSession());
     await waitFor(() => expect(sockets[1]?.sent).toHaveLength(1));
@@ -294,7 +312,12 @@ describe("useChatSession openSession", () => {
   });
 
   it("starts a session when the live list cannot be read", async () => {
-    stubGlobal("fetch", vi.fn(async () => { throw new Error("down"); }));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("down");
+      }),
+    );
     const { result } = renderHook(() => useChatSession("ws"));
 
     await act(() => result.current.openSession());
@@ -322,7 +345,10 @@ describe("useChatSession openSession", () => {
 
 describe("useChatSession continueSlackThread", () => {
   function stubLiveSessions(sessions: { id: string; workspaceId: string; startedAt: number; slackThread?: string }[]) {
-    stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => sessions })));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => sessions })),
+    );
   }
 
   it("starts a session on the thread, even with a plain chat live", async () => {
@@ -334,7 +360,12 @@ describe("useChatSession continueSlackThread", () => {
     await act(() => result.current.continueSlackThread("t1"));
     await waitFor(() => expect(sockets[1]?.sent).toHaveLength(1));
 
-    expect(sockets[1].firstFrame()).toMatchObject({ type: "start", workspaceId: "ws", slackThread: "t1", replaces: "chat-1" });
+    expect(sockets[1].firstFrame()).toMatchObject({
+      type: "start",
+      workspaceId: "ws",
+      slackThread: "t1",
+      replaces: "chat-1",
+    });
   });
 
   it("attaches to the chat already continuing the thread instead of starting another", async () => {
@@ -354,7 +385,10 @@ describe("useChatSession continueSlackThread", () => {
 
 describe("useChatSession resumeLatestSession", () => {
   it("asks the server to resume the latest session, carrying no handoff along", async () => {
-    stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
+    stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => [] })),
+    );
     const { result } = renderHook(() => useChatSession("ws", { task: "do the thing" }));
     await waitFor(() => expect(sockets[0]?.sent).toHaveLength(1));
     sockets[0].receive({ type: "started", sessionId: "chat-1" });
