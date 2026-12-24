@@ -675,6 +675,20 @@ const migrations: Migration[] = [
       db.exec("UPDATE scheduled_tasks SET last_succeeded_at = last_run_at");
     },
   },
+  {
+    // By repository name, not clone: aliases of one clone each have their own material.
+    version: 38,
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS lesson_harvests (
+          workspace     TEXT NOT NULL,
+          repo_name     TEXT NOT NULL,
+          material_hash TEXT NOT NULL,
+          PRIMARY KEY (workspace, repo_name)
+        );
+      `);
+    },
+  },
 ];
 
 /**

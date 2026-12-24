@@ -4,7 +4,8 @@
  * An archived workspace is not watched, so archiving with open PRs requires the caller
  * to ask for them to be closed. They are closed, their branches deleted, and the close
  * recorded as aiw's own so lesson distillation does not read it as a rejection. Lessons
- * are then harvested from the result.
+ * are then harvested from the result, skipping repositories an earlier archive already
+ * harvested in the same state.
  *
  * A review or research workspace opens no PR of its own, so the PR on its branch
  * neither blocks archiving nor is closed.
@@ -59,7 +60,7 @@ const defaultDeps: ArchiveDeps = {
     if (!res.ok) throw new Error(res.out);
   },
   startHarvest: (workspace) =>
-    startOperationPipeline("harvest-lessons", workspace, buildHarvestLessonsPipeline(workspace)).id,
+    startOperationPipeline("harvest-lessons", workspace, buildHarvestLessonsPipeline(workspace, { skipUnchanged: true })).id,
 };
 
 export interface ArchiveResult {

@@ -137,3 +137,25 @@ export function hasLessonSignal(m: LessonMaterial): boolean {
   const rejected = m.pr?.state === "CLOSED" && !m.closedByArchive;
   return reviewed || rejected || m.humanCommits.length > 0 || m.findings.length > 0;
 }
+
+/**
+ * Identifies what this workspace's work produced, to tell whether a repeated
+ * harvest has anything new to read. Leaves out what changes without it: other
+ * workspaces' findings, CI and mergeability, and the event timeline, which
+ * depends on when the watcher looked.
+ */
+export function lessonMaterialHash(m: LessonMaterial): string {
+  const outcome = {
+    pr: m.pr && {
+      url: m.pr.url,
+      state: m.pr.state,
+      threads: m.pr.threads
+        .map((t) => JSON.stringify([t.id, t.isResolved, t.reviewState ?? null, t.comments.map((c) => [c.url, c.body])]))
+        .sort(),
+    },
+    closedByArchive: m.closedByArchive,
+    humanCommits: m.humanCommits.map((c) => c.sha).sort(),
+    findings: m.findings.map((f) => JSON.stringify([f.kind, f.summary])).sort(),
+  };
+  return new Bun.CryptoHasher("sha256").update(JSON.stringify(outcome)).digest("hex");
+}

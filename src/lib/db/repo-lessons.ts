@@ -256,3 +256,17 @@ export function listPriorLessonFindings(repoKey: string, excludeWorkspace: strin
     )
     .all(repoKey, excludeWorkspace, limit) as LessonFinding[];
 }
+
+/** The hash of the material last distilled for one repository of a workspace. */
+export function getHarvestedMaterialHash(workspace: string, repoName: string): string | null {
+  const row = getDb()
+    .query("SELECT material_hash FROM lesson_harvests WHERE workspace = ? AND repo_name = ?")
+    .get(workspace, repoName) as { material_hash: string } | null;
+  return row?.material_hash ?? null;
+}
+
+export function saveHarvestedMaterialHash(workspace: string, repoName: string, hash: string): void {
+  getDb()
+    .query("INSERT OR REPLACE INTO lesson_harvests (workspace, repo_name, material_hash) VALUES (?, ?, ?)")
+    .run(workspace, repoName, hash);
+}

@@ -6,9 +6,15 @@
  * workspaces (`applyDistilledLessons`), the rest wait in Repo Lessons.
  */
 
-import { applyDistilledLessons, listLessons, recordLessonFindings } from "@/lib/db/repo-lessons";
+import {
+  applyDistilledLessons,
+  getHarvestedMaterialHash,
+  listLessons,
+  recordLessonFindings,
+  saveHarvestedMaterialHash,
+} from "@/lib/db/repo-lessons";
 import { LESSON_SECTION_CAP, consolidationMerges, lessonRepoKey, writeLessonsFile } from "@/lib/lessons";
-import { gatherLessonMaterial, hasLessonSignal, type LessonMaterial } from "@/lib/lessons/material";
+import { gatherLessonMaterial, hasLessonSignal, lessonMaterialHash, type LessonMaterial } from "@/lib/lessons/material";
 import {
   buildLessonConsolidatorPrompt,
   buildLessonDistillerPrompt,
@@ -22,7 +28,13 @@ import type { LessonSection } from "@/types/repo-lessons";
 
 const README_EXCERPT_CHARS = 3000;
 
-export function buildHarvestLessonsPipeline(workspace: string): PipelinePhase[] {
+/** `skipUnchanged` leaves out repositories whose material is what the last harvest already distilled. */
+export function buildHarvestLessonsPipeline(
+  workspace: string,
+  opts: { skipUnchanged?: boolean } = {},
+): PipelinePhase[] {
+  /** Clone key → repository name, for the repositories whose distillation was applied in this run. */
+  const distilled = new Map<string, string>();
   return [
     {
       kind: "function",
@@ -38,18 +50,27 @@ export function buildHarvestLessonsPipeline(workspace: string): PipelinePhase[] 
         const readme = ((await getReadme(workspace)) ?? "").slice(0, README_EXCERPT_CHARS);
 
         const materials: LessonMaterial[] = [];
+        const lines: string[] = [];
         for (const repo of repos) {
           ctx.emitStatus(`[${repo.repoName}] Gathering PR, commits and findings...`);
           const material = await gatherLessonMaterial(workspace, repo, await lessonRepoKey(repo));
           recordLessonFindings(material.repoKey, workspace, material.findings);
-          if (hasLessonSignal(material)) materials.push(material);
+          if (!hasLessonSignal(material)) continue;
+          if (opts.skipUnchanged && getHarvestedMaterialHash(workspace, repo.repoName) === lessonMaterialHash(material)) {
+            lines.push(`[${repo.repoName}] unchanged since the last harvest; skipped`);
+            continue;
+          }
+          materials.push(material);
+        }
+        if (materials.length === 0 && lines.length > 0) {
+          ctx.emitResult(lines.join("\n"));
+          return true;
         }
         if (materials.length === 0) {
           ctx.emitResult("Nothing to learn from: no review comments, follow-up commits, rejected PR or findings.");
           return true;
         }
 
-        const lines: string[] = [];
         const children: GroupChild[] = materials.map((material) => {
           const lessons = listLessons({ repoKey: material.repoKey });
           const approved = lessons.filter((l) => l.status === "approved");
@@ -83,6 +104,8 @@ export function buildHarvestLessonsPipeline(workspace: string): PipelinePhase[] 
                 return;
               }
               const r = applyDistilledLessons(material.repoKey, workspace, parsed.data.lessons);
+              saveHarvestedMaterialHash(workspace, material.repoName, lessonMaterialHash(material));
+              distilled.set(material.repoKey, material.repoName);
               lines.push(`[${material.repoName}] ${r.added} new candidate(s), ${r.reinforced} reinforced, ${r.challenged} challenged, ${r.dropped} dropped, ${r.approved} approved as recurring`);
             },
           };
@@ -101,13 +124,9 @@ export function buildHarvestLessonsPipeline(workspace: string): PipelinePhase[] 
       timeoutMs: 20 * 60 * 1000,
       maxRetries: 0,
       fn: async (ctx) => {
-        const repoKeys = new Map<string, string>();
-        for (const repo of await listWorkspaceRepos(workspace)) {
-          repoKeys.set(await lessonRepoKey(repo), repo.repoName);
-        }
         const lines: string[] = [];
         const children: GroupChild[] = [];
-        for (const [repoKey, repoName] of repoKeys) {
+        for (const [repoKey, repoName] of distilled) {
           const lessons = listLessons({ repoKey });
           const live = lessons.filter((l) => l.status === "approved" || l.status === "candidate");
           const comparable = (["implementation", "review"] as LessonSection[]).some(
@@ -143,12 +162,12 @@ export function buildHarvestLessonsPipeline(workspace: string): PipelinePhase[] 
           });
         }
         if (children.length === 0) {
-          ctx.emitResult("No repository has two lessons in one section to compare.");
+          ctx.emitResult("No repository distilled in this run has two lessons in one section to compare.");
           return true;
         }
         ctx.emitStatus(`Consolidating lessons of ${children.length} repositor${children.length === 1 ? "y" : "ies"}...`);
         const results = await ctx.runChildGroup(children);
-        for (const repoKey of repoKeys.keys()) await writeLessonsFile(repoKey);
+        for (const repoKey of distilled.keys()) await writeLessonsFile(repoKey);
         ctx.emitResult(lines.join("\n") || "No output.");
         return results.every(Boolean);
       },
