@@ -1,5 +1,4 @@
 import { vi, describe, it, expect, beforeEach, afterAll } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 import type { PhaseFunctionContext } from "@/types/pipeline";
 
 vi.mock("@/lib/config", () => ({
@@ -61,7 +60,7 @@ import { listWorkspaceRepos } from "@/lib/workspace";
 import { getReadme } from "@/lib/workspace/reader";
 import { parseReadmeMeta } from "@/lib/parsers/readme";
 
-const mockListWorkspaceRepos = mocked(listWorkspaceRepos);
+const mockListWorkspaceRepos = vi.mocked(listWorkspaceRepos);
 
 function createMockCtx(overrides?: Partial<PhaseFunctionContext>): PhaseFunctionContext {
   return {
@@ -214,7 +213,7 @@ describe("buildExecutePipeline — research follow-up actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFileMap.clear();
-    mocked(parseReadmeMeta).mockReturnValue({ taskType: "research" } as ReturnType<typeof parseReadmeMeta>);
+    vi.mocked(parseReadmeMeta).mockReturnValue({ taskType: "research" } as ReturnType<typeof parseReadmeMeta>);
     mockListWorkspaceRepos.mockReturnValue([
       { repoName: "r", repoPath: "/repos/r", worktreePath: "/ws/test-ws/r" } as ReturnType<
         typeof listWorkspaceRepos
@@ -231,14 +230,14 @@ describe("buildExecutePipeline — research follow-up actions", () => {
   }
 
   it("runs no child when the README asks for nothing after the research", async () => {
-    mocked(getReadme).mockResolvedValue("# Task: x\n\n## Goal\n\nLearn how it works\n");
+    vi.mocked(getReadme).mockResolvedValue("# Task: x\n\n## Goal\n\nLearn how it works\n");
     const ctx = createMockCtx();
     expect(await (await followUpPhase()).fn(ctx)).toBe(true);
     expect(ctx.runChild).not.toHaveBeenCalled();
   });
 
   it("runs the actions read from the README as it stands after integration, without retries", async () => {
-    mocked(getReadme)
+    vi.mocked(getReadme)
       .mockResolvedValueOnce("# Task: x\n")
       .mockResolvedValue("# Task: x\n\n## Follow-up Actions\n\n- Post the summary to C123\n");
     const phase = await followUpPhase();

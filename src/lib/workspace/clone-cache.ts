@@ -3,7 +3,7 @@
  * worktree and an aliased worktree of one clone resolve to the same file.
  */
 
-import { mkdir, realpath, rename, writeFile } from "node:fs/promises";
+import { realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { getResolvedWorkspaceRoot } from "@/lib/config/resolver";
 import { getWorkspaceConfigDir } from "@/lib/config/workspace-dir";
@@ -45,8 +45,7 @@ export async function cloneCacheFile(worktreePath: string, dir: string, git: Git
 
 /** Write via rename, since two workspaces of one repository may finish discovery together. */
 export async function writeCacheFile(file: string, content: string): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(tmp, content);
+  await Bun.write(tmp, content);
   await rename(tmp, file);
 }

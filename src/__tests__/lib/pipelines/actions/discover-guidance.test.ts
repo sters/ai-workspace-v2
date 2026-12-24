@@ -1,5 +1,4 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 import fs from "node:fs";
 import path from "node:path";
 import type { GroupChild, PhaseFunctionContext } from "@/types/pipeline";
@@ -25,9 +24,9 @@ import {
   writeRepoGuidanceCache,
 } from "@/lib/workspace/repo-guidance";
 
-const mockLocate = mocked(locateRepoGuidanceCache);
-const mockReadCache = mocked(readRepoGuidanceCache);
-const mockWriteCache = mocked(writeRepoGuidanceCache);
+const mockLocate = vi.mocked(locateRepoGuidanceCache);
+const mockReadCache = vi.mocked(readRepoGuidanceCache);
+const mockWriteCache = vi.mocked(writeRepoGuidanceCache);
 
 const GUIDANCE = "## Implementation\n\n- `CLAUDE.md` — x\n\n## Review\n\n- `a.md` — y\n";
 
@@ -80,7 +79,7 @@ describe("buildDiscoverGuidancePhase", () => {
     const ctx = createMockCtx(writingChildren());
     await phaseFor([{ repoName: "web", worktreePath: "/w/web" }]).fn(ctx);
 
-    const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+    const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
     expect(children).toHaveLength(1);
     // No addDirs: those would auto-allow Edit/Write over the whole directory.
     expect(children[0].addDirs).toBeUndefined();
@@ -101,7 +100,7 @@ describe("buildDiscoverGuidancePhase", () => {
       ]).fn(ctx),
     ).toBe(true);
 
-    const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+    const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
     expect(children.map((c) => c.label)).toEqual(["guidance-api"]);
   });
 
@@ -134,7 +133,7 @@ describe("buildDiscoverGuidancePhase", () => {
       { repoName: "web___admin", worktreePath: "/w/web___admin" },
     ]).fn(ctx);
 
-    const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+    const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
     expect(children.map((c) => c.label)).toEqual(["guidance-web"]);
     expect(fs.readFileSync(repoGuidancePath(wsPath, "web___admin"), "utf8")).toBe(GUIDANCE);
   });

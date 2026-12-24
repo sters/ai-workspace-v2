@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach, afterEach } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { stringify } from "yaml";
+
 import { getMaxGroupConcurrency } from "@/lib/pipeline/constants";
 import { CONFIG_DEFAULTS } from "@/lib/config/defaults";
 import { _resetConfig, _setConfigFilePath } from "@/lib/config/resolver";
@@ -10,7 +10,7 @@ import { _resetConfig, _setConfigFilePath } from "@/lib/config/resolver";
 function writeTempConfig(config: Record<string, unknown>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "group-concurrency-"));
   const filePath = path.join(dir, "config.yml");
-  fs.writeFileSync(filePath, stringify(config), "utf-8");
+  fs.writeFileSync(filePath, Bun.YAML.stringify(config), "utf-8");
   return filePath;
 }
 

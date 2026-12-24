@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "bun:test";
 import type { LogEntry, DisplayNode } from "@/types/claude";
 import { buildDisplayNodes, groupByChildLabel, findPendingAsk } from "@/components/operation/log/display-nodes";

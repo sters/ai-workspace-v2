@@ -11,8 +11,6 @@
  * delete the file to clear that. A command edited in the file is kept until the key changes.
  */
 
-import { readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { parseConstraintLines, type RepoConstraint } from "@/lib/parsers/readme";
 import { cloneCacheFile, writeCacheFile } from "./clone-cache";
 import { runGit, type GitExec } from "./git-exec";
@@ -122,7 +120,7 @@ async function fingerprint(worktreePath: string, git: GitExec): Promise<string |
     const shown = await git(["show", `HEAD:${entryPath}`], worktreePath);
     if (shown.ok) parts.push(`${entryPath} ${select(shown.out)}`);
   }
-  return createHash("sha256").update(parts.join("\n")).digest("hex");
+  return new Bun.CryptoHasher("sha256").update(parts.join("\n")).digest("hex");
 }
 
 /**
@@ -146,7 +144,7 @@ export async function locateRepoConstraintsCache(
 export async function readRepoConstraintsCache(entry: RepoConstraintsCacheEntry): Promise<RepoConstraint[] | null> {
   let content: string;
   try {
-    content = await readFile(entry.file, "utf8");
+    content = await Bun.file(entry.file).text();
   } catch {
     return null;
   }

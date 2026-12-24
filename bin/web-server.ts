@@ -9,13 +9,12 @@
  */
 
 import { readdir } from "node:fs/promises";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import index from "../src/client/index.html";
 import { loadApiRoutes } from "../src/lib/web/api-routes";
 import { runWebServerStartup } from "../src/lib/web/startup";
 
-const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const projectDir = resolve(import.meta.dir, "..");
 const isHot = process.argv.includes("--hot");
 const port = Number(process.env.AIW_PORT || "3741");
 

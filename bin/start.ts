@@ -1,16 +1,13 @@
 #!/usr/bin/env bun
 
 import { existsSync, mkdirSync, cpSync, rmSync, writeFileSync, readdirSync } from "node:fs";
-import { createInterface } from "node:readline";
-import { resolve, dirname, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { INITIAL_SETTINGS_LOCAL } from "../src/lib/templates/settings";
 import { checkForUpdate } from "../src/lib/update";
 import { describeChildExit, signalExitCode } from "../src/lib/process/child-exit";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-let packageDir = resolve(__dirname, "..");
+let packageDir = resolve(import.meta.dir, "..");
 const isBunx = packageDir.includes(`${sep}node_modules${sep}`);
 
 // Handle --self-update: clear all caches and re-run bunx to get the latest version
@@ -142,13 +139,7 @@ if (missingDirs.length > 0) {
     console.log(`  - ${dir}`);
   }
 
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = await new Promise<string>((resolve) => {
-    rl.question("Create them? [y/N] ", resolve);
-  });
-  rl.close();
-
-  if (answer.toLowerCase() !== "y") {
+  if (!confirm("Create them?")) {
     console.log("Aborted.");
     process.exit(1);
   }

@@ -1,7 +1,4 @@
 import { pathExists } from "@/lib/fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { parse as parseYaml } from "yaml";
 import { getConfigFilePath, _resetConfig } from "@/lib/config";
 import { aiwSettingsSchema } from "@/lib/schemas";
 import { parseBody } from "@/lib/validate";
@@ -12,7 +9,7 @@ export async function GET() {
     const exists = await pathExists(filePath);
     let content: string | null = null;
     if (exists) {
-      content = await readFile(filePath, "utf-8");
+      content = await Bun.file(filePath).text();
     }
     return Response.json({
       filePath,
@@ -34,14 +31,14 @@ export async function POST(request: Request) {
     if (content.trim()) {
       let yamlParsed: unknown;
       try {
-        yamlParsed = parseYaml(content);
+        yamlParsed = Bun.YAML.parse(content);
       } catch (err) {
         return Response.json(
           { error: `Invalid YAML: ${err instanceof Error ? err.message : String(err)}` },
           { status: 400 },
         );
       }
-      if (yamlParsed !== null && typeof yamlParsed !== "object") {
+      if (yamlParsed !== null && (typeof yamlParsed !== "object" || Array.isArray(yamlParsed))) {
         return Response.json(
           { error: "Config must be a YAML mapping (object), not a scalar or array" },
           { status: 400 },
@@ -50,10 +47,7 @@ export async function POST(request: Request) {
     }
 
     const filePath = getConfigFilePath();
-    const dir = path.dirname(filePath);
-    await mkdir(dir, { recursive: true });
-
-    await writeFile(filePath, content, "utf-8");
+    await Bun.write(filePath, content);
 
     // Invalidate cached config so the app picks up changes immediately
     _resetConfig();

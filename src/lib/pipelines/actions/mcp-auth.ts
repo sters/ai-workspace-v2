@@ -3,14 +3,6 @@ import { runClaudeCommand, spawnClaudeTerminal } from "@/lib/claude/cli";
 import type { DataListener, TerminalSubprocess } from "@/types/pty";
 import type { PipelinePhaseFunction } from "@/types/pipeline";
 
-function stripAnsi(text: string): string {
-  return text.replace(
-    // eslint-disable-next-line no-control-regex
-    /[\u001B\u009B][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><~]/g,
-    "",
-  );
-}
-
 const ARROW_DOWN = "\x1b[B";
 
 /**
@@ -85,11 +77,9 @@ export function buildMcpAuthPhase(serverName: string, forceReauth: boolean): Pip
         emitStatus(`Claude CLI process exited (code ${code})`);
       });
 
-      const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
       try {
         const initOutput = await collectOutput(listeners, 2000, 15000);
-        const cleaned = stripAnsi(initOutput).trim();
+        const cleaned = Bun.stripANSI(initOutput).trim();
         emitStatus(`CLI output (${cleaned.length} chars): ${cleaned.slice(0, 500)}`);
 
         if (exited) {
@@ -100,11 +90,11 @@ export function buildMcpAuthPhase(serverName: string, forceReauth: boolean): Pip
         emitStatus(`[debug] forceReauth=${forceReauth}, serverIndex=${serverIndex}`);
         emitStatus("Sending /mcp command...");
         proc.terminal.write("/mcp");
-        await delay(500);
+        await Bun.sleep(500);
         proc.terminal.write("\r");
-        await delay(300);
+        await Bun.sleep(300);
         let output = await collectOutput(listeners, 1500, 15000);
-        emitStatus(`/mcp output:\n${stripAnsi(output)}`);
+        emitStatus(`/mcp output:\n${Bun.stripANSI(output)}`);
 
         if (exited) return false;
 
@@ -113,32 +103,32 @@ export function buildMcpAuthPhase(serverName: string, forceReauth: boolean): Pip
           for (let i = 0; i < serverIndex; i++) {
             emitStatus(`[debug] Sending ARROW_DOWN (${i + 1}/${serverIndex})`);
             proc.terminal.write(ARROW_DOWN);
-            await delay(300);
+            await Bun.sleep(300);
           }
           output = await collectOutput(listeners, 500, 5000);
-          emitStatus(`After navigation:\n${stripAnsi(output)}`);
+          emitStatus(`After navigation:\n${Bun.stripANSI(output)}`);
         }
 
         emitStatus("[debug] Sending ENTER to open server settings");
         proc.terminal.write("\r");
-        await delay(300);
+        await Bun.sleep(300);
         output = await collectOutput(listeners, 1000, 10000);
-        emitStatus(`Server settings:\n${stripAnsi(output)}`);
+        emitStatus(`Server settings:\n${Bun.stripANSI(output)}`);
 
         if (exited) return false;
 
         if (forceReauth) {
           emitStatus('[debug] forceReauth=true, sending ARROW_DOWN to reach "Re-authenticate"');
           proc.terminal.write(ARROW_DOWN);
-          await delay(300);
+          await Bun.sleep(300);
           output = await collectOutput(listeners, 500, 5000);
-          emitStatus(`[debug] After ARROW_DOWN:\n${stripAnsi(output)}`);
+          emitStatus(`[debug] After ARROW_DOWN:\n${Bun.stripANSI(output)}`);
         }
         emitStatus(`[debug] Sending ENTER to select "${forceReauth ? "Re-authenticate" : "Authenticate"}"`);
         proc.terminal.write("\r");
-        await delay(300);
+        await Bun.sleep(300);
         output = await collectOutput(listeners, 1000, 10000);
-        emitStatus(`After authenticate:\n${stripAnsi(output)}`);
+        emitStatus(`After authenticate:\n${Bun.stripANSI(output)}`);
 
         if (exited) return false;
 
@@ -150,7 +140,7 @@ export function buildMcpAuthPhase(serverName: string, forceReauth: boolean): Pip
           if (exited || signal.aborted) break;
 
           output = await collectOutput(listeners, 2000, 5000);
-          const cleanedOutput = stripAnsi(output).toLowerCase();
+          const cleanedOutput = Bun.stripANSI(output).toLowerCase();
 
           if (
             cleanedOutput.includes("authentication successful") ||
@@ -159,14 +149,14 @@ export function buildMcpAuthPhase(serverName: string, forceReauth: boolean): Pip
           ) {
             emitStatus("Authentication successful!");
             proc.terminal.write("/exit");
-            await delay(300);
+            await Bun.sleep(300);
             proc.terminal.write("\r");
             setTimeout(() => proc.kill(), 2000);
             return true;
           }
 
           if (output.length > 0) {
-            emitStatus(`OAuth polling:\n${stripAnsi(output)}`);
+            emitStatus(`OAuth polling:\n${Bun.stripANSI(output)}`);
           }
         }
 

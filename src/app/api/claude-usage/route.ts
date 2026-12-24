@@ -2,10 +2,6 @@ import { spawnClaudeTerminal } from "@/lib/claude/cli";
 import { collectOutput } from "@/lib/pty";
 import type { DataListener } from "@/types/pty";
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const cols = Math.max(40, Math.min(300, Number(searchParams.get("cols")) || 120));
@@ -27,7 +23,7 @@ export async function GET(request: Request) {
 
     // Send /usage command (input then Enter separately, like mcp-auth)
     proc.terminal.write("/usage");
-    await delay(500);
+    await Bun.sleep(500);
     proc.terminal.write("\r");
 
     // Collect usage output (raw, with ANSI codes for xterm rendering)

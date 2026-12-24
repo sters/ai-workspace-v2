@@ -1,5 +1,5 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
 import { renderHook } from "@testing-library/react";
 import { useOperation } from "@/hooks/use-operation";
 import type { OperationListItem } from "@/types/operation";
@@ -19,14 +19,14 @@ describe("useOperation localStorage hydration safety", () => {
   beforeEach(() => {
     localStorage.clear();
     // SSE fetch should never resolve so the restored operation stays put.
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise(() => {})),
     );
   });
 
   afterEach(() => {
-    unstubAllGlobals();
+    vi.unstubAllGlobals();
     localStorage.clear();
   });
 

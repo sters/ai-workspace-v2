@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi, setSystemTime } from "bun:test";
-import { mocked, advanceTimersByTimeAsync } from "@/__tests__/helpers/mocks";
 import type { ClaudeProcess } from "@/types/claude";
 import type { OperationEvent, OperationPhaseInfo } from "@/types/operation";
 import type { PipelinePhase } from "@/types/pipeline";
@@ -50,7 +49,7 @@ const NOW = new Date("2026-10-29T09:00:00Z").getTime();
 const MINUTE = 60_000;
 
 function setWaitOutUsageLimit(enabled: boolean) {
-  mocked(getConfig).mockReturnValue({ operations: { waitOutUsageLimit: enabled } } as ReturnType<typeof getConfig>);
+  vi.mocked(getConfig).mockReturnValue({ operations: { waitOutUsageLimit: enabled } } as ReturnType<typeof getConfig>);
 }
 
 function makeManaged(phases: OperationPhaseInfo[] = []): ManagedOperation {
@@ -121,7 +120,7 @@ describe("runChildWaitingOutUsageLimit", () => {
     vi.useFakeTimers();
     setSystemTime(NOW);
     setWaitOutUsageLimit(true);
-    mocked(sendUsageLimitNotification).mockClear();
+    vi.mocked(sendUsageLimitNotification).mockClear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -142,12 +141,12 @@ describe("runChildWaitingOutUsageLimit", () => {
       runChildWaitingOutUsageLimit(managed, "a", "A", spawnA),
       runChildWaitingOutUsageLimit(managed, "b", "B", spawnB),
     ]);
-    await advanceTimersByTimeAsync(MINUTE);
-    expect(mocked(sendUsageLimitNotification).mock.calls).toEqual([["op-1", "ws-1", expect.any(Number)]]);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(vi.mocked(sendUsageLimitNotification).mock.calls).toEqual([["op-1", "ws-1", expect.any(Number)]]);
 
-    await advanceTimersByTimeAsync(40 * MINUTE);
+    await vi.advanceTimersByTimeAsync(40 * MINUTE);
     await pending;
-    expect(mocked(sendUsageLimitNotification).mock.calls).toEqual([
+    expect(vi.mocked(sendUsageLimitNotification).mock.calls).toEqual([
       ["op-1", "ws-1", expect.any(Number)],
       ["op-1", "ws-1", null],
     ]);
@@ -158,11 +157,11 @@ describe("runChildWaitingOutUsageLimit", () => {
     const spawn = vi.fn().mockReturnValue(limited(NOW + 30 * MINUTE));
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-    await advanceTimersByTimeAsync(MINUTE);
+    await vi.advanceTimersByTimeAsync(MINUTE);
     managed.abortController.abort();
     await pending;
 
-    expect(mocked(sendUsageLimitNotification).mock.calls).toEqual([["op-1", "ws-1", expect.any(Number)]]);
+    expect(vi.mocked(sendUsageLimitNotification).mock.calls).toEqual([["op-1", "ws-1", expect.any(Number)]]);
   });
 
   it("waits for the reset and runs the child again", async () => {
@@ -173,10 +172,10 @@ describe("runChildWaitingOutUsageLimit", () => {
       .mockReturnValueOnce(succeeds());
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-    await advanceTimersByTimeAsync(29 * MINUTE);
+    await vi.advanceTimersByTimeAsync(29 * MINUTE);
     expect(spawn).toHaveBeenCalledTimes(1);
 
-    await advanceTimersByTimeAsync(10 * MINUTE);
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
     const result = await pending;
 
     expect(spawn).toHaveBeenCalledTimes(2);
@@ -195,11 +194,11 @@ describe("runChildWaitingOutUsageLimit", () => {
 
     try {
       const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-      await advanceTimersByTimeAsync(MINUTE);
+      await vi.advanceTimersByTimeAsync(MINUTE);
       const until = summary()?.usageLimitWaitUntil;
       expect(until && new Date(until).getTime()).toBeGreaterThanOrEqual(NOW + 30 * MINUTE);
 
-      await advanceTimersByTimeAsync(40 * MINUTE);
+      await vi.advanceTimersByTimeAsync(40 * MINUTE);
       await pending;
       expect(summary()?.usageLimitWaitUntil).toBeUndefined();
     } finally {
@@ -212,7 +211,7 @@ describe("runChildWaitingOutUsageLimit", () => {
     const spawn = vi.fn().mockReturnValue(fakeProcess([rateLimitEvent("allowed", NOW + 30 * MINUTE)], 1));
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-    await advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(10);
     const result = await pending;
 
     expect(spawn).toHaveBeenCalledTimes(1);
@@ -225,7 +224,7 @@ describe("runChildWaitingOutUsageLimit", () => {
     const spawn = vi.fn().mockReturnValue(limited(NOW + 30 * MINUTE));
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-    await advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(10);
     const result = await pending;
 
     expect(spawn).toHaveBeenCalledTimes(1);
@@ -237,7 +236,7 @@ describe("runChildWaitingOutUsageLimit", () => {
     const spawn = vi.fn().mockReturnValue(limited(NOW + 3 * 24 * 60 * MINUTE));
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-    await advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(10);
     const result = await pending;
 
     expect(spawn).toHaveBeenCalledTimes(1);
@@ -249,7 +248,7 @@ describe("runChildWaitingOutUsageLimit", () => {
     const spawn = vi.fn().mockReturnValue(limited(NOW + 30 * MINUTE));
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-    await advanceTimersByTimeAsync(MINUTE);
+    await vi.advanceTimersByTimeAsync(MINUTE);
     managed.abortController.abort();
     const result = await pending;
 
@@ -262,7 +261,7 @@ describe("runChildWaitingOutUsageLimit", () => {
     const spawn = vi.fn().mockImplementation(() => limited(Date.now() + MINUTE));
 
     const pending = runChildWaitingOutUsageLimit(managed, "c1", "Child", spawn);
-    await advanceTimersByTimeAsync(60 * MINUTE);
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
     const result = await pending;
 
     expect(result.success).toBe(false);
@@ -282,7 +281,7 @@ describe("phase timeout while a child waits out a usage limit", () => {
   });
 
   it("does not count the wait against the phase budget", async () => {
-    mocked(runClaude)
+    vi.mocked(runClaude)
       .mockReturnValueOnce(limited(NOW + 30 * MINUTE))
       .mockReturnValueOnce(succeeds());
 
@@ -302,7 +301,7 @@ describe("phase timeout while a child waits out a usage limit", () => {
       phaseInfos,
       operationType: "autonomous",
     });
-    await advanceTimersByTimeAsync(60 * MINUTE);
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
     await pending;
 
     expect(runClaude).toHaveBeenCalledTimes(2);

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "bun:test";
 import { WorkspaceCard } from "@/components/dashboard/workspace-card";

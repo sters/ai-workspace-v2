@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { parse as parseYaml } from "yaml";
 import type { AppConfig, OperationTypeSettings } from "@/types/config";
 import type { Opener } from "@/types/opener";
 import type { OperationType } from "@/types/operation";
@@ -81,8 +80,8 @@ export function loadConfigFile(filePath: string): Partial<AppConfig> | null {
   try {
     if (!fs.existsSync(filePath)) return null;
     const raw = fs.readFileSync(filePath, "utf-8");
-    const parsed = parseYaml(raw);
-    if (!parsed || typeof parsed !== "object") return null;
+    const parsed = Bun.YAML.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const substituted = substituteEnvVars(parsed) as Record<string, unknown>;
     return normalizeRawConfig(substituted);
   } catch (err) {

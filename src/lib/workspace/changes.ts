@@ -7,7 +7,7 @@
  */
 
 import { pathExists } from "@/lib/fs";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import { getWorkspaceDir } from "../config";
 import { runProcess } from "../process/run";
@@ -83,7 +83,7 @@ function parseNumstat(out: string): Map<string, { additions: number | null; dele
 async function countUntrackedLines(absPath: string): Promise<number | null> {
   try {
     if ((await stat(absPath)).size > UNTRACKED_COUNT_MAX_BYTES) return null;
-    const content = await readFile(absPath);
+    const content = Buffer.from(await Bun.file(absPath).bytes());
     if (content.includes(0)) return null;
     const text = content.toString("utf8");
     if (text === "") return 0;
@@ -210,7 +210,7 @@ async function resolveBaseBranch(
 async function readDeclaredRepositories(workspaceName: string) {
   const readme = path.join(getWorkspaceDir(), workspaceName, "README.md");
   if (!(await pathExists(readme))) return [];
-  return parseReadmeMeta(await readFile(readme, "utf8")).repositories;
+  return parseReadmeMeta(await Bun.file(readme).text()).repositories;
 }
 
 export async function listWorkspaceChanges(workspaceName: string): Promise<RepoChangeSet[]> {

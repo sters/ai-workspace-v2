@@ -24,3 +24,5 @@ afterAll(() => {
   _resetDb();
   fs.rmSync(testRoot, { recursive: true, force: true });
 });
+
+if (typeof document !== "undefined") await import("./test-setup-dom");

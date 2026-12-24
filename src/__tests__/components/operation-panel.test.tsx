@@ -1,7 +1,7 @@
+// @vitest-environment happy-dom
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "bun:test";
-import { stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
 
 vi.mock("@/lib/router/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode; className?: string }) => (
@@ -101,11 +101,11 @@ describe("WorkspaceManageButtons archive button", () => {
   beforeEach(() => {
     mockShowToast.mockClear();
     fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ archived: true }) });
-    stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
-    unstubAllGlobals();
+    vi.unstubAllGlobals();
   });
 
   it("posts to the archive route and reports back when clicked", async () => {

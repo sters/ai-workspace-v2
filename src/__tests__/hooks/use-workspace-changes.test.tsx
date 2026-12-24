@@ -1,5 +1,5 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "bun:test";
-import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
 import { act, renderHook } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import type { ReactNode } from "react";
@@ -20,21 +20,21 @@ beforeEach(() => {
   mockFetch.mockClear();
   vi.useFakeTimers();
   vi.spyOn(performance, "now").mockImplementation(() => clock);
-  stubGlobal("fetch", mockFetch);
+  vi.stubGlobal("fetch", mockFetch);
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  unstubAllGlobals();
+  vi.unstubAllGlobals();
 });
 
 async function readsAfter(ms: number, took: number): Promise<number> {
   readMs = took;
   const { unmount } = renderHook(() => useWorkspaceChanges("feat"), { wrapper });
-  await act(() => advanceTimersByTimeAsync(1_000));
+  await act(() => vi.advanceTimersByTimeAsync(1_000));
   mockFetch.mockClear();
-  await act(() => advanceTimersByTimeAsync(ms, 1_000));
+  await act(() => vi.advanceTimersByTimeAsync(ms, 1_000));
   const reads = mockFetch.mock.calls.length;
   unmount();
   return reads;

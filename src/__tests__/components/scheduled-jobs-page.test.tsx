@@ -1,7 +1,7 @@
+// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { SWRConfig } from "swr";
-import { stubGlobal } from "@/__tests__/helpers/mocks";
 import type { ScheduledTask } from "@/types/scheduled-task";
 
 vi.mock("@/lib/router/navigation", () => ({
@@ -63,7 +63,7 @@ beforeEach(() => {
     } else if (url.startsWith("/api/operations?workspace=scheduled-task-7")) body = runs;
     return { ok: true, json: async () => body, text: async () => JSON.stringify(body) };
   });
-  stubGlobal("fetch", mockFetch);
+  vi.stubGlobal("fetch", mockFetch);
 });
 
 function renderPage() {

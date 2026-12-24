@@ -5,12 +5,11 @@ import { _resetConfig, _setConfigFilePath } from "@/lib/config/resolver";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { stringify } from "yaml";
 
 function writeTempConfig(config: Record<string, unknown>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "model-test-"));
   const filePath = path.join(dir, "config.yml");
-  fs.writeFileSync(filePath, stringify(config), "utf-8");
+  fs.writeFileSync(filePath, Bun.YAML.stringify(config), "utf-8");
   return filePath;
 }
 

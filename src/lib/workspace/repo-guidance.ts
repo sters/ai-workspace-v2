@@ -16,8 +16,6 @@
  * cache file to have the next workspace rediscover.
  */
 
-import { readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import { cloneCacheFile, writeCacheFile } from "./clone-cache";
 import { runGit, type GitExec } from "./git-exec";
@@ -73,7 +71,7 @@ export function parseRepoGuidance(content: string): RepoGuidance {
 /** The workspace's guidance for a repository, or `null` when discovery wrote none. */
 export async function readRepoGuidance(wsPath: string, repoName: string): Promise<RepoGuidance | null> {
   try {
-    return parseRepoGuidance(await readFile(repoGuidancePath(wsPath, repoName), "utf8"));
+    return parseRepoGuidance(await Bun.file(repoGuidancePath(wsPath, repoName)).text());
   } catch {
     return null;
   }
@@ -82,7 +80,7 @@ export async function readRepoGuidance(wsPath: string, repoName: string): Promis
 async function fingerprint(worktreePath: string, git: GitExec): Promise<string | null> {
   const tree = await git(["ls-tree", "HEAD", "--", ...KEYED_PATHS], worktreePath);
   if (!tree.ok) return null;
-  return createHash("sha256").update(`${FINGERPRINT_VERSION}\n${tree.out}`).digest("hex");
+  return new Bun.CryptoHasher("sha256").update(`${FINGERPRINT_VERSION}\n${tree.out}`).digest("hex");
 }
 
 /**
@@ -106,7 +104,7 @@ export async function locateRepoGuidanceCache(
 export async function readRepoGuidanceCache(entry: RepoGuidanceCacheEntry): Promise<string | null> {
   let content: string;
   try {
-    content = await readFile(entry.file, "utf8");
+    content = await Bun.file(entry.file).text();
   } catch {
     return null;
   }

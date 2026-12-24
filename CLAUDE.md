@@ -17,8 +17,8 @@ mise install                    # Bun version from .tool-versions
 bun check                       # Type check
 bun lint                        # Rules in bunfig.toml; warnings fail it too
 bun fmt                         # Format (--check only reports)
-bun run test                    # All tests: test:node, then test:dom
-bun test src/__tests__/lib/parsers/todo.test.ts  # Single file; components/ and hooks/ also need --preload ./src/test-setup-dom.ts
+bun run test                    # All tests
+bun run test src/__tests__/lib/parsers/todo.test.ts  # Single file; plain `bun test` skips the DOM setup
 bun run bench --root ~/ai-workspace --workspace <ws> --step verify-completion --configs opus/medium,claude-haiku-5-5/xhigh  # billed; answers go to .ai-workspace/bench/, read and compare them; --list, --dry-run
 bun run bench:execute --root ~/ai-workspace --workspace <ws> --repo <worktree> --configs opus/medium,claude-sonnet-5-6/high  # billed; reruns the planned TODO from the commit it started on, in sandbox worktrees; writes patch, commits, TODO and constraint results per attempt
 ```
@@ -86,7 +86,7 @@ Each file loads when you work on the paths it names; read it first when a change
 
 - **Never start, stop or restart the server** unless asked. A hot-reloading dev instance is normally running; find its port with `pgrep -fl "bin/start.ts"`.
 - **Never `pkill -f`** anything this project may be running — every pattern also matches the live instance. Kill only pids you started. If you kill the instance, report it; don't try to restart it.
-- **Never block the event loop in server code.** Use `runProcess` / `exec` / `execArgs` / `runGit`, `await Bun.sleep()`, `node:fs/promises`, `Bun.file`, `pathExists` / `globScan` (`@/lib/fs`). `bun lint` rejects sync APIs under `src/` except the cached init code listed in `bunfig.toml`. When making a function async, make sure every caller awaits it (`await f(x).y` is `await (f(x).y)`).
+- **Never block the event loop in server code.** Use `runProcess` / `exec` / `execArgs` / `runGit`, `await Bun.sleep()`, `Bun.file` / `Bun.write` (creates the parent directory), `node:fs/promises` for the rest, `pathExists` / `globScan` (`@/lib/fs`). `bun lint` rejects sync APIs under `src/` except the cached init code listed in `bunfig.toml`. When making a function async, make sure every caller awaits it (`await f(x).y` is `await (f(x).y)`).
 - **Keep the tool generic.** This is a public, general-purpose repository: nothing in it may depend on or point to a specific company, business, product or codebase. That covers prompts, test fixtures, comments, docs and commit messages, and it includes org and repo names, identifiers and file paths, ticket keys, internal tool or stack descriptions, and business-domain vocabulary. An example taken from a real run is rewritten into a neutral one (`acme/widgets`, `github.com/org/repo`, users / orders, `PROJ-123`) before it lands; swapping only the org name is not enough.
 - **TDD**: write a failing test first.
 - **Before committing**: `bun check`, `bun lint`, `bun fmt --check` and `bun run test` must pass.
@@ -102,7 +102,7 @@ Each file loads when you work on the paths it names; read it first when a change
 
 ## Testing
 
-`bun test` (`--parallel`, one isolated global per file) + Testing Library; `bunfig.toml` preloads `src/test-setup.ts`. Only `src/__tests__/components/**` and `src/__tests__/hooks/**` get a DOM (happy-dom, `src/test-setup-dom.ts`, preloaded by `test:dom`); a new top-level test directory must be added to `test:node` or `test:dom` in `package.json`. `vi.mock` is hoisted above the imports, so its factory cannot read the file's top-level variables while it runs: spread the real module with the factory's `importOriginal` into a partial mock, and create a mock the factory returns directly with `vi.hoisted`. A factory's exports are all a module gets: one it leaves out throws when read. Bun lacks `vi.mocked` / `stubGlobal` / `unstubAllGlobals` / `waitFor` / `advanceTimersByTimeAsync`; use `src/__tests__/helpers/mocks.ts`. Bound any loop a permissive `vi.fn()` mock could make endless (`mock.calls` grows without limit). Kill a runaway test worker by pid.
+`bun test --parallel` (one isolated global per file) + Testing Library; `bunfig.toml` preloads `src/test-setup.ts`. A test that needs a DOM starts with `// @vitest-environment happy-dom`, which makes the preload add `src/test-setup-dom.ts`; the others keep Bun's own `fetch`, `Request` and `Response`. `vi.mock` is hoisted above the imports, so its factory cannot read the file's top-level variables while it runs: spread the real module with the factory's `importOriginal` into a partial mock, and create a mock the factory returns directly with `vi.hoisted`. A factory's exports are all a module gets: one it leaves out throws when read. Bound any loop a permissive `vi.fn()` mock could make endless (`mock.calls` grows without limit). Kill a runaway test worker by pid.
 
 ## Gotchas
 

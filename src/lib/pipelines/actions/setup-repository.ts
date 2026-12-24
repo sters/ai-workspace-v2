@@ -1,5 +1,5 @@
 import { pathExists } from "@/lib/fs";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { getConfig, getWorkspaceDir } from "@/lib/config";
 import { dateStamp, deriveBranchName } from "@/lib/naming";
@@ -136,7 +136,7 @@ async function recordBaseBranches(
   const readmePath = path.join(wsPath, "README.md");
   let text: string;
   try {
-    text = await readFile(readmePath, "utf-8");
+    text = await Bun.file(readmePath).text();
   } catch {
     return;
   }
@@ -153,7 +153,7 @@ async function recordBaseBranches(
       return head + baseBranch + tail;
     });
   }
-  if (updated !== text) await writeFile(readmePath, updated, "utf-8");
+  if (updated !== text) await Bun.write(readmePath, updated);
 }
 
 async function requireWorkspaceDir(workspaceName: string): Promise<string> {

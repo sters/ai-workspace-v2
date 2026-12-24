@@ -1,6 +1,6 @@
+// @vitest-environment happy-dom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "bun:test";
-import { stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
 
 const mockInit = vi.fn();
 const mockDispose = vi.fn();
@@ -65,15 +65,15 @@ beforeEach(() => {
   mockDispose.mockReset();
   term.onData.mockClear();
   localStorage.clear();
-  stubGlobal("WebSocket", FakeSocket);
-  stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+  vi.stubGlobal("WebSocket", FakeSocket);
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
     queueMicrotask(() => cb(0));
     return 0;
   });
 });
 
 afterEach(() => {
-  unstubAllGlobals();
+  vi.unstubAllGlobals();
 });
 
 describe("useChatSession task", () => {
@@ -115,7 +115,7 @@ describe("useChatSession task", () => {
   });
 
   it("stays idle with neither a task, a saved session nor a live one", async () => {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: true, json: async () => [] })),
     );
@@ -128,7 +128,7 @@ describe("useChatSession task", () => {
   // A session the server started on its own (quick create) is saved in no
   // browser, and the user who asked for it may have been elsewhere since.
   it("attaches on mount to the workspace's live session when none is saved", async () => {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
         ok: true,
@@ -146,7 +146,7 @@ describe("useChatSession task", () => {
 
   it("does not attach once unmounted while the live list was being read", async () => {
     let answer: (sessions: unknown[]) => void = () => {};
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(
         () =>
@@ -232,7 +232,7 @@ describe("useChatSession handoff delivery", () => {
     await waitFor(() => expect(sockets[0]?.sent).toHaveLength(1));
     act(() => sockets[0].receive({ type: "started", sessionId: "chat-1" }));
     act(() => sockets[0].receive({ type: "exited", code: 0 }));
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: true, json: async () => [] })),
     );
@@ -261,7 +261,7 @@ describe("useChatSession replacing a session", () => {
     act(() => sockets[0].receive({ type: "started", sessionId: "chat-1" }));
     act(() => sockets[0].onerror?.());
     expect(localStorage.getItem("aiw-chat:ws")).toBeNull();
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: true, json: async () => [] })),
     );
@@ -282,7 +282,7 @@ describe("useChatSession replacing a session", () => {
 describe("useChatSession openSession", () => {
   function stubLiveSessions(sessions: { id: string; workspaceId: string; startedAt: number }[]) {
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => sessions }));
-    stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", fetchMock);
     return fetchMock;
   }
 
@@ -312,7 +312,7 @@ describe("useChatSession openSession", () => {
   });
 
   it("starts a session when the live list cannot be read", async () => {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
         throw new Error("down");
@@ -345,7 +345,7 @@ describe("useChatSession openSession", () => {
 
 describe("useChatSession continueSlackThread", () => {
   function stubLiveSessions(sessions: { id: string; workspaceId: string; startedAt: number; slackThread?: string }[]) {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: true, json: async () => sessions })),
     );
@@ -385,7 +385,7 @@ describe("useChatSession continueSlackThread", () => {
 
 describe("useChatSession resumeLatestSession", () => {
   it("asks the server to resume the latest session, carrying no handoff along", async () => {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: true, json: async () => [] })),
     );

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { getDb } from "./connection";
 import type { DistilledLesson, LessonEvidence, LessonSection, LessonStatus, RepoLesson } from "@/types/repo-lessons";
 
@@ -51,7 +50,7 @@ export function insertLesson(input: {
   evidence: LessonEvidence[];
   replaces?: string[];
 }): string {
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   getDb()
     .query(
       `INSERT INTO repo_lessons (id, repo_key, section, text, status, evidence_json, replaces_json, source_workspace)

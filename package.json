@@ -8,9 +8,7 @@
   "scripts": {
     "dev:hot": "bun --bun bin/start.ts --hot",
     "start": "bun --bun bin/start.ts",
-    "test": "bun run test:node && bun run test:dom",
-    "test:node": "bun test --parallel src/__tests__/api src/__tests__/app src/__tests__/lib",
-    "test:dom": "bun test --parallel --preload ./src/test-setup-dom.ts src/__tests__/components src/__tests__/hooks",
+    "test": "bun test --parallel",
     "web-server": "bun run bin/web-server.ts",
     "chat-server": "bun run bin/chat-server.ts",
     "bench": "bun --bun bin/bench.ts",
@@ -37,11 +35,9 @@
     "swr": "^2.5.1",
     "tailwind-merge": "^3.7.3",
     "web-push": "^4.0.0",
-    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "^21.0.4",
     "@tailwindcss/typography": "^0.5.20",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -52,6 +48,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
     "bun-plugin-tailwind": "^0.1.2",
+    "happy-dom": "^21.0.4",
     "tailwindcss": "^4.3.5"
   },
   "patchedDependencies": {

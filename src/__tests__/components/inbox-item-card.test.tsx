@@ -1,6 +1,6 @@
+// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "bun:test";
-import { stubGlobal } from "@/__tests__/helpers/mocks";
 import { peekChatHandoff } from "@/lib/chat-handoff";
 import type { InboxListItem } from "@/hooks/use-inbox";
 
@@ -63,7 +63,7 @@ beforeEach(() => {
   onChanged.mockReset();
   mockFetch.mockReset();
   mockFetch.mockResolvedValue({ ok: true, json: async () => ({ workspace: "made-ws" }) });
-  stubGlobal("fetch", mockFetch);
+  vi.stubGlobal("fetch", mockFetch);
   sessionStorage.clear();
 });
 

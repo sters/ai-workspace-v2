@@ -1,6 +1,6 @@
+// @vitest-environment happy-dom
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "bun:test";
-import { stubGlobal } from "@/__tests__/helpers/mocks";
 
 const mockUseRepositories = vi.fn();
 const fetchMock = vi.fn();
@@ -33,7 +33,7 @@ beforeEach(() => {
     error: undefined,
   });
   fetchMock.mockReset().mockResolvedValue(started());
-  stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", fetchMock);
 });
 
 function describeTask(value: string) {

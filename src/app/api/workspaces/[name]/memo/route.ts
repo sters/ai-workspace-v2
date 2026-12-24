@@ -1,5 +1,4 @@
 import { pathExists } from "@/lib/fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
 import { memoSaveSchema } from "@/lib/schemas";
@@ -17,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
   }
 
   const memoPath = getMemoPath(name);
-  const content = (await pathExists(memoPath)) ? await readFile(memoPath, "utf-8") : "";
+  const content = (await pathExists(memoPath)) ? await Bun.file(memoPath).text() : "";
 
   return Response.json({ content });
 }
@@ -34,8 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nam
   if (!parsed.success) return parsed.response;
 
   const memoPath = getMemoPath(name);
-  await mkdir(path.dirname(memoPath), { recursive: true });
-  await writeFile(memoPath, parsed.data.content, "utf-8");
+  await Bun.write(memoPath, parsed.data.content);
 
   return Response.json({ ok: true });
 }

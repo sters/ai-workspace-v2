@@ -1,5 +1,3 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { pathExists } from "@/lib/fs";
 import { buildRepoGuidancePrompt } from "@/lib/templates";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
@@ -18,13 +16,12 @@ type CheckoutGroup = { leader: Repo; entry: RepoGuidanceCacheEntry | null; follo
 
 async function writeGuidance(wsPath: string, repoName: string, guidance: string): Promise<void> {
   const file = repoGuidancePath(wsPath, repoName);
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, guidance);
+  await Bun.write(file, guidance);
 }
 
 async function readWritten(wsPath: string, repoName: string): Promise<string | null> {
   try {
-    return await readFile(repoGuidancePath(wsPath, repoName), "utf8");
+    return await Bun.file(repoGuidancePath(wsPath, repoName)).text();
   } catch {
     return null;
   }

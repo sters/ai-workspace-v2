@@ -1,5 +1,4 @@
 import { vi, describe, it, expect, beforeEach } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 
 const config = { operations: { fetchIntervalMinutes: 10 }, claude: { trustClones: false } };
 vi.mock("@/lib/config", () => ({
@@ -21,14 +20,6 @@ vi.mock("node:fs/promises", () => {
   const fs = {
     mkdir: vi.fn(async () => {}),
     rm: vi.fn(async () => {}),
-    readFile: vi.fn(async (p: string) => {
-      const text = files.get(p);
-      if (text === undefined) throw Object.assign(new Error(`ENOENT: ${p}`), { code: "ENOENT" });
-      return text;
-    }),
-    writeFile: vi.fn(async (p: string, text: string) => {
-      files.set(p, text);
-    }),
     stat: vi.fn(async (p: string) => {
       const mtimeMs = mtimes.get(p);
       if (mtimeMs === undefined) throw Object.assign(new Error(`ENOENT: ${p}`), { code: "ENOENT" });
@@ -38,14 +29,26 @@ vi.mock("node:fs/promises", () => {
   return { ...fs, default: fs };
 });
 
+vi.spyOn(Bun, "file").mockImplementation(((p: string) => ({
+  text: async () => {
+    const text = files.get(p);
+    if (text === undefined) throw Object.assign(new Error(`ENOENT: ${p}`), { code: "ENOENT" });
+    return text;
+  },
+})) as unknown as typeof Bun.file);
+vi.spyOn(Bun, "write").mockImplementation((async (p: string, text: string) => {
+  files.set(p, text);
+  return text.length;
+}) as unknown as typeof Bun.write);
+
 import { pathExists } from "@/lib/fs";
 import { exec, remoteBranchExists } from "@/lib/workspace/helpers";
 import { trustDirectory } from "@/lib/claude/trust";
 import { setupRepositories, setupRepository } from "@/lib/pipelines/actions/setup-repository";
 
-const mockExec = mocked(exec);
-const mockExists = mocked(pathExists);
-const mockRemoteBranchExists = mocked(remoteBranchExists);
+const mockExec = vi.mocked(exec);
+const mockExists = vi.mocked(pathExists);
+const mockRemoteBranchExists = vi.mocked(remoteBranchExists);
 
 const WORKSPACE = "feature-ABC-1-thing-20260101";
 const REPO_ABS = "/repos/github.com/acme/repo";
@@ -219,12 +222,12 @@ describe("skipping a fetch the clone had a moment ago", () => {
     } finally {
       config.claude.trustClones = false;
     }
-    expect(mocked(trustDirectory).mock.calls).toEqual([[REPO_ABS]]);
+    expect(vi.mocked(trustDirectory).mock.calls).toEqual([[REPO_ABS]]);
   });
 
   it("leaves trust alone when trustClones is off", async () => {
     await setupRepositories(WORKSPACE, [{ repoPath: "github.com/acme/repo" }], vi.fn());
-    expect(mocked(trustDirectory)).not.toHaveBeenCalled();
+    expect(vi.mocked(trustDirectory)).not.toHaveBeenCalled();
   });
 
   it("fetches a clone whose last fetch is older than the interval", async () => {

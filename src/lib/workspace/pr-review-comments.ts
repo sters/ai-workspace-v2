@@ -9,7 +9,7 @@
  * already on the PR is skipped. A local record would go stale when someone deletes a comment.
  */
 
-import { getCleanEnv } from "@/lib/env";
+import { runProcess } from "@/lib/process/run";
 import { execArgs } from "./helpers";
 import { parsePrLocator } from "./pr-threads";
 import type {
@@ -205,25 +205,9 @@ export function buildReviewPayload(input: {
 }
 
 async function runGh(args: string[], cwd: string, stdin?: string): Promise<string> {
-  const proc = Bun.spawn(args, {
-    cwd,
-    stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin),
-    stdout: "pipe",
-    stderr: "pipe",
-    env: getCleanEnv(),
-  });
-  const timer = setTimeout(() => proc.kill(), GH_TIMEOUT_MS);
-  try {
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
-    if (exitCode !== 0) throw new Error(stderr.trim() || `gh exited ${exitCode}`);
-    return stdout;
-  } finally {
-    clearTimeout(timer);
-  }
+  const { stdout, stderr, exitCode } = await runProcess(args, { cwd, stdin, timeoutMs: GH_TIMEOUT_MS });
+  if (exitCode !== 0) throw new Error(stderr.trim() || `gh exited ${exitCode}`);
+  return stdout;
 }
 
 const PR_FIELDS = "number,url,baseRefName,headRefOid";

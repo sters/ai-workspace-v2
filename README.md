@@ -198,8 +198,8 @@ bun fmt
 # Run all tests
 bun run test
 
-# Run a single test file (components/ and hooks/ also need --preload ./src/test-setup-dom.ts)
-bun test src/__tests__/lib/parsers/todo.test.ts
+# Run a single test file
+bun run test src/__tests__/lib/parsers/todo.test.ts
 ```
 
 ## Testing
@@ -207,9 +207,8 @@ bun test src/__tests__/lib/parsers/todo.test.ts
 Tests use **`bun test`** with `@testing-library/react` and `@testing-library/jest-dom` matchers; `src/__tests__/components/` and `src/__tests__/hooks/` run with a happy-dom DOM. Test files live in `src/__tests__/` mirroring the `src/` structure.
 
 ```bash
-bun run test          # Run all tests (test:node, then test:dom)
-bun test <file>       # Single non-DOM file
-bun test --preload ./src/test-setup-dom.ts <file>  # Single components/ or hooks/ file
+bun run test          # Run all tests
+bun run test <file>   # Single file
 ```
 
 ## Tech Stack

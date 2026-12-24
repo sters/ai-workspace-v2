@@ -1,5 +1,4 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -34,11 +33,11 @@ import {
   writeRepoConstraintsCache,
 } from "@/lib/workspace/repo-constraints-cache";
 
-const mockReadReadme = mocked(readWorkspaceReadme);
-const mockParseConstraints = mocked(parseConstraints);
-const mockLocate = mocked(locateRepoConstraintsCache);
-const mockReadCache = mocked(readRepoConstraintsCache);
-const mockWriteCache = mocked(writeRepoConstraintsCache);
+const mockReadReadme = vi.mocked(readWorkspaceReadme);
+const mockParseConstraints = vi.mocked(parseConstraints);
+const mockLocate = vi.mocked(locateRepoConstraintsCache);
+const mockReadCache = vi.mocked(readRepoConstraintsCache);
+const mockWriteCache = vi.mocked(writeRepoConstraintsCache);
 
 function createMockCtx(overrides?: Partial<PhaseFunctionContext>): PhaseFunctionContext {
   return {
@@ -81,7 +80,7 @@ describe("buildDiscoverConstraintsPhase", () => {
 
     expect(await phase.fn(ctx)).toBe(true);
     expect(ctx.runChildGroup).toHaveBeenCalledTimes(1);
-    const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+    const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
     expect(children.map((c) => c.label)).toEqual(["constraints-a", "constraints-b"]);
   });
 
@@ -96,7 +95,7 @@ describe("buildDiscoverConstraintsPhase", () => {
     const ctx = createMockCtx();
 
     expect(await phase.fn(ctx)).toBe(true);
-    const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+    const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
     expect(children.map((c) => c.label)).toEqual(["constraints-b"]);
   });
 
@@ -115,7 +114,7 @@ describe("buildDiscoverConstraintsPhase", () => {
     const ctx = createMockCtx();
 
     expect(await phase.fn(ctx)).toBe(true);
-    const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+    const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
     expect(children.map((c) => c.label)).toEqual(["constraints-a"]);
   });
 
@@ -167,7 +166,7 @@ describe("buildDiscoverConstraintsPhase", () => {
         const ctx = createMockCtx();
 
         expect(await phase.fn(ctx)).toBe(true);
-        const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+        const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
         expect(children.map((c) => c.label)).toEqual(["constraints-b"]);
         expect(fs.readFileSync(readmePath, "utf8")).toBe(
           "# Task: x\n\n## Repository Constraints\n\n### a\n\n- Lint: `make lint`\n\n## Related Resources\n",
@@ -261,7 +260,7 @@ describe("buildDiscoverConstraintsPhase", () => {
         const ctx = createMockCtx({ runChildGroup: discoveringGroup([true]) });
 
         expect(await buildDiscoverConstraintsPhase({ workspace: "ws", wsPath, repos }).fn(ctx)).toBe(true);
-        const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+        const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
         expect(children.map((c) => c.label)).toEqual(["constraints-repo"]);
         expect(realParseConstraints(fs.readFileSync(readmePath, "utf8"))).toEqual([
           { repoName: "repo", constraints: LINT },
@@ -274,7 +273,7 @@ describe("buildDiscoverConstraintsPhase", () => {
         const ctx = createMockCtx({ runChildGroup: discoveringGroup([true, true]) });
 
         expect(await buildDiscoverConstraintsPhase({ workspace: "ws", wsPath, repos }).fn(ctx)).toBe(true);
-        const [children] = mocked(ctx.runChildGroup).mock.calls[0];
+        const [children] = vi.mocked(ctx.runChildGroup).mock.calls[0];
         expect(children.map((c) => c.label)).toEqual(["constraints-repo", "constraints-repo___dev"]);
       });
 

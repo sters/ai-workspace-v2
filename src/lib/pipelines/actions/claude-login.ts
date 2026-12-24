@@ -1,24 +1,6 @@
 import { spawnClaudeAuth, checkAuthStatus } from "@/lib/claude/login";
 import type { PipelinePhaseFunction } from "@/types/pipeline";
 
-async function readStream(stream: ReadableStream<Uint8Array>): Promise<string> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-  }
-  return new TextDecoder().decode(
-    chunks.reduce((acc, chunk) => {
-      const merged = new Uint8Array(acc.length + chunk.length);
-      merged.set(acc);
-      merged.set(chunk, acc.length);
-      return merged;
-    }, new Uint8Array()),
-  );
-}
-
 export function buildClaudeLoginPhase(): PipelinePhaseFunction {
   return {
     kind: "function",
@@ -48,7 +30,7 @@ export function buildClaudeLoginPhase(): PipelinePhaseFunction {
         );
       });
 
-      const completed = Promise.all([readStream(proc.stdout), readStream(proc.stderr), proc.exited]);
+      const completed = Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
 
       const result = await Promise.race([completed, aborted]);
 

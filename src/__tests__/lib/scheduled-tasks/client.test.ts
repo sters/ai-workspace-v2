@@ -1,5 +1,4 @@
 import { describe, expect, it, vi, afterEach } from "bun:test";
-import { stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
 import { createServerDeps, createWorkerDeps } from "@/lib/scheduled-tasks/client";
 import type { ScheduledTask } from "@/types/scheduled-task";
 
@@ -8,10 +7,10 @@ function respond(status: number, body: unknown) {
 }
 
 describe("createServerDeps", () => {
-  afterEach(() => unstubAllGlobals());
+  afterEach(() => vi.unstubAllGlobals());
 
   it("counts a task as running only from its own run label", async () => {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
         respond(200, [
@@ -27,7 +26,7 @@ describe("createServerDeps", () => {
   });
 
   it("fails a start the server refused, so the occurrence stays due", async () => {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
         url.includes("/run") ? respond(429, { error: "Too many concurrent operations" }) : respond(200, []),
@@ -39,7 +38,7 @@ describe("createServerDeps", () => {
 
   it("runs command tasks itself and asks the server only when a workflow task is among them", async () => {
     const fetchMock = vi.fn(async (url: string) => (url.includes("/run") ? respond(200, {}) : respond(200, [])));
-    stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", fetchMock);
     const commands = { isRunning: vi.fn(() => false), start: vi.fn(async () => {}) };
     const getDeps = createWorkerDeps("http://localhost:1", commands);
     const command = { id: 1, kind: "command" } as ScheduledTask;
@@ -60,7 +59,7 @@ describe("createServerDeps", () => {
   });
 
   it("still runs command tasks when the server cannot be reached, failing only the workflow task's start", async () => {
-    stubGlobal(
+    vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
         throw new Error("ECONNREFUSED");

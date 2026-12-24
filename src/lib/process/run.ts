@@ -36,18 +36,14 @@ export async function runProcess(argv: string[], opts: RunProcessOptions = {}): 
     stdin: opts.stdin === undefined ? "ignore" : new TextEncoder().encode(opts.stdin),
     stdout: "pipe",
     stderr: "pipe",
+    timeout: opts.timeoutMs,
   });
-  const timer = opts.timeoutMs === undefined ? undefined : setTimeout(() => proc.kill(), opts.timeoutMs);
-  try {
-    // Both pipes are drained concurrently: a child that fills one while the
-    // other is being awaited would block forever.
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
-    return { exitCode, success: exitCode === 0, stdout, stderr };
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  // Both pipes are drained concurrently: a child that fills one while the
+  // other is being awaited would block forever.
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  return { exitCode, success: exitCode === 0, stdout, stderr };
 }

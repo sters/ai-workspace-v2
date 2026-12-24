@@ -1,5 +1,4 @@
-import { describe, expect, it, beforeEach } from "bun:test";
-import { waitFor } from "@/__tests__/helpers/mocks";
+import { describe, expect, it, beforeEach, vi } from "bun:test";
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
 import { getScheduledTask, insertScheduledTask } from "@/lib/db/scheduled-tasks";
 import { createCommandRunner } from "@/lib/scheduled-tasks/command";
@@ -31,7 +30,7 @@ describe("createCommandRunner", () => {
     expect(runner.isRunning(task)).toBe(true);
     expect(getScheduledTask(task.id)!.lastRunAt).toEqual(expect.any(String));
 
-    await waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
+    await vi.waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
     const after = getScheduledTask(task.id)!;
     expect(after.lastExitCode).toBe(3);
     expect(after.lastSucceededAt).toBeNull();
@@ -44,7 +43,7 @@ describe("createCommandRunner", () => {
     const task = commandTask("sleep 0.1");
     await runner.start(task);
     await runner.start(task);
-    await waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
+    await vi.waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
     expect(getScheduledTask(task.id)!.lastExitCode).toBe(0);
   });
 
@@ -53,7 +52,7 @@ describe("createCommandRunner", () => {
     const task = commandTask("true");
     await runner.start(task);
     const startedAt = getScheduledTask(task.id)!.lastRunAt;
-    await waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
+    await vi.waitFor(() => expect(runner.isRunning(task)).toBe(false), { timeout: 5000 });
     expect(getScheduledTask(task.id)!.lastSucceededAt).toBe(startedAt);
   });
 });

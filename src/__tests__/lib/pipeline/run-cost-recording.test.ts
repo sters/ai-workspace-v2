@@ -1,5 +1,4 @@
 import { describe, expect, it, vi, beforeEach } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 import type { OperationEvent } from "@/types/operation";
 import type { ClaudeProcess } from "@/types/claude";
 import type { ManagedOperation } from "@/lib/pipeline/types";
@@ -112,11 +111,11 @@ const expected = {
 
 describe("run cost recording", () => {
   beforeEach(() => {
-    mocked(insertClaudeRun).mockReset();
-    mocked(runClaude).mockReset();
-    mocked(runClaude).mockImplementation(() => makeProcessStub());
-    mocked(resolveModel).mockReturnValue(undefined);
-    mocked(resolveEffort).mockReturnValue("low");
+    vi.mocked(insertClaudeRun).mockReset();
+    vi.mocked(runClaude).mockReset();
+    vi.mocked(runClaude).mockImplementation(() => makeProcessStub());
+    vi.mocked(resolveModel).mockReturnValue(undefined);
+    vi.mocked(resolveEffort).mockReturnValue("low");
   });
 
   it("records a single phase's result with its step type and effort", async () => {
@@ -151,7 +150,7 @@ describe("run cost recording", () => {
     await ctx.runChild("reviewer", "p", { stepType: "code-review" });
     await ctx.runChildGroup([{ label: "reviewer", prompt: "p", stepType: "code-review" }]);
     expect(insertClaudeRun).toHaveBeenCalledTimes(2);
-    for (const [run] of mocked(insertClaudeRun).mock.calls) expect(run).toEqual(expect.objectContaining(expected));
+    for (const [run] of vi.mocked(insertClaudeRun).mock.calls) expect(run).toEqual(expect.objectContaining(expected));
   });
 
   it("records what a child had spent when it was killed before its result", async () => {
@@ -165,7 +164,7 @@ describe("run cost recording", () => {
       type: "assistant",
       message: { id: "m1", model: "claude-opus-5-6", usage, content: [] },
     });
-    mocked(runClaude).mockImplementation(
+    vi.mocked(runClaude).mockImplementation(
       () =>
         ({
           ...makeProcessStub(),
@@ -225,7 +224,7 @@ describe("run cost recording", () => {
 
     it("reruns only the child that failed", async () => {
       let failed = false;
-      mocked(runClaude).mockImplementation((_id, prompt) => {
+      vi.mocked(runClaude).mockImplementation((_id, prompt) => {
         if (prompt !== "b" || failed) return finishing([], 0);
         failed = true;
         return finishing([], 1);
@@ -233,7 +232,8 @@ describe("run cost recording", () => {
       const ctx = buildPhaseFunctionContext(makeManaged(), "op-1", 0, phaseExtra);
       expect(await ctx.runChildGroup(children, { retryFailed: true })).toEqual([true, true]);
       expect(
-        mocked(runClaude)
+        vi
+          .mocked(runClaude)
           .mock.calls.map((c) => c[1])
           .sort(),
       ).toEqual(["a", "b", "b"]);
@@ -241,7 +241,7 @@ describe("run cost recording", () => {
 
     it("fails a refused child even on exit 0, and does not send it again", async () => {
       const refusal = JSON.stringify({ type: "result", subtype: "success", stop_reason: "refusal" });
-      mocked(runClaude).mockImplementation((_id, prompt) => finishing(prompt === "b" ? [refusal] : [], 0));
+      vi.mocked(runClaude).mockImplementation((_id, prompt) => finishing(prompt === "b" ? [refusal] : [], 0));
       const managed = makeManaged();
       const ctx = buildPhaseFunctionContext(managed, "op-1", 0, phaseExtra);
       expect(await ctx.runChildGroup(children, { retryFailed: true })).toEqual([true, false]);
@@ -251,7 +251,7 @@ describe("run cost recording", () => {
   });
 
   it("keeps the operation running when recording fails", async () => {
-    mocked(insertClaudeRun).mockImplementation(() => {
+    vi.mocked(insertClaudeRun).mockImplementation(() => {
       throw new Error("disk full");
     });
     const ok = await runSinglePhase(

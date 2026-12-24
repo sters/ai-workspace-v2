@@ -9,7 +9,7 @@
  * failing check.
  */
 
-import { getCleanEnv } from "@/lib/env";
+import { runProcess } from "@/lib/process/run";
 import { listWorkspaceRepos } from "./git";
 import type { PrCheckFailureLog } from "@/types/pull-request";
 
@@ -77,23 +77,13 @@ export function excerptFailureLog(raw: string): { text: string; truncated: boole
 }
 
 async function runGh(args: string[], cwd: string): Promise<string> {
-  const proc = Bun.spawn(args, { cwd, stdout: "pipe", stderr: "pipe", env: getCleanEnv() });
-  const timer = setTimeout(() => proc.kill(), FETCH_TIMEOUT_MS);
-  try {
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
-    // A non-zero exit with output still carries the log: `gh run view` reports the
-    // job's own failure in its exit code on some versions.
-    if (exitCode !== 0 && stdout.trim() === "") {
-      throw new Error(stderr.trim() || `gh exited ${exitCode}`);
-    }
-    return stdout;
-  } finally {
-    clearTimeout(timer);
+  const { stdout, stderr, exitCode } = await runProcess(args, { cwd, timeoutMs: FETCH_TIMEOUT_MS });
+  // A non-zero exit with output still carries the log: `gh run view` reports the
+  // job's own failure in its exit code on some versions.
+  if (exitCode !== 0 && stdout.trim() === "") {
+    throw new Error(stderr.trim() || `gh exited ${exitCode}`);
   }
+  return stdout;
 }
 
 /** One check's log, or the reason there isn't one. */

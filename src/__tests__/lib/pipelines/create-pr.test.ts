@@ -1,5 +1,4 @@
 import { vi, describe, it, expect, beforeEach, afterAll } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 
 vi.mock("@/lib/config", () => ({
   getWorkspaceDir: () => "/ws",
@@ -59,11 +58,11 @@ import { getSoleCommitSubject } from "@/lib/workspace/pr-title";
 import { parseReadmeMeta } from "@/lib/parsers/readme";
 import { buildPRCreatorPrompt } from "@/lib/templates";
 
-const mockListWorkspaceRepos = mocked(listWorkspaceRepos);
-const mockCheckExistingPR = mocked(checkExistingPR);
-const mockParseReadmeMeta = mocked(parseReadmeMeta);
-const mockBuildPrompt = mocked(buildPRCreatorPrompt);
-const mockSoleCommit = mocked(getSoleCommitSubject);
+const mockListWorkspaceRepos = vi.mocked(listWorkspaceRepos);
+const mockCheckExistingPR = vi.mocked(checkExistingPR);
+const mockParseReadmeMeta = vi.mocked(parseReadmeMeta);
+const mockBuildPrompt = vi.mocked(buildPRCreatorPrompt);
+const mockSoleCommit = vi.mocked(getSoleCommitSubject);
 
 const meta = (title: string, ticketId = "") =>
   ({ title, ticketId, repositories: [] }) as ReturnType<typeof parseReadmeMeta>;

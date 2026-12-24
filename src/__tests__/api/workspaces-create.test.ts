@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from "bun:test";
-import { waitFor } from "@/__tests__/helpers/mocks";
 
 const mockCreateQuickWorkspace = vi.fn();
 const mockSetupRepositories = vi.fn();
@@ -235,7 +234,7 @@ describe("POST /api/workspaces — progress a reopened form can read", () => {
     );
 
     const pending = post({ name: "login crash", repositories: ["github.com/acme/web"], note: "fix" });
-    await waitFor(async () =>
+    await vi.waitFor(async () =>
       expect(await listed()).toMatchObject([
         {
           name: "login crash",

@@ -7,9 +7,8 @@
  */
 
 import { pathExists } from "@/lib/fs";
-import { mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
+import { readdir, unlink } from "node:fs/promises";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { getResolvedWorkspaceRoot } from "@/lib/config";
 
 import {
@@ -102,7 +101,7 @@ let _cachedHash: string | null = null;
 
 function computePromptsHash(): string {
   if (_cachedHash) return _cachedHash;
-  const hasher = createHash("sha256");
+  const hasher = new Bun.CryptoHasher("sha256");
   for (const [filename, getContent] of Object.entries(SYSTEM_PROMPTS)) {
     hasher.update(filename);
     hasher.update(getContent());
@@ -160,7 +159,7 @@ async function regenerateIfStale(promptsDir: string): Promise<void> {
   let needsUpdate = true;
   if (await pathExists(hashFile)) {
     try {
-      const storedHash = (await readFile(hashFile, "utf-8")).trim();
+      const storedHash = (await Bun.file(hashFile).text()).trim();
       if (storedHash === currentHash) {
         needsUpdate = false;
       }
@@ -170,18 +169,16 @@ async function regenerateIfStale(promptsDir: string): Promise<void> {
   }
 
   if (needsUpdate) {
-    await mkdir(promptsDir, { recursive: true });
     for (const [filename, getContent] of Object.entries(SYSTEM_PROMPTS)) {
-      await writeFile(path.join(promptsDir, filename), getContent(), "utf-8");
+      await Bun.write(path.join(promptsDir, filename), getContent());
     }
     await removeStalePromptFiles(promptsDir);
-    await writeFile(hashFile, currentHash, "utf-8");
+    await Bun.write(hashFile, currentHash);
   }
 }
 
 export async function writeSystemPrompts(dir: string): Promise<void> {
   const promptsDir = path.join(dir, "prompts");
-  await mkdir(promptsDir, { recursive: true });
   const currentHash = computePromptsHash();
   await Promise.all([
     ...Object.entries(SYSTEM_PROMPTS).map(([filename, getContent]) =>
@@ -222,11 +219,10 @@ export async function ensureSessionSystemPrompt(
   context: { workspaceId: string },
 ): Promise<string> {
   const baseFile = await ensureSystemPrompt(wsPath, agentName);
-  const baseContent = await readFile(baseFile, "utf-8");
+  const baseContent = await Bun.file(baseFile).text();
   const contextBlock = `\n\nWorkspace: "${context.workspaceId}"\nWorkspace directory: ${wsPath}`;
 
   const sessionDir = path.join(wsPath, "prompts", "sessions");
-  await mkdir(sessionDir, { recursive: true });
 
   // Session files earlier runs of this agent left behind.
   const stalePattern = new RegExp(`^${agentName}-\\d+\\.md$`);
@@ -245,7 +241,7 @@ export async function ensureSessionSystemPrompt(
   }
 
   const sessionFile = path.join(sessionDir, `${agentName}-${sessionId}.md`);
-  await writeFile(sessionFile, baseContent + contextBlock, "utf-8");
+  await Bun.write(sessionFile, baseContent + contextBlock);
   return sessionFile;
 }
 

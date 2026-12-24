@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, setSystemTime } from "bun:test";
@@ -42,7 +43,7 @@ beforeEach(() => {
   mockPostJson.mockReset();
   mockPostJson.mockResolvedValue({ ok: true, data: { outcomes: [] } });
   mockRefresh.mockReset();
-  vi.spyOn(window, "confirm").mockReturnValue(true);
+  vi.stubGlobal("confirm", () => true);
 });
 
 afterEach(() => {
@@ -101,7 +102,7 @@ describe("RepositoryPruneList", () => {
 
   it("does not post when the confirmation is declined", async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.stubGlobal("confirm", () => false);
     listing([candidate()]);
     render(<RepositoryPruneList />);
 

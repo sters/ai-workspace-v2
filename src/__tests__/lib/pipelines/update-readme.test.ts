@@ -1,5 +1,4 @@
 import { vi, describe, it, expect, beforeEach, afterAll } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 import type { PhaseFunctionContext } from "@/types/pipeline";
 
 vi.mock("@/lib/config", () => ({
@@ -82,8 +81,8 @@ import { buildUpdateReadmePipeline } from "@/lib/pipelines/update-readme";
 import { parseAcceptanceCriteria } from "@/lib/parsers/readme";
 import { appendKnownFindings } from "@/lib/workspace/known-findings";
 
-const mockParseAcceptanceCriteria = mocked(parseAcceptanceCriteria);
-const mockAppendKnownFindings = mocked(appendKnownFindings);
+const mockParseAcceptanceCriteria = vi.mocked(parseAcceptanceCriteria);
+const mockAppendKnownFindings = vi.mocked(appendKnownFindings);
 
 describe("buildUpdateReadmePipeline", () => {
   beforeEach(() => {
@@ -334,7 +333,7 @@ describe("buildUpdateReadmePipeline", () => {
       const ctx = ctxReturning({ infeasible: [], reason: "all achievable" });
 
       await phase.fn(ctx);
-      const opts = mocked(ctx.runChild).mock.calls[0][2]!;
+      const opts = vi.mocked(ctx.runChild).mock.calls[0][2]!;
       // An empty list would fall back to the Edit / Write grant addDirs carries.
       expect(opts.allowedTools?.length).toBeGreaterThan(0);
       expect(opts.allowedTools!.some((t) => /^(Edit|Write)/.test(t) || t === "Bash(git:*)")).toBe(false);
@@ -391,7 +390,7 @@ describe("buildUpdateReadmePipeline", () => {
       const ctx = ctxReturning({ updateTodo: true, autonomous: true, reason: "r" });
 
       await phase.fn(ctx);
-      const prompt = mocked(ctx.runChild).mock.calls[0][1];
+      const prompt = vi.mocked(ctx.runChild).mock.calls[0][1];
       expect(prompt).toContain("old goal");
       expect(prompt).toContain("new goal");
       expect(prompt).toContain("- [ ] build CSV export");

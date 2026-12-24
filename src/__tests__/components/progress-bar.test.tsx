@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "bun:test";
 import { ProgressBar } from "@/components/shared/feedback/progress-bar";

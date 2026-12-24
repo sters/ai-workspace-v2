@@ -1,6 +1,6 @@
+// @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "bun:test";
-import { waitFor } from "@/__tests__/helpers/mocks";
 import type { OperationEvent } from "@/types/operation";
 
 const mockWrite = vi.fn();
@@ -58,7 +58,7 @@ describe("McpAuthTerminal", () => {
 
     const { rerender } = render(<McpAuthTerminal {...defaultProps} />);
 
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
 
@@ -74,7 +74,7 @@ describe("McpAuthTerminal", () => {
 
     const { rerender } = render(<McpAuthTerminal {...defaultProps} />);
 
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
 
@@ -93,7 +93,7 @@ describe("McpAuthTerminal", () => {
 
     const { rerender } = render(<McpAuthTerminal {...defaultProps} />);
 
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
 
@@ -108,7 +108,7 @@ describe("McpAuthTerminal", () => {
 
     const { rerender } = render(<McpAuthTerminal {...defaultProps} />);
 
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
 
@@ -125,7 +125,7 @@ describe("McpAuthTerminal", () => {
 
   it("shows success message when completed", async () => {
     render(<McpAuthTerminal events={[makeEvent("terminal", "done")]} isRunning={false} operationStatus="completed" />);
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
     expect(screen.getByText(/completed successfully/)).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe("McpAuthTerminal", () => {
         operationStatus="failed"
       />,
     );
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
     expect(screen.getByText(/Authentication failed.*connection refused/)).toBeInTheDocument();
@@ -148,7 +148,7 @@ describe("McpAuthTerminal", () => {
   it("disposes xterm on unmount", async () => {
     const { unmount } = render(<McpAuthTerminal {...defaultProps} />);
 
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(mockOpen).toHaveBeenCalled();
     });
 

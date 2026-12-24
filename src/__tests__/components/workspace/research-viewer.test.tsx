@@ -1,6 +1,6 @@
+// @vitest-environment happy-dom
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "bun:test";
-import { stubGlobal } from "@/__tests__/helpers/mocks";
 
 vi.mock("@/lib/router/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
@@ -13,7 +13,7 @@ const SUMMARY = "## Findings\n\n1. Cache misses on /orders in github.com/acme/ap
 
 beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({ id: "op-1" }) });
-  stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", fetchMock);
 });
 
 function request(value: string) {

@@ -1,5 +1,4 @@
 import { pathExists } from "@/lib/fs";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getWorkspaceDir } from "../config";
 import { exec, execArgs } from "./helpers";
@@ -20,7 +19,7 @@ export async function readPRTemplate(worktreePath: string): Promise<string | nul
   for (const templatePath of PR_TEMPLATE_PATHS) {
     const fullPath = path.join(worktreePath, templatePath);
     if (await pathExists(fullPath)) {
-      return await readFile(fullPath, "utf-8");
+      return await Bun.file(fullPath).text();
     }
   }
   return null;

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "bun:test";
 import { Spinner } from "@/components/shared/feedback/spinner";

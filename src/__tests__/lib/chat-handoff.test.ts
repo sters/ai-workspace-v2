@@ -1,5 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "bun:test";
-import { stubGlobal, unstubAllGlobals } from "@/__tests__/helpers/mocks";
+import { describe, it, expect, beforeEach, afterEach, vi } from "bun:test";
 import { CHAT_HANDOFF_TTL_MS, clearChatHandoff, peekChatHandoff, stashChatHandoff } from "@/lib/chat-handoff";
 
 function memoryStorage(): Storage {
@@ -21,11 +20,11 @@ function memoryStorage(): Storage {
 }
 
 beforeEach(() => {
-  stubGlobal("sessionStorage", memoryStorage());
+  vi.stubGlobal("sessionStorage", memoryStorage());
 });
 
 afterEach(() => {
-  unstubAllGlobals();
+  vi.unstubAllGlobals();
 });
 
 describe("chat handoff", () => {

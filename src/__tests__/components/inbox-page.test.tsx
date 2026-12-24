@@ -1,7 +1,7 @@
+// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { SWRConfig } from "swr";
-import { stubGlobal } from "@/__tests__/helpers/mocks";
 import type { InboxListItem } from "@/hooks/use-inbox";
 
 vi.mock("@/lib/router/navigation", () => ({
@@ -48,7 +48,7 @@ beforeEach(() => {
     }),
     url,
   }));
-  stubGlobal("fetch", mockFetch);
+  vi.stubGlobal("fetch", mockFetch);
 });
 
 function renderPage() {

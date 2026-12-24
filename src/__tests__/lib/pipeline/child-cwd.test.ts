@@ -2,7 +2,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi, beforeEach, afterAll } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 import type { OperationEvent } from "@/types/operation";
 import type { ClaudeProcess } from "@/types/claude";
 import type { ManagedOperation } from "@/lib/pipeline/types";
@@ -87,14 +86,14 @@ function makeManaged(workspace = "ws-1"): ManagedOperation {
 
 const phaseExtra = { phaseIndex: 0, phaseLabel: "Phase" };
 const ws1 = path.join(workspaceDir, "ws-1");
-const cwdOf = (call: number) => mocked(runClaude).mock.calls[call][2]?.cwd;
+const cwdOf = (call: number) => vi.mocked(runClaude).mock.calls[call][2]?.cwd;
 
 afterAll(() => fs.rmSync(workspaceDir, { recursive: true, force: true }));
 
 describe("child cwd", () => {
   beforeEach(() => {
-    mocked(runClaude).mockReset();
-    mocked(runClaude).mockImplementation(() => makeProcessStub());
+    vi.mocked(runClaude).mockReset();
+    vi.mocked(runClaude).mockImplementation(() => makeProcessStub());
   });
 
   it("runs a single phase from its operation's workspace directory", async () => {

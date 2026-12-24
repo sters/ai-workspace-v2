@@ -1,5 +1,4 @@
 import { vi, describe, it, expect, beforeEach } from "bun:test";
-import { mocked } from "@/__tests__/helpers/mocks";
 import type { PipelinePhase, PhaseFunctionContext } from "@/types/pipeline";
 
 vi.mock("@/lib/pipeline", () => ({
@@ -100,22 +99,22 @@ import { getOperation } from "@/lib/pipeline";
 import { getReviewSessions, getReviewDetail } from "@/lib/workspace/reader";
 import { stripCompletedTodosFromWorkspace } from "@/lib/workspace/todo-cleanup";
 
-const mockGetOperation = mocked(getOperation);
-const mockGetReviewDetail = mocked(getReviewDetail);
-const mockBuildInit = mocked(buildInitPipeline);
-const mockBuildUpdateTodo = mocked(buildUpdateTodoPipeline);
-const mockBuildExecute = mocked(buildExecutePipeline);
-const mockBuildReview = mocked(buildReviewPipeline);
-const mockBuildCreatePr = mocked(buildCreatePrPipeline);
-const mockGetReviewSessions = mocked(getReviewSessions);
-const mockStripCompletedTodos = mocked(stripCompletedTodosFromWorkspace);
-const mockListWorkspaceRepos = mocked(listWorkspaceRepos);
-const mockReadWorkspaceReadme = mocked(readWorkspaceReadme);
-const mockSetupRepository = mocked(setupRepository);
-const mockBuildInitTodoAnalysis = mocked(buildInitTodoAnalysisPhases);
-const mockGetTodos = mocked(getTodos);
-const mockAppendKnownFindings = mocked(appendKnownFindings);
-const mockParseAcceptanceCriteria = mocked(parseAcceptanceCriteria);
+const mockGetOperation = vi.mocked(getOperation);
+const mockGetReviewDetail = vi.mocked(getReviewDetail);
+const mockBuildInit = vi.mocked(buildInitPipeline);
+const mockBuildUpdateTodo = vi.mocked(buildUpdateTodoPipeline);
+const mockBuildExecute = vi.mocked(buildExecutePipeline);
+const mockBuildReview = vi.mocked(buildReviewPipeline);
+const mockBuildCreatePr = vi.mocked(buildCreatePrPipeline);
+const mockGetReviewSessions = vi.mocked(getReviewSessions);
+const mockStripCompletedTodos = vi.mocked(stripCompletedTodosFromWorkspace);
+const mockListWorkspaceRepos = vi.mocked(listWorkspaceRepos);
+const mockReadWorkspaceReadme = vi.mocked(readWorkspaceReadme);
+const mockSetupRepository = vi.mocked(setupRepository);
+const mockBuildInitTodoAnalysis = vi.mocked(buildInitTodoAnalysisPhases);
+const mockGetTodos = vi.mocked(getTodos);
+const mockAppendKnownFindings = vi.mocked(appendKnownFindings);
+const mockParseAcceptanceCriteria = vi.mocked(parseAcceptanceCriteria);
 
 function createMockCtx(overrides?: Partial<PhaseFunctionContext>): PhaseFunctionContext {
   return {
@@ -409,7 +408,7 @@ describe("buildAutonomousPipeline", () => {
       });
       const execPhase = phaseByLabel(phases, "Cycle 1: Execute");
 
-      const { batchSize } = mocked(getOperationConfig)("execute");
+      const { batchSize } = vi.mocked(getOperationConfig)("execute");
       expect(execPhase.timeoutMs).toBeGreaterThanOrEqual(executePhaseBudgetMs(ROUTINE_BATCH_COUNT, batchSize));
     });
 
@@ -793,7 +792,7 @@ describe("buildAutonomousPipeline", () => {
       const ctx = createMockCtx();
       expect(await ensurePhase.fn(ctx)).toBe(true);
 
-      const labels = mocked(ctx.runChildGroup).mock.calls.flatMap(([children]) => children.map((c) => c.label));
+      const labels = vi.mocked(ctx.runChildGroup).mock.calls.flatMap(([children]) => children.map((c) => c.label));
       expect(labels.sort()).toEqual(["constraints-new", "guidance-new"]);
     });
 
@@ -1405,7 +1404,8 @@ describe("buildAutonomousPipeline — repositories finish independently", () => 
     });
     await findPhase(phases, "Cycle 1: Gate").fn(gate.ctx);
 
-    const stop = mocked(gate.ctx.emitResult)
+    const stop = vi
+      .mocked(gate.ctx.emitResult)
       .mock.calls.map((c) => c[0])
       .find((m) => m.startsWith(FINAL_CYCLE_STOP_PREFIX));
     expect(stop).toMatch(/only for the finished repository \(api\); none for web/);

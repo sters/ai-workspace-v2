@@ -1,4 +1,4 @@
-import { readFile, realpath, rename, writeFile } from "node:fs/promises";
+import { realpath, rename } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -21,11 +21,11 @@ export function trustDirectory(dir: string, claudeJsonPath = path.join(os.homedi
 
 async function writeTrust(dir: string, claudeJsonPath: string): Promise<void> {
   const key = await realpath(dir);
-  const config = JSON.parse(await readFile(claudeJsonPath, "utf-8"));
+  const config = JSON.parse(await Bun.file(claudeJsonPath).text());
   const entry = config.projects?.[key];
   if (entry?.hasTrustDialogAccepted === true) return;
   config.projects = { ...config.projects, [key]: { ...entry, hasTrustDialogAccepted: true } };
   const tmp = `${claudeJsonPath}.aiw-${process.pid}.tmp`;
-  await writeFile(tmp, JSON.stringify(config, null, 2));
+  await Bun.write(tmp, JSON.stringify(config, null, 2));
   await rename(tmp, claudeJsonPath);
 }

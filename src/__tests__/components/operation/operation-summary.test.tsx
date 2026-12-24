@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "bun:test";
 import { render, screen } from "@testing-library/react";
 import type { OperationListItem } from "@/types/operation";

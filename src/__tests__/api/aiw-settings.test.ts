@@ -1,27 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "bun:test";
+import { describe, it, expect, vi, beforeEach, afterAll } from "bun:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const mockPathExists = vi.fn();
-const mockReadFile = vi.fn();
-const mockWriteFile = vi.fn();
-const mockMkdir = vi.fn();
-
-vi.mock("@/lib/fs", () => ({
-  pathExists: async (...args: unknown[]) => mockPathExists(...args),
-}));
-
-vi.mock("node:fs/promises", () => {
-  const fs = {
-    readFile: async (...args: unknown[]) => mockReadFile(...args),
-    writeFile: async (...args: unknown[]) => mockWriteFile(...args),
-    mkdir: async (...args: unknown[]) => mockMkdir(...args),
-  };
-  return { ...fs, default: fs };
-});
-
+const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "aiw-settings-")), ".ai-workspace", "config.yml");
 const mockResetConfig = vi.fn();
 
 vi.mock("@/lib/config", () => ({
-  getConfigFilePath: () => "/mock-workspace/.ai-workspace/config.yml",
+  getConfigFilePath: () => filePath,
   _resetConfig: () => mockResetConfig(),
 }));
 
@@ -43,28 +29,25 @@ async function callPOST(body: Record<string, unknown>) {
 }
 
 beforeEach(() => {
-  mockPathExists.mockReset();
-  mockReadFile.mockReset();
-  mockWriteFile.mockReset();
-  mockMkdir.mockReset();
+  fs.rmSync(path.dirname(filePath), { recursive: true, force: true });
   mockResetConfig.mockReset();
 });
 
+afterAll(() => fs.rmSync(path.dirname(path.dirname(filePath)), { recursive: true, force: true }));
+
 describe("GET /api/aiw-settings", () => {
   it("returns config content when file exists", async () => {
-    mockPathExists.mockReturnValue(true);
-    mockReadFile.mockReturnValue("workspaceRoot: /path/to/workspace\n");
+    fs.mkdirSync(path.dirname(filePath));
+    fs.writeFileSync(filePath, "workspaceRoot: /path/to/workspace\n");
 
     const { status, data } = await callGET();
     expect(status).toBe(200);
-    expect(data.filePath).toBe("/mock-workspace/.ai-workspace/config.yml");
+    expect(data.filePath).toBe(filePath);
     expect(data.exists).toBe(true);
     expect(data.content).toBe("workspaceRoot: /path/to/workspace\n");
   });
 
   it("returns exists=false when file does not exist", async () => {
-    mockPathExists.mockReturnValue(false);
-
     const { status, data } = await callGET();
     expect(status).toBe(200);
     expect(data.exists).toBe(false);
@@ -78,8 +61,7 @@ describe("POST /api/aiw-settings", () => {
     const { status, data } = await callPOST({ content });
     expect(status).toBe(200);
     expect(data.ok).toBe(true);
-    expect(mockMkdir).toHaveBeenCalledWith(expect.stringContaining(".ai-workspace"), { recursive: true });
-    expect(mockWriteFile).toHaveBeenCalledWith("/mock-workspace/.ai-workspace/config.yml", content, "utf-8");
+    expect(fs.readFileSync(filePath, "utf-8")).toBe(content);
     expect(mockResetConfig).toHaveBeenCalled();
   });
 
@@ -99,6 +81,13 @@ describe("POST /api/aiw-settings", () => {
     const { status, data } = await callPOST({ content: "just a string" });
     expect(status).toBe(400);
     expect(data.error).toContain("YAML mapping");
+  });
+
+  it("returns 400 for a list or several documents, which are no settings mapping", async () => {
+    for (const content of ["- a\n- b", "a: 1\n---\nb: 2"]) {
+      expect((await callPOST({ content })).status).toBe(400);
+    }
+    expect(fs.existsSync(filePath)).toBe(false);
   });
 
   it("accepts YAML comments-only content", async () => {
