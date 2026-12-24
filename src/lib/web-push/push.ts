@@ -1,4 +1,4 @@
-import webPush from "web-push";
+import * as webPush from "web-push";
 import { getVapidDetails } from "./vapid";
 import { addPushSubscription, removePushSubscription, getAllPushSubscriptions } from "@/lib/db/push";
 import { insertNotificationLog } from "@/lib/db/notification-logs";

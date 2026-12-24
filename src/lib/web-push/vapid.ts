@@ -1,6 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
-import webPush from "web-push";
+import * as webPush from "web-push";
 import { getWorkspaceConfigDir } from "@/lib/config/workspace-dir";
 import { getResolvedWorkspaceRoot } from "@/lib/config/resolver";
 
