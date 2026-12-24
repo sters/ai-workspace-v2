@@ -1,5 +1,5 @@
 import "@xterm/xterm/css/xterm.css";
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import type { UseTerminalOptions, UseTerminalReturn } from "@/types/hooks";
 
 export const TERMINAL_THEME = {
@@ -38,7 +38,9 @@ export function useTerminal(options?: UseTerminalOptions): UseTerminalReturn {
   // Kept in a ref so `fit` never has to be rebuilt when the callback identity
   // changes — a rebuilt `init` would tear down and respawn the terminal.
   const onResizeRef = useRef(options?.onResize);
-  onResizeRef.current = options?.onResize;
+  useLayoutEffect(() => {
+    onResizeRef.current = options?.onResize;
+  });
 
   const dispose = useCallback(() => {
     if (termRef.current) {

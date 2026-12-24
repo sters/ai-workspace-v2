@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { MonacoEditorLazy } from "@/components/shared/content/monaco-editor-lazy";
 import { Button } from "@/components/shared/buttons/button";
 import { Card } from "@/components/shared/containers/card";
@@ -32,9 +32,11 @@ export function ConfigEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  useEffect(() => {
+  const [loadedContent, setLoadedContent] = useState(content);
+  if (content !== loadedContent) {
+    setLoadedContent(content);
     setValue(content ?? "");
-  }, [content]);
+  }
 
   const isValidContent = useCallback(
     (text: string) => {

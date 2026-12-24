@@ -1,6 +1,6 @@
 import { GC_MAX_AGE_MS, GC_MAX_EXITED } from "./constants";
 import type { ChatSession } from "@/types/chat-server";
-import { getStore, persistSessionDeleted } from "./store";
+import { chatSessions, persistSessionDeleted } from "./store";
 
 function tryPersistDeleted(id: string): void {
   try {
@@ -42,8 +42,7 @@ export function gcSessions(sessions: Map<string, ChatSession>, now: number): num
 }
 
 export function runGc() {
-  const store = getStore();
-  const removed = gcSessions(store.__chatSessions!, Date.now());
+  const removed = gcSessions(chatSessions, Date.now());
   if (removed > 0) {
     console.log(`[chat-server] GC removed ${removed} expired session(s)`);
   }

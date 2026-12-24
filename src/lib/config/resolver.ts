@@ -329,25 +329,23 @@ export function getOperationConfig(type: OperationType): OperationTypeSettings {
   };
 }
 
-const globalStore = globalThis as unknown as {
-  __aiwAppConfig?: AppConfig | null;
-  __aiwConfigFilePath?: string;
-  __aiwWorkspaceRoot?: string;
-};
+let workspaceRoot: string | undefined;
+let configFilePathOverride: string | null = null;
+let cachedConfig: AppConfig | null = null;
 
 /**
  * Set the workspace root early in startup. Must be called before getConfig().
  * This determines where config.yml and db.sqlite are stored.
  */
 export function setWorkspaceRoot(root: string): void {
-  globalStore.__aiwWorkspaceRoot = path.resolve(root);
+  workspaceRoot = path.resolve(root);
 }
 
 /**
  * Get the workspace root, if set. Falls back to env var or cwd.
  */
 export function getResolvedWorkspaceRoot(): string {
-  if (globalStore.__aiwWorkspaceRoot) return globalStore.__aiwWorkspaceRoot;
+  if (workspaceRoot) return workspaceRoot;
   if (process.env.AIW_WORKSPACE_ROOT) return path.resolve(process.env.AIW_WORKSPACE_ROOT);
   return process.cwd();
 }
@@ -357,7 +355,7 @@ export function getResolvedWorkspaceRoot(): string {
  * If `_setConfigFilePath()` was used (for testing), that takes precedence.
  */
 export function getConfigFilePath(): string {
-  if (globalStore.__aiwConfigFilePath) return globalStore.__aiwConfigFilePath;
+  if (configFilePathOverride) return configFilePathOverride;
   return getWorkspaceConfigFilePath(getResolvedWorkspaceRoot());
 }
 
@@ -365,28 +363,24 @@ export function getConfigFilePath(): string {
  * Get the resolved app config (cached). Priority: env > config.yml > defaults.
  */
 export function getConfig(): AppConfig {
-  if (globalStore.__aiwAppConfig) return globalStore.__aiwAppConfig;
+  if (cachedConfig) return cachedConfig;
   const filePath = getConfigFilePath();
   const fileConfig = loadConfigFile(filePath);
-  globalStore.__aiwAppConfig = mergeConfig(CONFIG_DEFAULTS, fileConfig, envOverrides());
-  return globalStore.__aiwAppConfig;
+  cachedConfig = mergeConfig(CONFIG_DEFAULTS, fileConfig, envOverrides());
+  return cachedConfig;
 }
 
 /** Reset the cached config so the next getConfig() call reloads from disk. */
 export function _resetConfig(): void {
-  globalStore.__aiwAppConfig = null;
+  cachedConfig = null;
 }
 
 /** Reset the workspace root (for testing). */
 export function _resetWorkspaceRoot(): void {
-  delete globalStore.__aiwWorkspaceRoot;
+  workspaceRoot = undefined;
 }
 
 /** Override the config file path (for testing). Pass null to restore default. */
 export function _setConfigFilePath(p: string | null): void {
-  if (p === null) {
-    delete globalStore.__aiwConfigFilePath;
-  } else {
-    globalStore.__aiwConfigFilePath = p;
-  }
+  configFilePathOverride = p;
 }

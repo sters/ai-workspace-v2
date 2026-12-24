@@ -74,8 +74,7 @@ export interface BoundWorkspace {
  * Threads whose last turn was killed at the hard cap. The resumed session's
  * history just stops there, so the next turn is told why.
  */
-const g = globalThis as unknown as { __slackCutOffThreads?: Set<string> };
-const cutOffThreads = (g.__slackCutOffThreads ??= new Set());
+const cutOffThreads = new Set<string>();
 
 const CUT_OFF_NOTE =
   "--- Note from this app ---\nYour previous turn was stopped at its time limit before you replied, and anything it was running was stopped with it. The user was told so. Check what that turn had finished before repeating a step that changes something.";

@@ -20,9 +20,6 @@ AIW_WORKSPACE_ROOT=/path/to/ai-workspace bunx github:sters/ai-workspace-v2
 
 # Force update to latest version (bunx users)
 bunx github:sters/ai-workspace-v2 --self-update
-
-# Development mode (hot reload)
-bunx github:sters/ai-workspace-v2 --dev
 ```
 
 The UI starts on **http://localhost:3741**, chat server on **http://localhost:3742**.
@@ -99,7 +96,7 @@ suggest:
 
 ## Architecture
 
-**React 19** with TanStack Router, served and bundled by `Bun.serve` (HTML import), TypeScript strict mode, Tailwind CSS 4, and SWR for data fetching.
+**React 19** with TanStack Router, bundled on startup by `Bun.build` with the React Compiler and served by `Bun.serve`, TypeScript strict mode, Tailwind CSS 4, and SWR for data fetching.
 
 ### Server-side
 
@@ -107,7 +104,7 @@ suggest:
 - **Pipeline orchestration**: Operations (init, execute, review, create-pr, autonomous, batch, search, etc.) are sequences of `PipelinePhase`s. Entry point: `startOperationPipeline()` in `src/lib/pipeline/orchestrator.ts`. Pipeline definitions per operation type in `src/lib/pipelines/`. Max 3 concurrent operations. Operations interrupted by a server shutdown are settled as failed on restart rather than resumed.
 - **Claude Code execution**: Spawns Claude Code processes via `Bun.spawn` with `claude -p --output-format stream-json` (`src/lib/claude/cli.ts`). Handles `AskUserQuestion` via `--resume {session_id}`.
 - **SQLite persistence**: Per-workspace database in `{workspaceRoot}/.ai-workspace/db.sqlite` via `bun:sqlite`. Events are buffered in memory and flushed every 5000ms or 50 events (`src/lib/db/event-buffer.ts`).
-- **Configuration**: Per-workspace config resolution (env vars > config file > defaults) in `src/lib/config/resolver.ts`, cached on `globalThis`. Workspace root determines the config directory via `src/lib/config/workspace-dir.ts`.
+- **Configuration**: Per-workspace config resolution (env vars > config file > defaults) in `src/lib/config/resolver.ts`. Workspace root determines the config directory via `src/lib/config/workspace-dir.ts`.
 - **Parsers** (`src/lib/parsers/`): Extract structured data from markdown — TODO items, README metadata, review summaries, and stream-json log entries.
 - **Web Push notifications** (`src/lib/web-push/`): Browser push notifications for operation completion events.
 
@@ -184,10 +181,7 @@ Tools: `list_workspaces`, `get_workspace`, `archive_workspace`, `autonomous`, `i
 mise install
 bun install
 
-# Development with hot reload
-bun run dev:hot
-
-# Start (the page is bundled on startup; there is no separate build step)
+# Start (the page is bundled on startup; there is no separate build step, and a code change needs a restart)
 bun run start
 
 # Type check, lint and format

@@ -41,16 +41,12 @@ ensureBuiltinScheduledTask("pr-watcher", {
   enabled: legacy?.enabled ?? true,
 });
 
-// Kept across `bun --hot` reloads so commands still running stay counted.
-const hotState = globalThis as typeof globalThis & {
-  __aiwCommandRunner?: ReturnType<typeof createCommandRunner>;
-};
-hotState.__aiwCommandRunner ??= createCommandRunner({
+const commandRunner = createCommandRunner({
   cwd: root,
   env: getCleanEnv({ AIW_WORKSPACE_ROOT: root, AIW_HOME: path.resolve(import.meta.dir, "..") }),
 });
 
-const getDeps = createWorkerDeps(`http://localhost:${cfg.server.port}`, hotState.__aiwCommandRunner);
+const getDeps = createWorkerDeps(`http://localhost:${cfg.server.port}`, commandRunner);
 console.log("[worker] scheduled-tasks: checking every minute");
 
 async function tick(): Promise<void> {
@@ -63,5 +59,5 @@ async function tick(): Promise<void> {
 
 // What came due while aiw was down starts now, not at the next minute.
 await tick();
-// Bun stops this job before a hot reload re-evaluates the file, and never overlaps two ticks.
+// Never overlaps two ticks.
 Bun.cron("* * * * *", tick);

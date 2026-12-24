@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import Link from "@/lib/router/link";
 import { useRouter } from "@/lib/router/navigation";
@@ -128,13 +128,11 @@ export function InboxItemCard({
   const [started, setStarted] = useState<{ label: string; operationId: string } | null>(null);
 
   // A new draft opens the reply box with it once; closing the box keeps it closed until the next draft.
-  useEffect(() => {
-    if (item.draft && item.draft !== shownDraft) {
-      setShownDraft(item.draft);
-      setReply(item.draft);
-      setReplying(true);
-    }
-  }, [item.draft, shownDraft]);
+  if (item.draft && item.draft !== shownDraft) {
+    setShownDraft(item.draft);
+    setReply(item.draft);
+    setReplying(true);
+  }
 
   async function run(label: string, url: string, body: object, after?: (data: unknown) => void): Promise<void> {
     setBusy(label);

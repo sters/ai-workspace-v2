@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { ClaudeModel } from "@/types/claude";
+import { chatSessions } from "@/lib/chat-server/store";
 
 const mockSpawnClaudeTerminal = vi.fn();
 const mockTrustDirectory = vi.fn(async (_dir: string) => {});
@@ -136,13 +137,7 @@ beforeEach(() => {
   mockSetSession.mockReset();
   mockUnarchiveWorkspace.mockReset();
 
-  // Reset the chat-server store to avoid leakage between tests via globalThis.
-  const g = globalThis as unknown as {
-    __chatSessions?: Map<string, unknown>;
-    __chatCounter?: number;
-  };
-  g.__chatSessions = new Map();
-  g.__chatCounter = 0;
+  chatSessions.clear();
 });
 
 function makeWs() {
@@ -302,8 +297,7 @@ describe("handleStart", () => {
     const { handleStart } = await import("@/lib/chat-server/handlers");
     await handleStart(ws, { type: "start", workspaceId: WITHOUT_README });
 
-    const sessions = (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions;
-    expect(sessions.has(liveSessionId)).toBe(true);
+    expect(chatSessions.has(liveSessionId)).toBe(true);
     expect(ws.data.sessionId).toBe(liveSessionId);
   });
 
@@ -322,7 +316,7 @@ describe("handleStart", () => {
       });
       return kills;
     }
-    const sessions = () => (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions;
+    const sessions = () => chatSessions;
 
     it("kills the session a fresh start on a new connection displaces", async () => {
       // A new chat opens a new WebSocket, whose connection holds no session, so
@@ -674,15 +668,7 @@ describe("PTY activity clock", () => {
     startedAt: number;
     progress: { inFlight: boolean | null };
   } {
-    const sessions = (
-      globalThis as unknown as {
-        __chatSessions: Map<
-          string,
-          { lastOutputAt: number; startedAt: number; progress: { inFlight: boolean | null } }
-        >;
-      }
-    ).__chatSessions;
-    return [...sessions.values()][0];
+    return [...chatSessions.values()][0];
   }
 
   /** Push a chunk through every listener the spawn was handed. */
@@ -766,9 +752,7 @@ describe("handleSessionStart", () => {
       }),
     );
   }
-  const sessions = () =>
-    (globalThis as unknown as { __chatSessions: Map<string, { activeWs: unknown; outputBuffer: unknown[] }> })
-      .__chatSessions;
+  const sessions = () => chatSessions;
 
   it("starts a task session nobody is attached to yet, and names it", async () => {
     const res = await postStart({ workspaceId: WITH_README, task: "fix the login crash" });

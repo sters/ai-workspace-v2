@@ -90,16 +90,17 @@ describe("chat cost recording", () => {
     expect(listClaudeRuns("")).toEqual([]);
   });
 
-  it("settles chats that ended while the server was down, leaving live ones open", async () => {
+  it("settles every chat that ended while the server was down", async () => {
     await beginChatCost(meta, SESSION, { resumed: false });
     await beginChatCost(meta, OTHER, { resumed: false });
     await writeFile(transcript(SESSION), `${costState(2, 10)}\n`);
     await writeFile(transcript(OTHER), `${costState(3, 10)}\n`);
 
-    await settleOrphanedChatCosts(new Set([OTHER]));
-    expect(listClaudeRuns("").map((r) => r.operationId)).toEqual([SESSION]);
-
-    await settleChatCost(OTHER);
-    expect(listClaudeRuns("").map((r) => r.operationId)).toEqual([SESSION, OTHER]);
+    await settleOrphanedChatCosts();
+    expect(
+      listClaudeRuns("")
+        .map((r) => r.operationId)
+        .sort(),
+    ).toEqual([SESSION, OTHER]);
   });
 });

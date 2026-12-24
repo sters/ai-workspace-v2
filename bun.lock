@@ -42,9 +42,6 @@
       },
     },
   },
-  "patchedDependencies": {
-    "@tanstack/router-core@1.172.0": "patches/@tanstack%2Frouter-core@1.172.0.patch",
-  },
   "overrides": {
     "dompurify": "^3.5.0",
     "postcss-selector-parser": "^7.1.0",

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "bun:test";
 import { CHAT_BUSY_IDLE_MS, CHAT_NOTIFY_MIN_WORK_MS } from "@/lib/chat-server/constants";
+import { chatSessions } from "@/lib/chat-server/store";
 
 const sendChatWaitingNotification = vi.fn();
 vi.mock("@/lib/web-push", () => ({
@@ -9,7 +10,8 @@ vi.mock("@/lib/web-push", () => ({
 const NOW = 1_700_000_000_000;
 
 function seed(...ids: string[]) {
-  const sessions = new Map<string, unknown>();
+  const sessions = chatSessions as Map<string, unknown>;
+  sessions.clear();
   for (const id of ids) {
     sessions.set(id, {
       id,
@@ -20,7 +22,6 @@ function seed(...ids: string[]) {
       waitingDecidedForOutputAt: null,
     });
   }
-  (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions = sessions;
 }
 
 describe("notifyWaitingSessions", () => {

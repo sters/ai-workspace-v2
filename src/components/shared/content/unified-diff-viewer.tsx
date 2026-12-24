@@ -80,6 +80,17 @@ interface MountedZone {
   widget: editor.IOverlayWidget;
 }
 
+/** The element a zone's content renders into, made the first time the zone is seen. */
+function zoneNode(nodes: Map<string, HTMLDivElement>, key: string): HTMLDivElement {
+  let node = nodes.get(key);
+  if (!node) {
+    node = document.createElement("div");
+    node.style.top = "-1000px";
+    nodes.set(key, node);
+  }
+  return node;
+}
+
 /**
  * One file's diff, from its first hunk on, in a read-only editor, with the
  * gutter showing each line's old and new file line numbers.
@@ -168,17 +179,8 @@ export function UnifiedDiffViewer({
   );
 
   const contentArea = useEditorContentArea(mountedEditor);
-  const zoneNodes = useRef(new Map<string, HTMLDivElement>());
+  const [zoneNodes] = useState(() => new Map<string, HTMLDivElement>());
   const mountedZones = useRef(new Map<string, MountedZone>());
-  const nodeFor = (key: string) => {
-    let node = zoneNodes.current.get(key);
-    if (!node) {
-      node = document.createElement("div");
-      node.style.top = "-1000px";
-      zoneNodes.current.set(key, node);
-    }
-    return node;
-  };
 
   // Layout, not passive: a zone's content (a comment box focusing itself, say)
   // runs its own effects after this, and expects to be in the document by then.
@@ -194,13 +196,13 @@ export function UnifiedDiffViewer({
         if (mounted.zoneId) accessor.removeZone(mounted.zoneId);
         ed.removeOverlayWidget(mounted.widget);
         mountedZones.current.delete(key);
-        zoneNodes.current.delete(key);
+        zoneNodes.delete(key);
       }
       for (const [key, z] of wanted) {
         let mounted = mountedZones.current.get(key);
         if (mounted?.zoneId && mounted.afterLine === z.toLine) continue;
         if (!mounted) {
-          const node = nodeFor(key);
+          const node = zoneNode(zoneNodes, key);
           const widget: editor.IOverlayWidget = {
             getId: () => `aiw-diff-zone-${key}`,
             getDomNode: () => node,
@@ -211,7 +213,7 @@ export function UnifiedDiffViewer({
           mountedZones.current.set(key, mounted);
         }
         if (mounted.zoneId) accessor.removeZone(mounted.zoneId);
-        const node = nodeFor(key);
+        const node = zoneNode(zoneNodes, key);
         const zone: editor.IViewZone = {
           afterLineNumber: z.toLine,
           heightInPx: mounted.zone?.heightInPx ?? 80,
@@ -296,7 +298,7 @@ export function UnifiedDiffViewer({
           <ZoneBody zoneKey={z.key} area={contentArea} onResize={resizeZone}>
             {z.content}
           </ZoneBody>,
-          nodeFor(z.key),
+          zoneNode(zoneNodes, z.key),
           z.key,
         ),
       )}

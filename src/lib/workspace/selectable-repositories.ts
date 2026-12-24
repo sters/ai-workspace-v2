@@ -12,10 +12,7 @@ import { listSelectableRepositories } from "./quick-create";
 
 export const REFRESH_INTERVAL_MS = 5 * 60_000;
 
-const g = globalThis as unknown as {
-  __aiwSelectableRepos?: { list?: SelectableRepository[]; generation: number };
-};
-const state = (g.__aiwSelectableRepos ??= { generation: 0 });
+const state: { list?: SelectableRepository[]; generation: number } = { generation: 0 };
 
 export async function refreshSelectableRepositories(): Promise<SelectableRepository[]> {
   const generation = state.generation;

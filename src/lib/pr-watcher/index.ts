@@ -130,18 +130,18 @@ export async function readBaseSha(worktreePath: string, base: string): Promise<s
   return r.ok ? r.out.split(/\s/)[0] || null : null;
 }
 
-const selfLogin = globalThis as typeof globalThis & { __aiwGhLogin?: Promise<string | null> };
+let selfLogin: Promise<string | null> | undefined;
 
 /** The gh user's login, read once per process; null when gh cannot say. */
 export function ghLogin(): Promise<string | null> {
-  selfLogin.__aiwGhLogin ??= execArgs(["gh", "api", "user", "--jq", ".login"]).then(
+  selfLogin ??= execArgs(["gh", "api", "user", "--jq", ".login"]).then(
     (out) => out.trim() || null,
     () => {
-      selfLogin.__aiwGhLogin = undefined;
+      selfLogin = undefined;
       return null;
     },
   );
-  return selfLogin.__aiwGhLogin;
+  return selfLogin;
 }
 
 /** Proposals for a workspace; none while an operation runs on it, since the PRs are about to change. */

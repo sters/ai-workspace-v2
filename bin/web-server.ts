@@ -1,21 +1,18 @@
 /**
  * The web UI and its HTTP API on one `Bun.serve`.
- * Usage: bun [--hot] run bin/web-server.ts [--hot]
+ * Usage: bun run bin/web-server.ts
  *
- * `src/client/index.html` is served at every path the API and `public/` do not
- * claim, bundled by Bun with the Tailwind plugin from `[serve.static]` in
- * `bunfig.toml`. With `--hot` the page gets HMR and the server code reloads
- * in place.
+ * The page (`src/client/index.html`) is bundled on startup and served at every
+ * path the API and `public/` do not claim.
  */
 
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import index from "../src/client/index.html";
 import { loadApiRoutes } from "../src/lib/web/api-routes";
+import { buildPageRoutes } from "../src/lib/web/page-routes";
 import { runWebServerStartup } from "../src/lib/web/startup";
 
 const projectDir = resolve(import.meta.dir, "..");
-const isHot = process.argv.includes("--hot");
 const port = Number(process.env.AIW_PORT || "3741");
 
 async function gitHash(): Promise<string> {
@@ -51,16 +48,18 @@ const publicRoutes = Object.fromEntries(
     }),
 );
 
+const pageRoutes = await buildPageRoutes(resolve(projectDir, "src/client/index.html"));
+
 const server = Bun.serve({
   port,
   // Streams (operation events, SSE) stay open far longer than Bun's 10s default.
   idleTimeout: 0,
-  development: isHot ? { hmr: true, console: false } : false,
+  development: false,
   routes: {
+    ...pageRoutes,
     ...publicRoutes,
     ...apiRoutes,
     "/api/*": () => Response.json({ error: "Not found" }, { status: 404 }),
-    "/*": index,
   },
   error(error) {
     console.error(error);
@@ -68,4 +67,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`[web-server] listening on ${server.url}${isHot ? " (hot)" : ""}`);
+console.log(`[web-server] listening on ${server.url}`);

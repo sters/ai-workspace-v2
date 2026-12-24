@@ -12,9 +12,7 @@ interface BufferEntry {
   consecutiveFailures: number;
 }
 
-const globalStore = globalThis as unknown as { __aiwEventBuffers?: Map<string, BufferEntry> };
-if (!globalStore.__aiwEventBuffers) globalStore.__aiwEventBuffers = new Map();
-const buffers = globalStore.__aiwEventBuffers;
+const buffers = new Map<string, BufferEntry>();
 
 function getOrCreateBuffer(operationId: string): BufferEntry {
   let entry = buffers.get(operationId);

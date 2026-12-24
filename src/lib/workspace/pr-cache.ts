@@ -30,14 +30,7 @@ interface CacheEntry {
  * Keyed per repository rather than per workspace, so the tab's per-repository
  * requests and a workspace-wide read share one round trip.
  */
-const globalForPrCache = globalThis as unknown as {
-  __aiwPrCache?: Map<string, CacheEntry>;
-};
-
-function cache(): Map<string, CacheEntry> {
-  globalForPrCache.__aiwPrCache ??= new Map();
-  return globalForPrCache.__aiwPrCache;
-}
+const entries = new Map<string, CacheEntry>();
 
 function cacheKey(workspace: string, repoPath: string): string {
   return `${workspace}\0${repoPath}`;
@@ -49,7 +42,6 @@ export function getCachedRepoPullRequest(
   opts?: { force?: boolean; now?: number },
 ): Promise<RepoPullRequestRead> {
   const now = opts?.now ?? Date.now();
-  const entries = cache();
   const key = cacheKey(workspace, repo.repoPath);
 
   if (!opts?.force) {
@@ -85,5 +77,5 @@ export async function getCachedPullRequests(
 
 /** Reset for testing. */
 export function _resetPrCache(): void {
-  globalForPrCache.__aiwPrCache = new Map();
+  entries.clear();
 }

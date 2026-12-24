@@ -76,11 +76,12 @@ describe("VerificationBrowser", () => {
     mockUseArtifactFile.mockReturnValue({ file: undefined });
     const verifyButton = () => screen.getByRole("button", { name: /Verify with Claude/ }) as HTMLButtonElement;
 
-    const { rerender } = render(<VerificationBrowser workspaceName="ws" />);
+    const { unmount } = render(<VerificationBrowser workspaceName="ws" />);
     expect(verifyButton().disabled).toBe(false);
+    unmount();
 
     running = true;
-    rerender(<VerificationBrowser workspaceName="ws" />);
+    render(<VerificationBrowser workspaceName="ws" />);
     expect(verifyButton().disabled).toBe(true);
   });
 

@@ -2,7 +2,7 @@ import { realpath, rename } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-const g = globalThis as unknown as { __aiwTrustWrites?: Promise<unknown> };
+let trustWrites: Promise<unknown> = Promise.resolve();
 
 /**
  * Record `dir` as trusted in Claude Code's user config, as accepting its trust
@@ -14,8 +14,8 @@ const g = globalThis as unknown as { __aiwTrustWrites?: Promise<unknown> };
  * the entry is then written again on the next call.
  */
 export function trustDirectory(dir: string, claudeJsonPath = path.join(os.homedir(), ".claude.json")): Promise<void> {
-  const write = (g.__aiwTrustWrites ?? Promise.resolve()).catch(() => {}).then(() => writeTrust(dir, claudeJsonPath));
-  g.__aiwTrustWrites = write;
+  const write = trustWrites.catch(() => {}).then(() => writeTrust(dir, claudeJsonPath));
+  trustWrites = write;
   return write;
 }
 

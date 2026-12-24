@@ -21,11 +21,11 @@ export function useSSE(operationId: string | null) {
   useEffect(() => {
     if (!operationId) return;
 
-    setError(false);
-    setNotFound(false);
     let retryCount = 0;
 
     const connect = async () => {
+      setError(false);
+      setNotFound(false);
       // Clear stale events before (re)connecting — the server replays all events
       dispatch({ type: "clear" });
       batchRef.current = [];

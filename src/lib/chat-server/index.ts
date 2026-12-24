@@ -11,7 +11,6 @@ import { clientMessageSchema } from "../runtime-schemas";
 import type { ClientMessage, WsData } from "@/types/chat-server";
 import { send } from "./handlers";
 import { GC_INTERVAL_MS, CHAT_WAITING_POLL_MS } from "./constants";
-import { getStore } from "./store";
 import { settleOrphanedChatCosts } from "./cost";
 import { runGc } from "./gc";
 import { notifyWaitingSessions } from "./waiting-notifier";
@@ -24,25 +23,13 @@ export { gcSessions } from "./gc";
 export { BUFFER_HIGH, BUFFER_LOW, GC_MAX_AGE_MS, GC_MAX_EXITED } from "./constants";
 
 export function startChatServer(port: number) {
-  const store = getStore();
+  setInterval(runGc, GC_INTERVAL_MS);
 
-  // Start GC timer (clear any previous from HMR)
-  if (store.__chatGcTimer) {
-    clearInterval(store.__chatGcTimer);
-  }
-  store.__chatGcTimer = setInterval(runGc, GC_INTERVAL_MS);
-
-  const live = new Set([...store.__chatSessions!.values()].filter((s) => !s.exited).map((s) => s.cliSessionId));
-  settleOrphanedChatCosts(live).catch((err) =>
-    console.warn("[chat-server] Failed to settle orphaned chat costs:", err),
-  );
+  settleOrphanedChatCosts().catch((err) => console.warn("[chat-server] Failed to settle orphaned chat costs:", err));
 
   // Watch for sessions that stop working, so the sidebar's blue→muted flip also
   // reaches the user as a push notification.
-  if (store.__chatWaitingTimer) {
-    clearInterval(store.__chatWaitingTimer);
-  }
-  store.__chatWaitingTimer = setInterval(() => notifyWaitingSessions(), CHAT_WAITING_POLL_MS);
+  setInterval(() => notifyWaitingSessions(), CHAT_WAITING_POLL_MS);
 
   const server = Bun.serve<WsData>({
     port,

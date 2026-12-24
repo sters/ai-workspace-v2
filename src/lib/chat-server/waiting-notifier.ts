@@ -1,6 +1,6 @@
 import { sendChatWaitingNotification } from "@/lib/web-push";
 import { takeSessionsTurnedWaiting } from "./activity";
-import { getStore } from "./store";
+import { chatSessions } from "./store";
 
 /**
  * Push a notification for every session that has just stopped working.
@@ -11,7 +11,7 @@ import { getStore } from "./store";
  * the point.
  */
 export function notifyWaitingSessions(now = Date.now()): void {
-  const turned = takeSessionsTurnedWaiting(getStore().__chatSessions!.values(), now);
+  const turned = takeSessionsTurnedWaiting(chatSessions.values(), now);
   for (const session of turned) {
     console.log(`[chat-server] Session ${session.id} is waiting for input`);
     try {

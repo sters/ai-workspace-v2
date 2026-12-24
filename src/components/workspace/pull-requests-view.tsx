@@ -215,13 +215,18 @@ export function PullRequestsView({ workspaceName }: { workspaceName: string }) {
   // not select again. The proposal stays until a triage starts on it.
   const wantsTriage = searchParams.get(SELECT_TRIAGE_PARAM) === "select";
   const prsLoaded = !isLoading && repos.every((r) => !r.isLoading);
+  const selectForTriage = wantsTriage && prsLoaded && !!suggestions;
+  const [selectedForTriage, setSelectedForTriage] = useState(false);
+  if (selectForTriage !== selectedForTriage) {
+    setSelectedForTriage(selectForTriage);
+    if (selectForTriage) {
+      setSelectedIds((prev) => new Set([...prev, ...triagePick.threadIds]));
+      setSelectedCheckKeys((prev) => new Set([...prev, ...triagePick.checkKeys]));
+    }
+  }
   useEffect(() => {
-    if (!wantsTriage || !prsLoaded || !suggestions) return;
-    setSelectedIds((prev) => new Set([...prev, ...triagePick.threadIds]));
-    setSelectedCheckKeys((prev) => new Set([...prev, ...triagePick.checkKeys]));
-    router.replace(pathname, { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per arrival
-  }, [wantsTriage, prsLoaded, suggestions]);
+    if (selectForTriage) router.replace(pathname, { scroll: false });
+  }, [selectForTriage, router, pathname]);
 
   // A thread that scrolled out of view because the resolved filter changed is
   // still selected, so the counts are taken from the selections themselves.

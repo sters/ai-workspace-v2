@@ -70,10 +70,8 @@ async function fetchAllWithRetries(repoAbsPath: string, emitStatus: (message: st
  */
 const WORKTREE_CHECKOUT_CONCURRENCY = 4;
 
-const g = globalThis as unknown as {
-  __aiwCloneLocks?: Map<string, Promise<unknown>>;
-  __aiwCloneSyncs?: Map<string, Promise<void>>;
-};
+const cloneLocks = new Map<string, Promise<unknown>>();
+const cloneSyncs = new Map<string, Promise<void>>();
 
 /**
  * Serializes the steps that write a clone's shared metadata. Creating a branch
@@ -82,18 +80,17 @@ const g = globalThis as unknown as {
  * whether they come from one operation or two.
  */
 async function withCloneLock<T>(repoAbsPath: string, fn: () => Promise<T>): Promise<T> {
-  const locks = (g.__aiwCloneLocks ??= new Map());
-  const previous = locks.get(repoAbsPath) ?? Promise.resolve();
+  const previous = cloneLocks.get(repoAbsPath) ?? Promise.resolve();
   const run = previous.then(fn, fn);
   const settled = run.then(
     () => undefined,
     () => undefined,
   );
-  locks.set(repoAbsPath, settled);
+  cloneLocks.set(repoAbsPath, settled);
   try {
     return await run;
   } finally {
-    if (locks.get(repoAbsPath) === settled) locks.delete(repoAbsPath);
+    if (cloneLocks.get(repoAbsPath) === settled) cloneLocks.delete(repoAbsPath);
   }
 }
 
@@ -175,14 +172,13 @@ async function requireWorkspaceDir(workspaceName: string): Promise<string> {
  */
 async function ensureLocalClone(actualRepoPath: string, emitStatus: (message: string) => void): Promise<void> {
   const repoAbsPath = path.join(repoDir(), actualRepoPath);
-  const syncs = (g.__aiwCloneSyncs ??= new Map());
-  const running = syncs.get(repoAbsPath);
+  const running = cloneSyncs.get(repoAbsPath);
   if (running) {
     emitStatus("A fetch of this repository is already running, waiting for it...");
     return running;
   }
   const sync = syncClone(actualRepoPath, repoAbsPath, emitStatus);
-  syncs.set(repoAbsPath, sync);
+  cloneSyncs.set(repoAbsPath, sync);
   try {
     await sync;
     if (getConfig().claude.trustClones) {
@@ -191,7 +187,7 @@ async function ensureLocalClone(actualRepoPath: string, emitStatus: (message: st
       );
     }
   } finally {
-    if (syncs.get(repoAbsPath) === sync) syncs.delete(repoAbsPath);
+    if (cloneSyncs.get(repoAbsPath) === sync) cloneSyncs.delete(repoAbsPath);
   }
 }
 

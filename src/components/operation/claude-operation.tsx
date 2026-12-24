@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { useOperation } from "@/hooks/use-operation";
 import { CollapsibleOperationLog } from "./collapsible-operation-log";
 import { OperationInputs } from "./operation-inputs";
@@ -41,10 +41,9 @@ export function ClaudeOperation({
 
   const effectiveRunning = isRunning || loading;
 
-  const onRunningChangeRef = useRef(onRunningChange);
-  onRunningChangeRef.current = onRunningChange;
+  const notifyRunningChange = useEffectEvent((running: boolean) => onRunningChange?.(running));
   useEffect(() => {
-    onRunningChangeRef.current?.(effectiveRunning);
+    notifyRunningChange(effectiveRunning);
   }, [effectiveRunning]);
 
   const isDone = !effectiveRunning && operation && (operation.status === "completed" || operation.status === "failed");

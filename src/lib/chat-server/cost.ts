@@ -98,10 +98,10 @@ export async function settleChatCost(cliSessionId: string): Promise<void> {
 
 /**
  * Settle chats whose exit this process never saw — the chat server stopped
- * while they ran. Sessions still alive (a hot reload keeps them) stay pending.
+ * while they ran. Run before this process starts any chat.
  */
-export async function settleOrphanedChatCosts(liveCliSessionIds: ReadonlySet<string>): Promise<void> {
+export async function settleOrphanedChatCosts(): Promise<void> {
   for (const id of listPendingChatCostIds()) {
-    if (!liveCliSessionIds.has(id)) await settleChatCost(id);
+    await settleChatCost(id);
   }
 }

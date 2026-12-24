@@ -11,6 +11,8 @@ import {
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
 import { archiveWorkspace, isWorkspaceArchived } from "@/lib/db/archives";
 
+import { operations } from "@/lib/pipeline/store";
+
 vi.mock("@/lib/claude", () => ({
   runClaude: vi.fn(() => ({
     id: "mock",
@@ -21,14 +23,9 @@ vi.mock("@/lib/claude", () => ({
   })),
 }));
 
-function getGlobalOps(): Map<string, unknown> {
-  const g = globalThis as unknown as { __aiWorkspaceOps?: Map<string, unknown> };
-  return g.__aiWorkspaceOps!;
-}
-
 describe("pipeline GC", () => {
   beforeEach(() => {
-    getGlobalOps().clear();
+    operations.clear();
   });
 
   it("markComplete releases references", async () => {
@@ -42,7 +39,7 @@ describe("pipeline GC", () => {
 
     await new Promise((r) => setTimeout(r, 50));
 
-    const managed = getGlobalOps().get(op.id) as {
+    const managed = operations.get(op.id) as {
       childProcesses: Map<string, unknown>;
       pendingAsks: Map<string, unknown>;
       listeners: Set<unknown>;
@@ -59,7 +56,7 @@ describe("pipeline GC", () => {
   });
 
   it("GC removes old completed operations on next start", async () => {
-    const ops = getGlobalOps();
+    const ops = operations;
     ops.set("old-1", {
       operation: { id: "old-1", type: "init", workspace: "test", status: "completed", startedAt: "" },
       claudeProcess: null,
@@ -81,7 +78,7 @@ describe("pipeline GC", () => {
   });
 
   it("getOperationSummaries triggers GC", async () => {
-    const ops = getGlobalOps();
+    const ops = operations;
     ops.set("old-2", {
       operation: { id: "old-2", type: "init", workspace: "test", status: "completed", startedAt: "" },
       claudeProcess: null,
@@ -101,11 +98,11 @@ describe("pipeline GC", () => {
 
 describe("pipeline concurrency", () => {
   beforeEach(() => {
-    getGlobalOps().clear();
+    operations.clear();
   });
 
   it("throws ConcurrencyLimitError when too many operations are running", () => {
-    const ops = getGlobalOps();
+    const ops = operations;
 
     for (let i = 0; i < getMaxConcurrentOperations(); i++) {
       ops.set(`running-${i}`, {
@@ -125,7 +122,7 @@ describe("pipeline concurrency", () => {
   });
 
   it("allows new operations when completed ones exist", () => {
-    const ops = getGlobalOps();
+    const ops = operations;
 
     // Add completed operations (should not count toward limit)
     for (let i = 0; i < getMaxConcurrentOperations() + 5; i++) {
@@ -149,7 +146,7 @@ describe("pipeline concurrency", () => {
 
 describe("pipeline archive", () => {
   beforeEach(() => {
-    getGlobalOps().clear();
+    operations.clear();
     _resetDb();
     _setDbPath(":memory:");
     getDb();
@@ -174,7 +171,7 @@ describe("pipeline archive", () => {
 
 describe("pipeline killOperation", () => {
   beforeEach(() => {
-    getGlobalOps().clear();
+    operations.clear();
   });
 
   it("killOperation unblocks pending emitAsk and marks operation as failed", async () => {
@@ -237,7 +234,7 @@ describe("pipeline killOperation", () => {
       startedAt: new Date().toISOString(),
     });
 
-    expect(getGlobalOps().has(id)).toBe(false);
+    expect(operations.has(id)).toBe(false);
 
     const killed = killOperation(id);
     expect(killed).toBe(true);
@@ -255,7 +252,7 @@ describe("pipeline killOperation", () => {
 
 describe("pipeline phase timeout", () => {
   beforeEach(() => {
-    getGlobalOps().clear();
+    operations.clear();
   });
 
   it("function phase times out and fails the pipeline", async () => {
@@ -304,7 +301,7 @@ describe("pipeline workspace conflicts", () => {
   const phases = () => [{ kind: "function" as const, label: "test", fn: () => new Promise<boolean>(() => {}) }];
 
   beforeEach(() => {
-    getGlobalOps().clear();
+    operations.clear();
   });
 
   it("refuses a second operation on a repository that already has one running", () => {

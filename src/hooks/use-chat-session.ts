@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useLayoutEffect, useState, useCallback } from "react";
 import { useTerminal } from "./use-terminal";
 import type { ChatSessionInfo, SessionState, ServerMessage } from "@/types/chat";
 import { chatWsUrl } from "@/lib/api/client-config";
@@ -111,21 +111,14 @@ export function useChatSession(
   const [exitCode, setExitCode] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Keep latest props in refs so async callbacks always read current values
+  // The latest props, for async callbacks; written after each render, before any effect below runs.
   const initialPromptRef = useRef(options?.initialPrompt);
-  initialPromptRef.current = options?.initialPrompt;
   const reviewTimestampRef = useRef(options?.reviewTimestamp);
-  reviewTimestampRef.current = options?.reviewTimestamp;
   const researchChatRef = useRef(options?.researchChat);
-  researchChatRef.current = options?.researchChat;
   const taskRef = useRef(options?.task);
-  taskRef.current = options?.task;
   const discussionRef = useRef(options?.discussion);
-  discussionRef.current = options?.discussion;
   const startPromptRef = useRef(options?.startPrompt);
-  startPromptRef.current = options?.startPrompt;
   const onHandoffDeliveredRef = useRef(options?.onHandoffDelivered);
-  onHandoffDeliveredRef.current = options?.onHandoffDelivered;
   // Once delivered, the options above belong to that session: a later New
   // Session starts blank instead of repeating them.
   const handoffSpentRef = useRef(false);
@@ -136,7 +129,16 @@ export function useChatSession(
 
   const onDataDisposableRef = useRef<{ dispose: () => void } | null>(null);
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useLayoutEffect(() => {
+    initialPromptRef.current = options?.initialPrompt;
+    reviewTimestampRef.current = options?.reviewTimestamp;
+    researchChatRef.current = options?.researchChat;
+    taskRef.current = options?.task;
+    discussionRef.current = options?.discussion;
+    startPromptRef.current = options?.startPrompt;
+    onHandoffDeliveredRef.current = options?.onHandoffDelivered;
+    stateRef.current = state;
+  });
   // Generation counter: incremented before each async session init.
   // After the await, if the counter has moved on, this call is stale.
   const generationRef = useRef(0);
@@ -542,6 +544,7 @@ export function useChatSession(
         // A task never displaces a live session: it would re-run work that
         // session may be half way through, so the task only ever opens a
         // session this hook starts — which also makes reloading the URL safe.
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the state shown is the connection this opens
         resumeSession(savedSessionId);
       } else if (taskRef.current) {
         startSession();

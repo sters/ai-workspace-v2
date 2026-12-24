@@ -171,8 +171,6 @@ const chatPort = appConfig.server.chatPort;
 console.log(`ai-workspace root: ${root}`);
 console.log(`Starting on http://localhost:${port}`);
 
-const isHot = process.argv.includes("--hot");
-
 const sharedEnv = {
   ...process.env,
   AIW_WORKSPACE_ROOT: root,
@@ -182,23 +180,13 @@ const sharedEnv = {
   ...(resolvedGitHash ? { AIW_GIT_HASH: resolvedGitHash } : {}),
 };
 
-const hotFlag = isHot ? ["--hot"] : [];
-const webServer = Bun.spawn(["bun", "--bun", ...hotFlag, "run", "bin/web-server.ts", ...hotFlag], {
+const webServer = Bun.spawn(["bun", "--bun", "run", "bin/web-server.ts"], {
   cwd: packageDir,
   stdio: ["inherit", "inherit", "inherit"],
   env: sharedEnv,
 });
 
-// Start WebSocket chat server, hot when this process is: a reload keeps the
-// PTYs and the browser's WebSocket, where a restart kills every live chat
-// session. The session store is on globalThis and Bun.serve rebinds the port
-// in place, so nothing here has to be torn down for a reload to land.
-//
-// What a reload does not reach is the per-session PTY output listener: that
-// closure is registered when the session starts and keeps running the code it
-// was created with, so a change on the output path applies to sessions started
-// after it rather than to the ones already open.
-const chatServer = Bun.spawn(["bun", "--bun", ...hotFlag, "run", "bin/chat-server.ts"], {
+const chatServer = Bun.spawn(["bun", "--bun", "run", "bin/chat-server.ts"], {
   cwd: packageDir,
   stdio: ["inherit", "inherit", "inherit"],
   env: sharedEnv,
@@ -214,14 +202,14 @@ if (appConfig.slack.enabled && !slackEnabled) {
   );
 }
 const slackServer = slackEnabled
-  ? Bun.spawn(["bun", "--bun", ...hotFlag, "run", "bin/slack-server.ts"], {
+  ? Bun.spawn(["bun", "--bun", "run", "bin/slack-server.ts"], {
       cwd: packageDir,
       stdio: ["inherit", "inherit", "inherit"],
       env: sharedEnv,
     })
   : null;
 
-const worker = Bun.spawn(["bun", "--bun", ...hotFlag, "run", "bin/worker.ts"], {
+const worker = Bun.spawn(["bun", "--bun", "run", "bin/worker.ts"], {
   cwd: packageDir,
   stdio: ["inherit", "inherit", "inherit"],
   env: sharedEnv,

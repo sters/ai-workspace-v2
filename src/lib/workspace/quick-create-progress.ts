@@ -12,13 +12,7 @@ const RETAIN_FINISHED_MS = 10 * 60 * 1000;
 /** A setup emits a handful of lines per repository; the form shows the tail. */
 const MAX_LOG_LINES = 200;
 
-const globalStore = globalThis as unknown as {
-  __aiwQuickCreates?: Map<string, QuickCreateProgress>;
-};
-if (!globalStore.__aiwQuickCreates) {
-  globalStore.__aiwQuickCreates = new Map();
-}
-const quickCreates = globalStore.__aiwQuickCreates;
+const quickCreates = new Map<string, QuickCreateProgress>();
 
 export function beginQuickCreate(name: string, now = Date.now()): string {
   const id = crypto.randomUUID();

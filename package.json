@@ -6,7 +6,6 @@
     "ai-workspace-v2": "./bin/start.ts"
   },
   "scripts": {
-    "dev:hot": "bun --bun bin/start.ts --hot",
     "start": "bun --bun bin/start.ts",
     "test": "bun test --parallel",
     "web-server": "bun run bin/web-server.ts",
@@ -50,9 +49,6 @@
     "bun-plugin-tailwind": "^0.1.2",
     "happy-dom": "^21.0.4",
     "tailwindcss": "^4.3.5"
-  },
-  "patchedDependencies": {
-    "@tanstack/router-core@1.172.0": "patches/@tanstack%2Frouter-core@1.172.0.patch"
   },
   "overrides": {
     "dompurify": "^3.5.0",

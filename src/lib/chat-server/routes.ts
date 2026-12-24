@@ -1,6 +1,6 @@
 import type { ChatSessionInfo } from "@/types/chat";
 import { isSessionBusy } from "./activity";
-import { getStore, persistSessionDeleted } from "./store";
+import { chatSessions, persistSessionDeleted } from "./store";
 import { refuseStart, spawnSession } from "./handlers";
 import { sessionStartRequestSchema } from "../runtime-schemas";
 
@@ -16,7 +16,6 @@ export function handleHealthCheck(): Response {
 }
 
 export async function handleSessionKill(req: Request): Promise<Response> {
-  const store = getStore();
   const body = await req.json().catch(() => null);
   const sessionId = typeof body?.sessionId === "string" && body.sessionId ? body.sessionId : null;
   if (!sessionId) {
@@ -25,7 +24,7 @@ export async function handleSessionKill(req: Request): Promise<Response> {
       headers: { "Content-Type": "application/json" },
     });
   }
-  const session = store.__chatSessions!.get(sessionId);
+  const session = chatSessions.get(sessionId);
   if (!session || session.exited) {
     return new Response(JSON.stringify({ error: "Session not found or already exited" }), {
       status: 404,
@@ -33,7 +32,7 @@ export async function handleSessionKill(req: Request): Promise<Response> {
     });
   }
   session.proc.kill();
-  store.__chatSessions!.delete(sessionId);
+  chatSessions.delete(sessionId);
   persistSessionDeleted(sessionId);
   return new Response(JSON.stringify({ ok: true }), {
     headers: { "Content-Type": "application/json" },
@@ -54,10 +53,9 @@ export async function handleSessionStart(req: Request): Promise<Response> {
 }
 
 export function handleSessionsList(): Response {
-  const store = getStore();
   const now = Date.now();
   const sessions: ChatSessionInfo[] = [];
-  for (const session of store.__chatSessions!.values()) {
+  for (const session of chatSessions.values()) {
     if (!session.exited) {
       sessions.push({
         id: session.id,

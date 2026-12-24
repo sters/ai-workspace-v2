@@ -46,14 +46,7 @@ export function selectPrewarmCommands(constraints: RepoConstraint[]): RepoConstr
   return constraints.filter((c) => PREP_LABELS.has(c.label.trim().toLowerCase()));
 }
 
-const globalForPrewarm = globalThis as unknown as {
-  __aiwToolchainPrewarm?: Map<string, Promise<PrewarmResult>>;
-};
-
-function registry(): Map<string, Promise<PrewarmResult>> {
-  globalForPrewarm.__aiwToolchainPrewarm ??= new Map();
-  return globalForPrewarm.__aiwToolchainPrewarm;
-}
+const registry = new Map<string, Promise<PrewarmResult>>();
 
 function key(workspace: string, repoName: string): string {
   return `${workspace}\0${repoName}`;
@@ -100,13 +93,13 @@ export function startToolchainPrewarm(input: {
 
   for (const repo of input.repos) {
     const k = key(input.workspace, repo.repoName);
-    if (registry().has(k)) continue;
+    if (registry.has(k)) continue;
 
     const declared = input.constraints.find((c) => c.repoName === repo.repoName);
     const commands = selectPrewarmCommands(declared?.constraints ?? []);
     if (commands.length === 0) continue;
 
-    registry().set(k, runPrep(repo.repoName, repo.worktreePath, commands));
+    registry.set(k, runPrep(repo.repoName, repo.worktreePath, commands));
     started.push({ repoName: repo.repoName, commands: commands.map((c) => c.command) });
   }
 
@@ -120,11 +113,11 @@ export function startToolchainPrewarm(input: {
  */
 export async function awaitToolchainPrewarm(workspace: string, repoNames: string[]): Promise<PrewarmResult[]> {
   const pending = repoNames
-    .map((repoName) => registry().get(key(workspace, repoName)))
+    .map((repoName) => registry.get(key(workspace, repoName)))
     .filter((p): p is Promise<PrewarmResult> => p !== undefined);
   return Promise.all(pending);
 }
 
 export function _resetToolchainPrewarm(): void {
-  globalForPrewarm.__aiwToolchainPrewarm = new Map();
+  registry.clear();
 }

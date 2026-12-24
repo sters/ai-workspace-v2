@@ -23,7 +23,13 @@ export function send(ws: { send(data: string): void }, msg: ServerMessage) {
 }
 import { readTurnProgress, UNKNOWN_TURN_PROGRESS } from "./activity";
 import { trimBuffer } from "./buffer";
-import { getStore, nextSessionId, persistSessionCreated, persistSessionExited, persistSessionDeleted } from "./store";
+import {
+  chatSessions,
+  nextSessionId,
+  persistSessionCreated,
+  persistSessionExited,
+  persistSessionDeleted,
+} from "./store";
 import { runGc } from "./gc";
 import { resolveSlackThread } from "./slack-thread";
 import { beginChatCost, settleChatCost } from "./cost";
@@ -83,12 +89,11 @@ function buildChatOpening(msg: StartMsg, workspacePath: string): { prompt: strin
 }
 
 function endSession(sessionId: string): void {
-  const store = getStore();
-  const existing = store.__chatSessions!.get(sessionId);
+  const existing = chatSessions.get(sessionId);
   if (existing && !existing.exited) {
     existing.proc.kill();
   }
-  store.__chatSessions!.delete(sessionId);
+  chatSessions.delete(sessionId);
   persistSessionDeleted(sessionId);
 }
 
@@ -110,7 +115,7 @@ export async function refuseStart(msg: StartMsg): Promise<string | null> {
 
 /** Two chats resuming one CLI session would interleave their turns into its transcript. */
 function refuseSlackThread(threadKey: string, workspaceId: string): string | null {
-  for (const session of getStore().__chatSessions!.values()) {
+  for (const session of chatSessions.values()) {
     if (session.slackThread === threadKey && !session.exited) {
       return "That Slack conversation is already open in another chat session.";
     }
@@ -123,7 +128,7 @@ function refuseSlackThread(threadKey: string, workspaceId: string): string | nul
 function refuseResumeLatest(workspaceId: string, replaces: string | undefined): string | null {
   const latest = getLatestChatCliSession(workspaceId);
   if (!latest) return `Workspace "${workspaceId}" has no chat session to resume.`;
-  for (const session of getStore().__chatSessions!.values()) {
+  for (const session of chatSessions.values()) {
     if (session.cliSessionId === latest.cliSessionId && !session.exited && session.id !== replaces) {
       return "The latest session is still running in another chat.";
     }
@@ -139,7 +144,6 @@ export type SpawnOutcome = { ok: true; sessionId: string } | { ok: false; error:
  * browser resumes it, which replays what it wrote meanwhile from the buffer.
  */
 export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnOutcome> {
-  const store = getStore();
   const workspacePath = path.join(getResolvedWorkspaceRoot(), "workspace", msg.workspaceId);
 
   // Run GC opportunistically
@@ -243,7 +247,7 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
     rows: size?.rows ?? DEFAULT_PTY_ROWS,
     ...(slack && { slackThread: slack.threadKey }),
   };
-  store.__chatSessions!.set(sessionId, session);
+  chatSessions.set(sessionId, session);
   persistSessionCreated(session);
   if (!slack) setLatestChatCliSession(msg.workspaceId, cliSessionId, opening.agentName);
   unarchiveWorkspace(msg.workspaceId);
@@ -283,8 +287,6 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
 }
 
 export async function handleStart(ws: Ws, msg: StartMsg): Promise<void> {
-  const store = getStore();
-
   // Refuse before touching the caller's existing session — a rejected start
   // must not cost them a live one.
   const refusal = await refuseStart(msg);
@@ -296,7 +298,7 @@ export async function handleStart(ws: Ws, msg: StartMsg): Promise<void> {
   if (ws.data.sessionId) endSession(ws.data.sessionId);
   // Scoped to the workspace being started, so a stale id cannot end a chat
   // somewhere else.
-  if (msg.replaces && store.__chatSessions!.get(msg.replaces)?.workspaceId === msg.workspaceId) {
+  if (msg.replaces && chatSessions.get(msg.replaces)?.workspaceId === msg.workspaceId) {
     endSession(msg.replaces);
   }
 
@@ -309,8 +311,7 @@ export async function handleStart(ws: Ws, msg: StartMsg): Promise<void> {
 }
 
 export function handleResume(ws: Ws, msg: Extract<ClientMessage, { type: "resume" }>): void {
-  const store = getStore();
-  const session = store.__chatSessions!.get(msg.sessionId);
+  const session = chatSessions.get(msg.sessionId);
   if (!session) {
     send(ws, { type: "error", message: "Session not found" });
     return;
@@ -371,8 +372,7 @@ function applyResize(session: ChatSession, cols: number, rows: number): void {
 }
 
 export function handleResize(ws: Ws, msg: Extract<ClientMessage, { type: "resize" }>): void {
-  const store = getStore();
-  const session = ws.data.sessionId ? store.__chatSessions!.get(ws.data.sessionId) : null;
+  const session = ws.data.sessionId ? chatSessions.get(ws.data.sessionId) : null;
   // A resize for a gone session is not worth an error frame — the browser
   // reports one on every layout change, including while a session is ending.
   if (!session) return;
@@ -380,8 +380,7 @@ export function handleResize(ws: Ws, msg: Extract<ClientMessage, { type: "resize
 }
 
 export function handleInput(ws: Ws, msg: Extract<ClientMessage, { type: "input" }>): void {
-  const store = getStore();
-  const session = ws.data.sessionId ? store.__chatSessions!.get(ws.data.sessionId) : null;
+  const session = ws.data.sessionId ? chatSessions.get(ws.data.sessionId) : null;
   if (!session || session.exited) {
     send(ws, {
       type: "error",
@@ -394,23 +393,21 @@ export function handleInput(ws: Ws, msg: Extract<ClientMessage, { type: "input" 
 }
 
 export function handleKill(ws: Ws): void {
-  const store = getStore();
-  const session = ws.data.sessionId ? store.__chatSessions!.get(ws.data.sessionId) : null;
+  const session = ws.data.sessionId ? chatSessions.get(ws.data.sessionId) : null;
   if (session && !session.exited) {
     session.proc.kill();
   }
   // Explicit kill: remove session entirely
   if (session) {
-    store.__chatSessions!.delete(session.id);
+    chatSessions.delete(session.id);
     persistSessionDeleted(session.id);
   }
 }
 
 export function handleClose(ws: Ws): void {
-  const store = getStore();
   const wsData = ws.data;
   if (wsData.sessionId) {
-    const session = store.__chatSessions!.get(wsData.sessionId);
+    const session = chatSessions.get(wsData.sessionId);
     if (session) {
       // Detach WebSocket but keep session alive for resume
       session.activeWs = null;

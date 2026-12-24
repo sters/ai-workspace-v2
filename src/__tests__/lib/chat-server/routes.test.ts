@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "bun:test";
+import { chatSessions } from "@/lib/chat-server/store";
 import type { ChatSessionInfo } from "@/types/chat";
 
 vi.mock("@/lib/db/chat-sessions", () => ({
@@ -17,7 +18,8 @@ interface FakeSessionInit {
 
 function seedSessions(...inits: FakeSessionInit[]) {
   const now = Date.now();
-  const sessions = new Map<string, unknown>();
+  const sessions = chatSessions as Map<string, unknown>;
+  sessions.clear();
   for (const init of inits) {
     sessions.set(init.id, {
       id: init.id,
@@ -27,7 +29,6 @@ function seedSessions(...inits: FakeSessionInit[]) {
       exited: init.exited ?? false,
     });
   }
-  (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions = sessions;
 }
 
 async function listSessions(): Promise<ChatSessionInfo[]> {
@@ -37,7 +38,7 @@ async function listSessions(): Promise<ChatSessionInfo[]> {
 
 describe("handleSessionsList", () => {
   beforeEach(() => {
-    (globalThis as unknown as { __chatSessions: Map<string, unknown> }).__chatSessions = new Map();
+    chatSessions.clear();
   });
 
   it("reports a session whose PTY wrote just now as busy", async () => {

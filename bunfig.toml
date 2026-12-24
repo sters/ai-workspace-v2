@@ -1,8 +1,7 @@
-[serve.static]
-plugins = ["bun-plugin-tailwind"]
-
 [test]
 preload = ["./src/test-setup.ts"]
+# Tests run what the page ships.
+reactCompiler = ["src/app", "src/client", "src/components", "src/hooks"]
 
 [fmt]
 printWidth = 120
@@ -17,8 +16,12 @@ maxWarnings = 0
 "react-hooks/error-boundaries" = "error"
 "react-hooks/gating" = "error"
 "react-hooks/globals" = "error"
+"react-hooks/immutability" = "error"
 "react-hooks/incompatible-library" = "warn"
+"react-hooks/preserve-manual-memoization" = "error"
 "react-hooks/purity" = "error"
+"react-hooks/refs" = "error"
+"react-hooks/set-state-in-effect" = "error"
 "react-hooks/set-state-in-render" = "error"
 "react-hooks/static-components" = "error"
 "react-hooks/unsupported-syntax" = "warn"

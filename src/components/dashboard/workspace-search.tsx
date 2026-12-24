@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useSearchParams, useRouter, usePathname } from "@/lib/router/navigation";
 import { SplitButton } from "@/components/shared/buttons/split-button";
 import { Button } from "@/components/shared/buttons/button";
@@ -7,7 +7,37 @@ import { Spinner } from "@/components/shared/feedback/spinner";
 import { QuickSearchResults, DeepSearchResults } from "./quick-search-results";
 import { useOperation } from "@/hooks/use-operation";
 import { parseStreamEvent } from "@/lib/parsers/stream";
+import type { OperationEvent } from "@/types/operation";
 import type { QuickSearchResponse, DeepSearchResponse, DeepSearchResult, SearchMode } from "@/types/search";
+
+type QuickOutcome = { data: QuickSearchResponse } | { error: string };
+
+async function fetchQuickSearch(q: string): Promise<QuickOutcome> {
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+    if (!res.ok) throw new Error(await res.text());
+    return { data: (await res.json()) as QuickSearchResponse };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Search failed" };
+  }
+}
+
+/** The deep search's structured answer, from the first result event that carries one. */
+function readDeepSearchAnswer(events: OperationEvent[]): { results?: DeepSearchResult[]; error?: string } | null {
+  for (const event of events) {
+    if (event.type !== "output") continue;
+    for (const entry of parseStreamEvent(event.data)) {
+      if (entry.kind !== "result" || !entry.content) continue;
+      try {
+        const json = JSON.parse(entry.content) as { results?: DeepSearchResult[]; error?: string };
+        return json.error ? { error: json.error } : { results: json.results ?? [] };
+      } catch {
+        // not JSON, ignore
+      }
+    }
+  }
+  return null;
+}
 
 export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange?: (active: boolean) => void }) {
   const searchParams = useSearchParams();
@@ -36,96 +66,45 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   const [activeMode, setActiveMode] = useState<SearchMode>(initialMode);
 
   const [quickData, setQuickData] = useState<QuickSearchResponse | null>(null);
-  const [quickLoading, setQuickLoading] = useState(false);
+  const [quickLoading, setQuickLoading] = useState(initialMode === "quick" && initialQ !== "");
   const [quickError, setQuickError] = useState<string | null>(null);
 
   const { operation, events, isRunning, start, cancel, reset } = useOperation("dashboard-search");
 
-  const initialRunRef = useRef(false);
-  useEffect(() => {
-    if (initialRunRef.current || !initialQ || !initialMode) return;
-    initialRunRef.current = true;
-    if (initialMode === "quick") {
-      runQuickSearchWith(initialQ);
-    }
-    // Deep search from URL: don't auto-start (it's expensive), just restore the query
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const deepAnswer = useMemo(
+    () => (activeMode === "deep" && !isRunning ? readDeepSearchAnswer(events) : null),
+    [activeMode, isRunning, events],
+  );
+  const deepData: DeepSearchResponse | null = deepAnswer?.results ? { query, results: deepAnswer.results } : null;
+  const deepError =
+    activeMode !== "deep" || isRunning || events.length === 0 || deepData
+      ? null
+      : operation?.status === "failed"
+        ? "Deep search failed"
+        : (deepAnswer?.error ?? null);
+
+  const showQuickOutcome = useCallback((outcome: QuickOutcome) => {
+    if ("data" in outcome) setQuickData(outcome.data);
+    else setQuickError(outcome.error);
+    setQuickLoading(false);
   }, []);
 
-  const deepData = useMemo<DeepSearchResponse | null>(() => {
-    if (activeMode !== "deep" || isRunning || events.length === 0) return null;
-
-    for (const event of events) {
-      if (event.type === "output") {
-        const parsed = parseStreamEvent(event.data);
-        for (const entry of parsed) {
-          if (entry.kind === "result" && entry.content) {
-            try {
-              const json = JSON.parse(entry.content);
-              if (json.error) return null;
-              const results: DeepSearchResult[] = json.results ?? [];
-              return { query, results };
-            } catch {
-              // not JSON, ignore
-            }
-          }
-        }
-      }
-    }
-    return null;
-  }, [activeMode, isRunning, events, query]);
-
-  const deepError = useMemo<string | null>(() => {
-    if (activeMode !== "deep" || isRunning || events.length === 0) return null;
-    if (deepData) return null;
-    if (operation?.status === "failed") return "Deep search failed";
-    for (const event of events) {
-      if (event.type === "output") {
-        const parsed = parseStreamEvent(event.data);
-        for (const entry of parsed) {
-          if (entry.kind === "result" && entry.content) {
-            try {
-              const json = JSON.parse(entry.content);
-              if (json.error) return json.error;
-            } catch {
-              // ignore
-            }
-          }
-        }
-      }
-    }
-    return null;
-  }, [activeMode, isRunning, events, operation?.status, deepData]);
-
-  const runQuickSearchWith = useCallback(
-    async (q: string) => {
-      setActiveMode("quick");
-      setQuickLoading(true);
-      setQuickError(null);
-      setQuickData(null);
-      updateURL(q, "quick");
-
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        if (!res.ok) {
-          throw new Error(await res.text());
-        }
-        const data: QuickSearchResponse = await res.json();
-        setQuickData(data);
-      } catch (err) {
-        setQuickError(err instanceof Error ? err.message : "Search failed");
-      } finally {
-        setQuickLoading(false);
-      }
-    },
-    [updateURL],
-  );
+  // A quick search in the URL runs on arrival. A deep one is expensive, so only its query is restored.
+  const [arrivedWith] = useState(initialMode === "quick" ? initialQ : "");
+  useEffect(() => {
+    if (arrivedWith) void fetchQuickSearch(arrivedWith).then(showQuickOutcome);
+  }, [arrivedWith, showQuickOutcome]);
 
   const runQuickSearch = useCallback(async () => {
     const q = query.trim();
     if (!q) return;
-    await runQuickSearchWith(q);
-  }, [query, runQuickSearchWith]);
+    setActiveMode("quick");
+    setQuickLoading(true);
+    setQuickError(null);
+    setQuickData(null);
+    updateURL(q, "quick");
+    showQuickOutcome(await fetchQuickSearch(q));
+  }, [query, updateURL, showQuickOutcome]);
 
   const runDeepSearch = useCallback(async () => {
     const q = query.trim();
