@@ -17,10 +17,9 @@ export {
   listOperationTypes,
   listLatestOperationPerWorkspace,
   listRecentOperationsByTypes,
-  _resetStatements,
 } from "./operations";
 
-export { appendEvents, getEvents, _resetEventStatements } from "./events";
+export { appendEvents, getEvents } from "./events";
 
 export {
   insertClaudeRun,
@@ -28,7 +27,6 @@ export {
   insertPendingChatCost,
   takePendingChatCost,
   listPendingChatCostIds,
-  _resetClaudeRunStatements,
 } from "./claude-runs";
 export type { ClaudeRun, ClaudeRunInput, PendingChatCost } from "./claude-runs";
 
@@ -36,17 +34,11 @@ export { bufferEvent, flushEvents, startAutoFlush, stopAutoFlush } from "./event
 
 export { migrateJsonlToSqlite } from "./migrate-jsonl";
 
-export { addPushSubscription, removePushSubscription, getAllPushSubscriptions, _resetPushStatements } from "./push";
+export { addPushSubscription, removePushSubscription, getAllPushSubscriptions } from "./push";
 
-export {
-  upsertChatSession,
-  markChatSessionExited,
-  deleteChatSession,
-  markAllSessionsExited,
-  _resetChatStatements,
-} from "./chat-sessions";
+export { upsertChatSession, markChatSessionExited, deleteChatSession, markAllSessionsExited } from "./chat-sessions";
 
-export { insertSuggestion, listActiveSuggestions, dismissSuggestion, _resetSuggestionStatements } from "./suggestions";
+export { insertSuggestion, listActiveSuggestions, dismissSuggestion } from "./suggestions";
 
 export {
   archiveWorkspace,
@@ -54,16 +46,14 @@ export {
   isWorkspaceArchived,
   listArchivedWorkspaces,
   getArchivedNameSet,
-  _resetArchiveStatements,
 } from "./archives";
 export type { ArchivedWorkspace } from "./archives";
 
-export { insertSnippet, updateSnippet, deleteSnippet, listSnippets, _resetSnippetStatements } from "./snippets";
+export { insertSnippet, updateSnippet, deleteSnippet, listSnippets } from "./snippets";
 
 export {
   insertChatStartPrompt,
   updateChatStartPrompt,
   deleteChatStartPrompt,
   listChatStartPrompts,
-  _resetChatStartPromptStatements,
 } from "./chat-start-prompts";

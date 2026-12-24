@@ -24,7 +24,6 @@ if (!root) {
 setWorkspaceRoot(root);
 
 const cfg = getConfig();
-const TICK_MS = 60 * 1000;
 
 // A config.yml that still has `watcher.enabled` / `watcher.intervalMinutes`
 // seeds the first registration; after that the task is the only setting.
@@ -42,15 +41,10 @@ ensureBuiltinScheduledTask("pr-watcher", {
   enabled: legacy?.enabled ?? true,
 });
 
-// Under `bun --hot` this file is re-evaluated in the same process; a generation
-// counter lets the previous loop notice and stop instead of running twice, and
-// the command runner is kept so commands still running stay counted.
+// Kept across `bun --hot` reloads so commands still running stay counted.
 const hotState = globalThis as typeof globalThis & {
-  __aiwWorkerGen?: number;
   __aiwCommandRunner?: ReturnType<typeof createCommandRunner>;
 };
-const generation = (hotState.__aiwWorkerGen ?? 0) + 1;
-hotState.__aiwWorkerGen = generation;
 hotState.__aiwCommandRunner ??= createCommandRunner({
   cwd: root,
   env: getCleanEnv({ AIW_WORKSPACE_ROOT: root, AIW_HOME: path.resolve(import.meta.dir, "..") }),
@@ -58,11 +52,16 @@ hotState.__aiwCommandRunner ??= createCommandRunner({
 
 const getDeps = createWorkerDeps(`http://localhost:${cfg.server.port}`, hotState.__aiwCommandRunner);
 console.log("[worker] scheduled-tasks: checking every minute");
-while (hotState.__aiwWorkerGen === generation) {
+
+async function tick(): Promise<void> {
   try {
     await tickScheduledTasks(new Date(), getDeps);
   } catch (err) {
     console.error("[worker] scheduled-tasks tick failed:", err);
   }
-  await Bun.sleep(TICK_MS);
 }
+
+// What came due while aiw was down starts now, not at the next minute.
+await tick();
+// Bun stops this job before a hot reload re-evaluates the file, and never overlaps two ticks.
+Bun.cron("* * * * *", tick);

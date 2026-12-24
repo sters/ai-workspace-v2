@@ -1,34 +1,5 @@
-import type { Database, Statement } from "bun:sqlite";
-import { getDb, _onDbReset } from "./connection";
+import { getDb } from "./connection";
 import type { WorkspaceSuggestion } from "@/types/suggestion";
-
-let _insert: Statement | null = null;
-let _listActive: Statement | null = null;
-let _dismiss: Statement | null = null;
-function stmts(db: Database) {
-  if (!_insert) {
-    _insert = db.prepare(`
-      INSERT INTO workspace_suggestions (id, source_workspace, source_operation_id, target_repository, title, description)
-      VALUES ($id, $sourceWorkspace, $sourceOperationId, $targetRepository, $title, $description)
-    `);
-  }
-  if (!_listActive) {
-    _listActive = db.prepare("SELECT * FROM workspace_suggestions WHERE dismissed = 0 ORDER BY created_at DESC");
-  }
-  if (!_dismiss) {
-    _dismiss = db.prepare("UPDATE workspace_suggestions SET dismissed = 1 WHERE id = ?");
-  }
-  return { insert: _insert, listActive: _listActive, dismiss: _dismiss };
-}
-
-/** Reset cached statements (needed when DB is reset in tests). */
-export function _resetSuggestionStatements(): void {
-  _insert = null;
-  _listActive = null;
-  _dismiss = null;
-}
-
-_onDbReset(_resetSuggestionStatements);
 
 interface SuggestionRow {
   id: string;
@@ -62,28 +33,31 @@ export function insertSuggestion(s: {
   title: string;
   description: string;
 }): void {
-  const db = getDb();
-  const st = stmts(db);
-  st.insert.run({
-    $id: s.id,
-    $sourceWorkspace: s.sourceWorkspace,
-    $sourceOperationId: s.sourceOperationId,
-    $targetRepository: s.targetRepository,
-    $title: s.title,
-    $description: s.description,
-  });
+  getDb()
+    .query(
+      `
+      INSERT INTO workspace_suggestions (id, source_workspace, source_operation_id, target_repository, title, description)
+      VALUES ($id, $sourceWorkspace, $sourceOperationId, $targetRepository, $title, $description)
+    `,
+    )
+    .run({
+      $id: s.id,
+      $sourceWorkspace: s.sourceWorkspace,
+      $sourceOperationId: s.sourceOperationId,
+      $targetRepository: s.targetRepository,
+      $title: s.title,
+      $description: s.description,
+    });
 }
 
 export function listActiveSuggestions(): WorkspaceSuggestion[] {
-  const db = getDb();
-  const st = stmts(db);
-  const rows = st.listActive.all() as SuggestionRow[];
+  const rows = getDb()
+    .query("SELECT * FROM workspace_suggestions WHERE dismissed = 0 ORDER BY created_at DESC")
+    .all() as SuggestionRow[];
   return rows.map(rowToDomain);
 }
 
 export function dismissSuggestion(id: string): boolean {
-  const db = getDb();
-  const st = stmts(db);
-  const result = st.dismiss.run(id);
+  const result = getDb().query("UPDATE workspace_suggestions SET dismissed = 1 WHERE id = ?").run(id);
   return result.changes > 0;
 }

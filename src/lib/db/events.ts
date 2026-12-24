@@ -1,30 +1,5 @@
-import type { Database, Statement } from "bun:sqlite";
 import type { OperationEvent } from "@/types/operation";
-import { getDb, _onDbReset } from "./connection";
-
-let _insertEvent: Statement | null = null;
-let _getByOpId: Statement | null = null;
-
-function stmts(db: Database) {
-  if (!_insertEvent) {
-    _insertEvent = db.prepare(`
-      INSERT INTO operation_events (operation_id, type, data, timestamp, child_label, phase_index, phase_label)
-      VALUES ($operation_id, $type, $data, $timestamp, $child_label, $phase_index, $phase_label)
-    `);
-  }
-  if (!_getByOpId) {
-    _getByOpId = db.prepare("SELECT * FROM operation_events WHERE operation_id = ? ORDER BY id ASC");
-  }
-  return { insertEvent: _insertEvent, getByOpId: _getByOpId };
-}
-
-/** Reset cached statements (needed when DB is reset in tests). */
-export function _resetEventStatements(): void {
-  _insertEvent = null;
-  _getByOpId = null;
-}
-
-_onDbReset(_resetEventStatements);
+import { getDb } from "./connection";
 
 interface EventRow {
   id: number;
@@ -56,11 +31,14 @@ export function appendEvents(events: OperationEvent[]): void {
   if (events.length === 0) return;
 
   const db = getDb();
-  const s = stmts(db);
 
+  const insert = db.query(`
+      INSERT INTO operation_events (operation_id, type, data, timestamp, child_label, phase_index, phase_label)
+      VALUES ($operation_id, $type, $data, $timestamp, $child_label, $phase_index, $phase_label)
+    `);
   db.transaction(() => {
     for (const event of events) {
-      s.insertEvent.run({
+      insert.run({
         $operation_id: event.operationId,
         $type: event.type,
         $data: event.data,
@@ -77,8 +55,8 @@ export function appendEvents(events: OperationEvent[]): void {
  * Get all events for an operation, ordered by insertion order.
  */
 export function getEvents(operationId: string): OperationEvent[] {
-  const db = getDb();
-  const s = stmts(db);
-  const rows = s.getByOpId.all(operationId) as EventRow[];
+  const rows = getDb()
+    .query("SELECT * FROM operation_events WHERE operation_id = ? ORDER BY id ASC")
+    .all(operationId) as EventRow[];
   return rows.map(rowToEvent);
 }

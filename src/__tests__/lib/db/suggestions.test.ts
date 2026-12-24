@@ -1,11 +1,6 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 import { getDb, _resetDb, _setDbPath } from "@/lib/db";
-import {
-  insertSuggestion,
-  listActiveSuggestions,
-  dismissSuggestion,
-  _resetSuggestionStatements,
-} from "@/lib/db/suggestions";
+import { insertSuggestion, listActiveSuggestions, dismissSuggestion } from "@/lib/db/suggestions";
 
 describe("db/suggestions", () => {
   beforeEach(() => {

@@ -8,8 +8,10 @@ import { getResolvedWorkspaceRoot } from "@/lib/config/resolver";
 const globalStore = globalThis as unknown as {
   __aiwDb?: Database | null;
   __aiwDbPath?: string;
-  __aiwDbResetCallbacks?: Set<() => void>;
 };
+
+// `db.query()` keeps this many compiled statements; the modules here use more than the default 20.
+Database.MAX_QUERY_CACHE_SIZE = 200;
 
 /**
  * Get the SQLite database singleton.
@@ -57,27 +59,8 @@ export function getDb(): Database {
   return db;
 }
 
-/**
- * Callbacks registered by other db modules to reset their prepared statements.
- * Called by `_resetDb()` to prevent stale statement references.
- * Stored on globalThis to prevent duplicate registrations across HMR reloads.
- */
-if (!globalStore.__aiwDbResetCallbacks) {
-  globalStore.__aiwDbResetCallbacks = new Set();
-}
-const resetCallbacks = globalStore.__aiwDbResetCallbacks;
-
-/** Register a callback that will be invoked when the DB is reset. */
-export function _onDbReset(cb: () => void): void {
-  resetCallbacks.add(cb);
-}
-
 /** Close and reset the database singleton. For testing only. */
 export function _resetDb(): void {
-  // Reset all prepared statements first (while DB is still open, in case they need it)
-  for (const cb of resetCallbacks) {
-    cb();
-  }
   if (globalStore.__aiwDb) {
     globalStore.__aiwDb.close();
     globalStore.__aiwDb = null;

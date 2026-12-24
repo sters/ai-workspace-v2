@@ -1,49 +1,7 @@
-import type { Database, Statement } from "bun:sqlite";
-import { getDb, _onDbReset } from "./connection";
+import { getDb } from "./connection";
 import type { Snippet, SnippetKind } from "@/types/snippet";
 
-let _insert: Statement | null = null;
-let _update: Statement | null = null;
-let _delete: Statement | null = null;
-let _get: Statement | null = null;
-let _list: Statement | null = null;
-
-function stmts(db: Database) {
-  if (!_insert) {
-    _insert = db.prepare(`
-      INSERT INTO snippets (title, content, kind)
-      VALUES ($title, $content, $kind)
-    `);
-  }
-  if (!_update) {
-    _update = db.prepare(`
-      UPDATE snippets
-      SET title = $title, content = $content, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-      WHERE id = $id
-    `);
-  }
-  if (!_delete) {
-    _delete = db.prepare("DELETE FROM snippets WHERE id = ?");
-  }
-  if (!_get) {
-    _get = db.prepare("SELECT * FROM snippets WHERE id = ?");
-  }
-  if (!_list) {
-    _list = db.prepare("SELECT * FROM snippets WHERE kind = ? ORDER BY updated_at DESC, id DESC");
-  }
-  return { insert: _insert, update: _update, delete: _delete, get: _get, list: _list };
-}
-
-/** Reset cached statements (needed when DB is reset in tests). */
-export function _resetSnippetStatements(): void {
-  _insert = null;
-  _update = null;
-  _delete = null;
-  _get = null;
-  _list = null;
-}
-
-_onDbReset(_resetSnippetStatements);
+const GET_SQL = "SELECT * FROM snippets WHERE id = ?";
 
 interface SnippetRow {
   id: number;
@@ -66,32 +24,41 @@ function rowToDomain(row: SnippetRow): Snippet {
 }
 
 export function insertSnippet(s: { title: string; content: string; kind?: SnippetKind }): Snippet {
-  const db = getDb();
-  const st = stmts(db);
-  const result = st.insert.run({ $title: s.title, $content: s.content, $kind: s.kind ?? "init" });
-  const row = st.get.get(Number(result.lastInsertRowid)) as SnippetRow;
+  const result = getDb()
+    .query(
+      `
+      INSERT INTO snippets (title, content, kind)
+      VALUES ($title, $content, $kind)
+    `,
+    )
+    .run({ $title: s.title, $content: s.content, $kind: s.kind ?? "init" });
+  const row = getDb().query(GET_SQL).get(Number(result.lastInsertRowid)) as SnippetRow;
   return rowToDomain(row);
 }
 
 export function updateSnippet(id: number, s: { title: string; content: string }): Snippet | null {
-  const db = getDb();
-  const st = stmts(db);
-  const result = st.update.run({ $id: id, $title: s.title, $content: s.content });
+  const result = getDb()
+    .query(
+      `
+      UPDATE snippets
+      SET title = $title, content = $content, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      WHERE id = $id
+    `,
+    )
+    .run({ $id: id, $title: s.title, $content: s.content });
   if (result.changes === 0) return null;
-  const row = st.get.get(id) as SnippetRow | null;
+  const row = getDb().query(GET_SQL).get(id) as SnippetRow | null;
   return row ? rowToDomain(row) : null;
 }
 
 export function deleteSnippet(id: number): boolean {
-  const db = getDb();
-  const st = stmts(db);
-  const result = st.delete.run(id);
+  const result = getDb().query("DELETE FROM snippets WHERE id = ?").run(id);
   return result.changes > 0;
 }
 
 export function listSnippets(kind: SnippetKind = "init"): Snippet[] {
-  const db = getDb();
-  const st = stmts(db);
-  const rows = st.list.all(kind) as SnippetRow[];
+  const rows = getDb()
+    .query("SELECT * FROM snippets WHERE kind = ? ORDER BY updated_at DESC, id DESC")
+    .all(kind) as SnippetRow[];
   return rows.map(rowToDomain);
 }
