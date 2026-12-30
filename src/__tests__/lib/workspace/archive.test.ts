@@ -36,7 +36,7 @@ function pr(state: string, repoName = "widgets"): WorkspacePullRequest {
 function deps(prs: WorkspacePullRequest[], overrides: Partial<ArchiveDeps> = {}): ArchiveDeps {
   return {
     taskType: async () => "feature",
-    listPullRequests: async () => prs,
+    listPullRequests: async () => ({ pullRequests: prs, problems: [] }),
     closePullRequest: vi.fn(async () => {}),
     deleteBranch: vi.fn(async () => {}),
     startHarvest: vi.fn(() => "op-1"),
@@ -70,6 +70,21 @@ describe("archiveWorkspaceWithPrs", () => {
       expect(result.closed).toEqual([]);
     },
   );
+
+  it("says which repositories it could not check, but not those with no PR", async () => {
+    const d = deps([], {
+      listPullRequests: async () => ({
+        pullRequests: [],
+        problems: [
+          { repoName: "widgets", reason: "HTTP 401: Bad credentials" },
+          { repoName: "gadgets", reason: 'no pull requests found for branch "feat"' },
+        ],
+      }),
+    });
+    const result = await archiveWorkspaceWithPrs("ws", {}, d);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toContain("widgets");
+  });
 
   it("closes open PRs, deletes their branches, marks the close as aiw's, then archives and harvests", async () => {
     const d = deps([pr("OPEN")]);

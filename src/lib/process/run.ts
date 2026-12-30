@@ -26,13 +26,30 @@ export interface RunProcessOptions {
 }
 
 /**
+ * Git prints a path with a non-ASCII byte as a quoted octal string, which no
+ * longer names the file when the output is used as a path or a pathspec. The
+ * setting rides on the environment, so it covers every git command, including
+ * one inside a shell string.
+ */
+function withPlainGitPaths(env: Record<string, string | undefined>): Record<string, string | undefined> {
+  const index = Number(env.GIT_CONFIG_COUNT ?? 0);
+  if (!Number.isInteger(index) || index < 0) return env;
+  return {
+    ...env,
+    GIT_CONFIG_COUNT: String(index + 1),
+    [`GIT_CONFIG_KEY_${index}`]: "core.quotePath",
+    [`GIT_CONFIG_VALUE_${index}`]: "false",
+  };
+}
+
+/**
  * Throws only when the process cannot be started at all (a missing binary or
  * cwd); a non-zero exit is reported in the result.
  */
 export async function runProcess(argv: string[], opts: RunProcessOptions = {}): Promise<ProcessResult> {
   const proc = Bun.spawn(argv, {
     cwd: opts.cwd,
-    env: opts.env ?? getCleanEnv(),
+    env: withPlainGitPaths(opts.env ?? getCleanEnv()),
     stdin: opts.stdin === undefined ? "ignore" : new TextEncoder().encode(opts.stdin),
     stdout: "pipe",
     stderr: "pipe",

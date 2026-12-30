@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parsePrUrl } from "@/lib/github-pr-url";
+import { extractPrUrls, parsePrUrl } from "@/lib/github-pr-url";
 
 describe("parsePrUrl", () => {
   it("reads a PR URL into its repository and number", () => {
@@ -30,5 +30,13 @@ describe("parsePrUrl", () => {
     expect(parsePrUrl("see https://github.com/acme/web/pull/42")).toBeNull();
     expect(parsePrUrl("https://github.com/acme/web/pull/")).toBeNull();
     expect(parsePrUrl("https://github.com/acme/web/issues/42")).toBeNull();
+  });
+});
+
+describe("extractPrUrls", () => {
+  it("takes only names GitHub allows, since a URL is handed to gh", () => {
+    expect(extractPrUrls("https://github.com/$(touch x)/a/pull/1 https://github.com/acme/web.js/pull/2")).toMatchObject(
+      [{ url: "https://github.com/acme/web.js/pull/2" }],
+    );
   });
 });

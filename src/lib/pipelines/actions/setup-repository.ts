@@ -90,6 +90,15 @@ interface ParsedRepoArg {
   repoPathInput: string;
 }
 
+/**
+ * These reach git inside double quotes in a shell string, and they come from a
+ * README a model wrote or from a pull request anyone can open: git allows `$(…)`
+ * in a branch name.
+ */
+function assertShellSafe(kind: string, value: string | undefined): void {
+  if (value && /["$`\\\n]/.test(value)) throw new Error(`Unsupported ${kind}: ${value}`);
+}
+
 /** Parse alias syntax (e.g. github.com/org/repo:dev). */
 function parseRepoArg(repositoryPathArg: string): ParsedRepoArg {
   if (!repositoryPathArg.includes(":")) {
@@ -159,6 +168,7 @@ async function requireWorkspaceDir(workspaceName: string): Promise<string> {
  * one: its refs are as current as a fetch of its own would make them.
  */
 async function ensureLocalClone(actualRepoPath: string, emitStatus: (message: string) => void): Promise<void> {
+  assertShellSafe("repository path", actualRepoPath);
   const repoAbsPath = path.join(repoDir(), actualRepoPath);
   const running = cloneSyncs.get(repoAbsPath);
   if (running) {
@@ -232,6 +242,9 @@ async function createWorktree(
   emitStatus: (message: string) => void,
   checkoutBranch?: string,
 ): Promise<SetupRepositoryResult> {
+  assertShellSafe("repository path", repositoryPathArg);
+  assertShellSafe("base branch", baseBranchOverride);
+  assertShellSafe("branch", checkoutBranch);
   const { actualRepoPath, repoAlias, repoPathInput } = parseRepoArg(repositoryPathArg);
   const repoName = path.basename(repoPathInput);
   const repoAbsPath = path.join(repoDir(), actualRepoPath);

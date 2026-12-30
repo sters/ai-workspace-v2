@@ -91,7 +91,8 @@ function lines(text: string): string[] {
  *
  * Checks the staged content, since that is what a commit would carry, and only the
  * conflicted paths, since other files may contain such lines legitimately.
- * `git grep` exits 1 when it matches nothing.
+ * `git grep` exits 1 and says nothing when it matches nothing; any other failure
+ * leaves the files unchecked, so they all count as still marked.
  */
 export async function findConflictMarkers(
   worktreePath: string,
@@ -100,7 +101,7 @@ export async function findConflictMarkers(
 ): Promise<string[]> {
   if (files.length === 0) return [];
   const result = await git(["grep", "--cached", "-I", "-l", "-E", "^(<<<<<<<|>>>>>>>) ", "--", ...files], worktreePath);
-  if (!result.ok) return [];
+  if (!result.ok) return result.out === "" ? [] : files;
   return lines(result.out);
 }
 

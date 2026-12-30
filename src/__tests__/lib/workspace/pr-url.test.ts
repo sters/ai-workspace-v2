@@ -7,7 +7,7 @@ vi.mock("@/lib/workspace/helpers", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/workspace/helpers")>();
   return {
     ...mod,
-    exec: vi.fn(),
+    execArgs: vi.fn(),
   };
 });
 
@@ -76,7 +76,7 @@ describe("resolvePrBranch", () => {
 
   beforeEach(async () => {
     const helpers = await import("@/lib/workspace/helpers");
-    mockExec = helpers.exec as ReturnType<typeof vi.fn>;
+    mockExec = helpers.execArgs as ReturnType<typeof vi.fn>;
     mockExec.mockReset();
   });
 
@@ -102,6 +102,14 @@ describe("resolvePrBranch", () => {
       title: "Add the widget",
       body: "It renders.",
     });
+  });
+
+  it("does not take the owner's capitalization for a fork", async () => {
+    const { resolvePrBranch } = await import("@/lib/workspace/pr-url");
+    mockExec.mockReturnValue(
+      JSON.stringify({ headRefName: "b", baseRefName: "main", headRepositoryOwner: { login: "Acme" } }),
+    );
+    expect((await resolvePrBranch(mockPrUrl)).isFork).toBe(false);
   });
 
   it("detects fork PRs", async () => {

@@ -232,4 +232,29 @@ describe("migration: old config upgrade", () => {
 
     expect(migrateConfigContent(result)).toBe(result);
   });
+
+  it("comments out an unknown key's values with it, so the file still parses", () => {
+    const content = [
+      "server:",
+      "  port: 4000",
+      "  unknown:",
+      "    - x",
+      "foo:",
+      "  - a",
+      "bar:",
+      "- b",
+      "chat:",
+      "  model: opus",
+      "",
+    ].join("\n");
+    const parsed = Bun.YAML.parse(migrateConfigContent(content));
+    expect(parsed).toEqual({ server: { port: 4000 }, chat: { model: "opus" } });
+  });
+
+  it("keeps the settings of every operation type", () => {
+    const content = "operations:\n  batchSize: 10\n  verify:\n    model: opus\n";
+    expect(Bun.YAML.parse(migrateConfigContent(content))).toEqual({
+      operations: { batchSize: 10, verify: { model: "opus" } },
+    });
+  });
 });

@@ -27,8 +27,10 @@ export async function readPRTemplate(worktreePath: string): Promise<string | nul
 
 export async function checkExistingPR(worktreePath: string): Promise<ExistingPR> {
   try {
-    const out = await execArgs(["gh", "pr", "view", "--json", "url,title,body"], { cwd: worktreePath });
-    const pr = JSON.parse(out) as { url: string; title: string; body: string };
+    const out = await execArgs(["gh", "pr", "view", "--json", "url,title,body,state"], { cwd: worktreePath });
+    const pr = JSON.parse(out) as { url: string; title: string; body: string; state: string };
+    // `gh` falls back to the branch's merged or closed PR, which new commits cannot reach.
+    if (pr.state !== "OPEN") return { exists: false };
     return { exists: true, url: pr.url, title: pr.title, body: pr.body };
   } catch {
     return { exists: false };
@@ -46,7 +48,7 @@ const MAX_PATHSPEC_ENTRIES = 400;
  * The branch's own new work since `sinceSha`, for a re-review of only what changed.
  *
  * Returns null when `sinceSha` is absent or, after a rebase or force-push, not an ancestor of
- * HEAD. The caller then does a full-branch review.
+ * HEAD, or when the changes cannot be read. The caller then does a full-branch review.
  *
  * Restricted to paths the branch itself touches (`origin/<base>...HEAD`), because
  * `<sinceSha>..HEAD` also contains what a merge of `origin/<base>` brought in. A file both
@@ -96,12 +98,15 @@ export async function getIncrementalChanges(
   };
 
   const [changedFiles, diffStat, commitLog] = await Promise.all([
-    run(["diff", "--name-status", sinceSha, "HEAD", ...pathspec]),
+    // Unlike the other two, a failure here must not read as "nothing changed".
+    execArgs(["git", "-C", worktreePath, "diff", "--name-status", sinceSha, "HEAD", ...pathspec]).catch(() => null),
     run(["diff", "--stat", sinceSha, "HEAD", ...pathspec]),
     // --no-merges --first-parent so the log names the branch's own commits and not
     // the ones a base-branch merge dragged along.
     run(["log", "--oneline", "--no-merges", "--first-parent", `${sinceSha}..HEAD`, ...pathspec]),
   ]);
+
+  if (changedFiles === null) return null;
 
   return {
     sinceSha,
@@ -143,7 +148,8 @@ export async function getRepoChanges(
     read("branch --show-current", "(unknown)"),
     read(`diff --name-status "origin/${baseBranch}...HEAD"`, "(no changes)"),
     read(`diff --stat "origin/${baseBranch}...HEAD"`, "(no changes)"),
-    read(`log --oneline "origin/${baseBranch}...HEAD"`, "(no commits)"),
+    // Two dots: with three, `log` also lists the commits only the base has.
+    read(`log --oneline "origin/${baseBranch}..HEAD"`, "(no commits)"),
     sinceSha ? getIncrementalChanges(worktreePath, baseBranch, sinceSha) : Promise.resolve(null),
   ]);
 

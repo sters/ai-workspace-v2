@@ -29,6 +29,15 @@ function fakeGit(answers: Record<string, { ok: boolean; out: string }>): GitExec
   return git;
 }
 
+describe("findConflictMarkers", () => {
+  it("counts every file as marked when the check itself fails", async () => {
+    const failing: GitExec = async () => ({ ok: false, out: "fatal: bad pathspec" });
+    expect(await findConflictMarkers("/ws", ["a.md"], failing)).toEqual(["a.md"]);
+    const nothing: GitExec = async () => ({ ok: false, out: "" });
+    expect(await findConflictMarkers("/ws", ["a.md"], nothing)).toEqual([]);
+  });
+});
+
 const repo = { repoName: "widgets", worktreePath: "/ws/task/widgets" };
 const HEAD_SHA = "1111111111111111111111111111111111111111";
 const PUSHED_SHA = "3333333333333333333333333333333333333333";

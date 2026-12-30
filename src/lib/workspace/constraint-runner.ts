@@ -25,9 +25,32 @@ function truncate(text: string, max: number): string {
   return `${text.slice(0, head)}\n... (truncated, ${text.length} chars total) ...\n${text.slice(text.length - (max - head))}`;
 }
 
+/** How long the output of a finished command is still waited for: a process it left running can hold the pipe open. */
+const OUTPUT_GRACE_MS = 1_000;
+
+/** Collects a stream as it arrives, so what came before a timeout is not lost. */
+function collect(stream: ReadableStream<Uint8Array>): { text: () => string; done: Promise<void>; stop: () => void } {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  const done = (async () => {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return;
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+  })().catch(() => {});
+  return { text: () => text, done, stop: () => void reader.cancel().catch(() => {}) };
+}
+
+/**
+ * Run one command to its end, its timeout or `signal`, whichever comes first.
+ * It gets a process group of its own, so stopping it also stops what the shell
+ * started. An aborted run reads as a failure with no exit code.
+ */
 export async function execConstraintCommand(
   command: string,
-  opts: { cwd: string; timeoutMs?: number; maxChars?: number },
+  opts: { cwd: string; timeoutMs?: number; maxChars?: number; signal?: AbortSignal },
 ): Promise<{
   exitCode: number | null;
   stdout: string;
@@ -44,30 +67,45 @@ export async function execConstraintCommand(
     stdout: "pipe",
     stderr: "pipe",
     env: getCleanEnv(),
+    detached: true,
   });
+  const out = collect(proc.stdout);
+  const err = collect(proc.stderr);
+
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    try {
+      process.kill(-proc.pid, "SIGTERM");
+    } catch {
+      proc.kill();
+    }
+  };
 
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
-    proc.kill();
+    stop();
   }, timeoutMs);
+  if (opts.signal?.aborted) stop();
+  else opts.signal?.addEventListener("abort", stop, { once: true });
 
   try {
     const exitCode = await proc.exited;
-    clearTimeout(timer);
     const durationMs = Math.round(performance.now() - start);
-
-    if (timedOut) {
-      return { exitCode: null, stdout: "", stderr: "", timedOut: true, durationMs };
-    }
-
-    const stdout = truncate(await new Response(proc.stdout).text(), maxChars).trim();
-    const stderr = truncate(await new Response(proc.stderr).text(), maxChars).trim();
-    return { exitCode, stdout, stderr, timedOut: false, durationMs };
-  } catch {
+    await Promise.race([Promise.all([out.done, err.done]), Bun.sleep(OUTPUT_GRACE_MS)]);
+    return {
+      exitCode: stopped ? null : exitCode,
+      stdout: truncate(out.text(), maxChars).trim(),
+      stderr: truncate(err.text(), maxChars).trim(),
+      timedOut,
+      durationMs,
+    };
+  } finally {
     clearTimeout(timer);
-    const durationMs = Math.round(performance.now() - start);
-    return { exitCode: null, stdout: "", stderr: "", timedOut: true, durationMs };
+    opts.signal?.removeEventListener("abort", stop);
+    out.stop();
+    err.stop();
   }
 }
 

@@ -37,6 +37,17 @@ const OLD = "1111111111111111111111111111111111111111";
 const NEW = "2222222222222222222222222222222222222222";
 
 describe("refreshWorktree", () => {
+  it("reports nothing moved when only local commits are ahead", async () => {
+    const git = fakeGit({
+      [HEAD]: { ok: true, out: NEW },
+      [FETCH]: { ok: true, out: "" },
+      [UPSTREAM_NAME]: { ok: true, out: "origin/feature-x" },
+      [UPSTREAM_SHA]: { ok: true, out: OLD },
+      "merge-base --is-ancestor origin/feature-x HEAD": { ok: true, out: "" },
+    });
+    expect(await refreshWorktree(repo, git)).toMatchObject({ status: "up-to-date", fromSha: NEW, toSha: NEW });
+  });
+
   it("reports up-to-date without touching the working tree", async () => {
     const git = fakeGit({
       [HEAD]: { ok: true, out: OLD },

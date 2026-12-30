@@ -37,6 +37,13 @@ describe("workspaceDirName", () => {
     ).toBe("feature-PROJ-1-add-retry-20260911");
   });
 
+  it("keeps a ticket written with a repository inside one directory name", () => {
+    const name = (ticketId: string) =>
+      workspaceDirName({ taskType: "feature", name: "x", ticketId, dateStamp: "20260911" });
+    expect(name("acme/web#42")).toBe("feature-acme-web-42-x-20260911");
+    expect(name("(none")).toBe("feature-none-x-20260911");
+  });
+
   it("keeps a slug that is nothing but the ticket id from emptying the name", () => {
     expect(workspaceDirName({ taskType: "feature", name: "PROJ-1", ticketId: "PROJ-1", dateStamp: "20260911" })).toBe(
       "feature-PROJ-1-workspace-20260911",

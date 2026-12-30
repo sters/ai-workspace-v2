@@ -70,7 +70,8 @@ export function workspaceDirName(input: {
   dateStamp: string;
 }): string {
   let slug = sanitizeSlug(input.name);
-  const ticketId = input.ticketId;
+  // One path segment, whatever the tracker writes: GitHub's is `org/repo#123`.
+  const ticketId = input.ticketId?.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
 
   if (ticketId) {
     const tLower = ticketId.toLowerCase();

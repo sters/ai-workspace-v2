@@ -17,10 +17,17 @@ function writeTempConfig(config: Record<string, unknown>): string {
 // scalar field, and app-config.test.ts covers that chain. What is left here is
 // the behaviour that helper does *not* give you for free.
 describe("mergeConfig", () => {
-  // `pick` tests `!== undefined`, so an explicit null is a value, not an absence.
+  // For these settings an explicit null is a value, not an absence.
   it("file config can null out chat.model", () => {
     const result = mergeConfig(CONFIG_DEFAULTS, { chat: { model: null } } as Partial<AppConfig>, {});
     expect(result.chat.model).toBeNull();
+  });
+
+  it("takes a key or a step written without a value as not set", () => {
+    const file = { operations: { batchSize: null, typeOverrides: { execute: { steps: { execute: null } } } } };
+    const result = mergeConfig(CONFIG_DEFAULTS, file as unknown as Partial<AppConfig>, {});
+    expect(result.operations.batchSize).toBe(CONFIG_DEFAULTS.operations.batchSize);
+    expect(result.operations.typeOverrides.execute?.steps).toEqual({ execute: {} });
   });
 });
 

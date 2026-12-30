@@ -19,32 +19,44 @@ import type { QuickSearchResult } from "@/types/search";
 
 const DEFAULT_DISPLAY_LIMIT = 20;
 
+/**
+ * Every directory holding a README, newest first; those `leaveOut` names are
+ * only counted. One deleted while this runs is skipped.
+ */
+async function findWorkspaceDirs(leaveOut: (name: string) => boolean): Promise<{
+  candidates: { name: string; wsPath: string; mtime: number }[];
+  archivedCount: number;
+}> {
+  const entries = await readdir(getWorkspaceDir(), { withFileTypes: true });
+  let archivedCount = 0;
+  const found = await Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory())
+      .map(async ({ name }) => {
+        const wsPath = path.join(getWorkspaceDir(), name);
+        try {
+          if (!(await pathExists(path.join(wsPath, "README.md")))) return null;
+          if (leaveOut(name)) {
+            archivedCount++;
+            return null;
+          }
+          return { name, wsPath, mtime: (await stat(wsPath)).mtime.getTime() };
+        } catch {
+          return null;
+        }
+      }),
+  );
+  const candidates = found.filter((c) => c !== null).sort((a, b) => b.mtime - a.mtime);
+  return { candidates, archivedCount };
+}
+
 export async function listWorkspaces(options?: {
   recentOnly?: boolean;
 }): Promise<{ workspaces: WorkspaceSummary[]; olderCount: number; archivedCount: number }> {
   if (!(await pathExists(getWorkspaceDir()))) return { workspaces: [], olderCount: 0, archivedCount: 0 };
 
-  const entries = await readdir(getWorkspaceDir(), { withFileTypes: true });
   const archived = getArchivedNameSet();
-  const candidates: { name: string; wsPath: string; mtime: number }[] = [];
-  let archivedCount = 0;
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const wsPath = path.join(getWorkspaceDir(), entry.name);
-    const readmePath = path.join(wsPath, "README.md");
-    if (!(await pathExists(readmePath))) continue;
-
-    if (archived.has(entry.name)) {
-      archivedCount++;
-      continue;
-    }
-
-    const mtime = (await stat(wsPath)).mtime.getTime();
-    candidates.push({ name: entry.name, wsPath, mtime });
-  }
-
-  candidates.sort((a, b) => b.mtime - a.mtime);
+  const { candidates, archivedCount } = await findWorkspaceDirs((name) => archived.has(name));
 
   // When recentOnly, limit to first N items to skip expensive summary builds
   let olderCount = 0;
@@ -54,15 +66,9 @@ export async function listWorkspaces(options?: {
     olderCount = candidates.length - DEFAULT_DISPLAY_LIMIT;
   }
 
-  const workspaces: WorkspaceSummary[] = [];
-  for (const c of selected) {
-    try {
-      const summary = await buildWorkspaceSummary(c.name, c.wsPath);
-      workspaces.push(summary);
-    } catch {
-      // skip broken workspaces
-    }
-  }
+  // A broken workspace is skipped.
+  const built = await Promise.all(selected.map((c) => buildWorkspaceSummary(c.name, c.wsPath).catch(() => null)));
+  const workspaces = built.filter((w) => w !== null);
 
   workspaces.sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
 
@@ -76,29 +82,9 @@ export async function listWorkspaceItems(options?: {
 }): Promise<{ workspaces: WorkspaceListItem[]; olderCount: number; archivedCount: number }> {
   if (!(await pathExists(getWorkspaceDir()))) return { workspaces: [], olderCount: 0, archivedCount: 0 };
 
-  const entries = await readdir(getWorkspaceDir(), { withFileTypes: true });
   const archived = getArchivedNameSet();
   const includeArchived = options?.includeArchived ?? false;
-  const candidates: { name: string; wsPath: string; mtime: number }[] = [];
-  let archivedCount = 0;
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const wsPath = path.join(getWorkspaceDir(), entry.name);
-    const readmePath = path.join(wsPath, "README.md");
-    if (!(await pathExists(readmePath))) continue;
-
-    const isArch = archived.has(entry.name);
-    if (isArch && !includeArchived) {
-      archivedCount++;
-      continue;
-    }
-
-    const mtime = (await stat(wsPath)).mtime.getTime();
-    candidates.push({ name: entry.name, wsPath, mtime });
-  }
-
-  candidates.sort((a, b) => b.mtime - a.mtime);
+  const { candidates, archivedCount } = await findWorkspaceDirs((name) => archived.has(name) && !includeArchived);
 
   let olderCount = 0;
   let selected = candidates;
@@ -107,16 +93,10 @@ export async function listWorkspaceItems(options?: {
     olderCount = candidates.length - DEFAULT_DISPLAY_LIMIT;
   }
 
-  const workspaces: WorkspaceListItem[] = [];
-  for (const c of selected) {
-    try {
-      const item = await buildWorkspaceListItem(c.name, c.wsPath);
-      if (archived.has(c.name)) item.archived = true;
-      workspaces.push(item);
-    } catch {
-      // skip broken workspaces
-    }
-  }
+  // A broken workspace is skipped.
+  const built = await Promise.all(selected.map((c) => buildWorkspaceListItem(c.name, c.wsPath).catch(() => null)));
+  const workspaces = built.filter((w) => w !== null);
+  for (const item of workspaces) if (archived.has(item.name)) item.archived = true;
 
   workspaces.sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
 
@@ -414,7 +394,7 @@ export async function getHistory(name: string, skip = 0): Promise<{ entries: His
 
   try {
     // Fetch one extra to detect if there are more commits beyond this page
-    const args = ["git", "-C", wsPath, "log", "--format=%H|%aI|%s|%an", `-${HISTORY_PAGE_SIZE + 1}`];
+    const args = ["git", "-C", wsPath, "log", "--format=%H%x00%aI%x00%s%x00%an", `-${HISTORY_PAGE_SIZE + 1}`];
     if (skip > 0) args.push(`--skip=${skip}`);
     const result = await runProcess(args);
     if (!result.success) return { entries: [], hasMore: false };
@@ -423,7 +403,7 @@ export async function getHistory(name: string, skip = 0): Promise<{ entries: His
       .split("\n")
       .filter(Boolean)
       .map((line: string) => {
-        const [hash, date, message, author] = line.split("|");
+        const [hash, date, message, author] = line.split("\0");
         return { hash, date, message, author };
       });
     const hasMore = all.length > HISTORY_PAGE_SIZE;

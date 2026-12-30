@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import {
   execConstraintCommand,
   buildConstraintReport,
@@ -23,6 +26,33 @@ describe("execConstraintCommand", () => {
     });
     expect(result.exitCode).toBe(1);
     expect(result.timedOut).toBe(false);
+  });
+
+  it("does not wait for a process the command left running", async () => {
+    const started = performance.now();
+    const result = await execConstraintCommand("sleep 5 & echo hi", { cwd: "/tmp" });
+    expect(result).toMatchObject({ exitCode: 0, stdout: "hi", timedOut: false });
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
+  it("stops what the shell started when it times out, and keeps the output so far", async () => {
+    const cwd = mkdtempSync(path.join(tmpdir(), "aiw-constraint-"));
+    const result = await execConstraintCommand("echo partial; sh -c 'sleep 0.5; touch survived'; echo end", {
+      cwd,
+      timeoutMs: 200,
+    });
+    expect(result).toMatchObject({ exitCode: null, timedOut: true, stdout: "partial" });
+    await Bun.sleep(500);
+    expect(existsSync(path.join(cwd, "survived"))).toBe(false);
+    rmSync(cwd, { recursive: true, force: true });
+  });
+
+  it("stops when its signal aborts", async () => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 50);
+    const result = await execConstraintCommand("sleep 71", { cwd: "/tmp", signal: controller.signal });
+    expect(result).toMatchObject({ exitCode: null, timedOut: false });
+    expect(result.durationMs).toBeLessThan(3000);
   });
 
   it("captures stderr separately", async () => {

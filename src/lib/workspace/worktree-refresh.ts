@@ -104,6 +104,18 @@ export async function refreshWorktree(
     };
   }
 
+  const ahead = await git(["merge-base", "--is-ancestor", upstream, "HEAD"], worktreePath);
+  if (ahead.ok) {
+    return {
+      ...base,
+      fromSha,
+      toSha: fromSha,
+      upstream,
+      status: "up-to-date",
+      detail: `${repoName}: ${shortSha(fromSha)} already contains ${upstream}, with local commits on top${fetchNote}`,
+    };
+  }
+
   // Tracked modifications only. An untracked file survives both a fast-forward
   // and a reset, so treating one as dirty would refuse a refresh over a stray
   // log or a local `.env`.
@@ -153,7 +165,17 @@ export async function refreshWorktree(
   }
 
   const backupRef = `${BACKUP_REF_PREFIX}/${fromSha}`;
-  await git(["update-ref", backupRef, fromSha], worktreePath);
+  const saved = await git(["update-ref", backupRef, fromSha], worktreePath);
+  if (!saved.ok) {
+    return {
+      ...base,
+      fromSha,
+      toSha: fromSha,
+      upstream,
+      status: "failed",
+      detail: `${repoName}: not moved onto ${upstream}, because the old head could not be saved — ${saved.out.split("\n")[0]}`,
+    };
+  }
   const reset = await git(["reset", "--hard", upstream], worktreePath);
   if (!reset.ok) {
     return {

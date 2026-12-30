@@ -96,7 +96,9 @@ function normalize(raw: unknown, repoName: string): ReviewFinding | null {
 
   const line = lineNumber(entry.line);
   const side = str(entry.side).toUpperCase() === "LEFT" ? "LEFT" : "RIGHT";
-  const suggestion = typeof entry.suggestion === "string" ? entry.suggestion.trim() : "";
+  // Replacement source, so the first line keeps its indentation.
+  const suggestion =
+    typeof entry.suggestion === "string" ? entry.suggestion.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd() : "";
 
   return {
     id: findingId(repoName, filePath, line, side, resolvedBody),

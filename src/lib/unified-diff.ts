@@ -29,9 +29,12 @@ export function parseDiffByFile(rawDiff: string): FileDiffEntry[] {
 
     let additions = 0;
     let deletions = 0;
+    let inHunk = false;
     for (const line of trimmed.split("\n")) {
-      if (line.startsWith("+") && !line.startsWith("+++")) additions++;
-      else if (line.startsWith("-") && !line.startsWith("---")) deletions++;
+      if (line.startsWith("@@")) inHunk = true;
+      else if (!inHunk) continue;
+      else if (line.startsWith("+")) additions++;
+      else if (line.startsWith("-")) deletions++;
     }
 
     files.push({ filename, content: trimmed, additions, deletions });

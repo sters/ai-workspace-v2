@@ -24,7 +24,7 @@ import { getWorkspaceDir } from "@/lib/config";
 import { execArgs } from "./helpers";
 import { listWorkspacePullRequests } from "./pr-threads";
 import { runGit } from "./git-exec";
-import type { WorkspacePullRequest } from "@/types/pull-request";
+import type { PullRequestProblem, WorkspacePullRequest } from "@/types/pull-request";
 
 export interface OpenPullRequest {
   repoName: string;
@@ -42,7 +42,9 @@ const TASK_TYPES_WITHOUT_OWN_PRS = new Set(["review", "research"]);
 
 export interface ArchiveDeps {
   taskType: (workspace: string) => Promise<string>;
-  listPullRequests: (workspace: string) => Promise<WorkspacePullRequest[]>;
+  listPullRequests: (
+    workspace: string,
+  ) => Promise<{ pullRequests: WorkspacePullRequest[]; problems: PullRequestProblem[] }>;
   closePullRequest: (pr: WorkspacePullRequest) => Promise<void>;
   deleteBranch: (pr: WorkspacePullRequest) => Promise<void>;
   startHarvest: (workspace: string) => string;
@@ -51,7 +53,7 @@ export interface ArchiveDeps {
 const defaultDeps: ArchiveDeps = {
   taskType: async (workspace) =>
     (await readWorkspaceReadme(path.join(getWorkspaceDir(), workspace)).catch(() => null))?.meta.taskType ?? "",
-  listPullRequests: async (workspace) => (await listWorkspacePullRequests(workspace)).pullRequests,
+  listPullRequests: listWorkspacePullRequests,
   closePullRequest: async (pr) => {
     await execArgs(["gh", "pr", "close", pr.url], { cwd: pr.worktreePath });
   },
@@ -97,15 +99,20 @@ export async function archiveWorkspaceWithPrs(
   opts: { closeOpenPrs?: boolean },
   deps: ArchiveDeps = defaultDeps,
 ): Promise<ArchiveResult> {
-  const open = TASK_TYPES_WITHOUT_OWN_PRS.has(await deps.taskType(workspace))
-    ? []
-    : (await deps.listPullRequests(workspace)).filter((pr) => pr.state === "OPEN");
+  const { pullRequests, problems } = TASK_TYPES_WITHOUT_OWN_PRS.has(await deps.taskType(workspace))
+    ? { pullRequests: [], problems: [] }
+    : await deps.listPullRequests(workspace);
+  const open = pullRequests.filter((pr) => pr.state === "OPEN");
   if (open.length > 0 && !opts.closeOpenPrs) {
     throw new OpenPullRequestsError(open.map((pr) => ({ repoName: pr.repoName, url: pr.url, title: pr.title })));
   }
 
   const closed: string[] = [];
-  const warnings: string[] = [];
+  // Archiving goes ahead, since a repository without a readable remote could
+  // otherwise never be archived, but an open PR there is not one we can see.
+  const warnings = problems
+    .filter((p) => !pullRequests.some((pr) => pr.repoName === p.repoName) && !/no pull requests found/i.test(p.reason))
+    .map((p) => `${p.repoName}: could not check for an open pull request: ${p.reason}`);
   for (const pr of open) {
     // A close that fails leaves the workspace unarchived, so the PR stays watched.
     await deps.closePullRequest(pr);

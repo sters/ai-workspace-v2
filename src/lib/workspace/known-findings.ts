@@ -60,12 +60,12 @@ function oneLine(text: string): string {
 }
 
 /**
- * Dedup key: the summary reduced to lowercase alphanumerics. Two cycles rarely
+ * Dedup key: the summary reduced to lowercase letters and digits. Two cycles rarely
  * word a recurring finding identically — backticks, trailing periods and
  * capitalization all drift — so anything but the letters is noise here.
  */
 function dedupKey(summary: string): string {
-  return summary.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return summary.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 export function normalizeKnownFindingKind(kind: string | undefined): KnownFindingKind {
