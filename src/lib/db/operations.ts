@@ -40,7 +40,11 @@ function rowToOperation(row: OperationRow): Operation {
   };
 }
 
-function rowToListItem(row: OperationRow): OperationListItem {
+/** What a listing shows. The children and phases left out are most of a row's size. */
+const LIST_COLUMNS = "id, type, workspace, status, started_at, completed_at, inputs_json, result_summary";
+type OperationListRow = Omit<OperationRow, "children_json" | "phases_json">;
+
+function rowToListItem(row: OperationListRow): OperationListItem {
   return {
     id: row.id,
     type: row.type as Operation["type"],
@@ -161,9 +165,9 @@ export function getOperationListItem(id: string): OperationListItem | null {
 export function listOperations(workspace?: string): OperationListItem[] {
   const rows = workspace
     ? (getDb()
-        .query("SELECT * FROM operations WHERE workspace = ? ORDER BY started_at DESC")
-        .all(workspace) as OperationRow[])
-    : (getDb().query("SELECT * FROM operations ORDER BY started_at DESC").all() as OperationRow[]);
+        .query(`SELECT ${LIST_COLUMNS} FROM operations WHERE workspace = ? ORDER BY started_at DESC`)
+        .all(workspace) as OperationListRow[])
+    : (getDb().query(`SELECT ${LIST_COLUMNS} FROM operations ORDER BY started_at DESC`).all() as OperationListRow[]);
   return rows.map(rowToListItem);
 }
 
@@ -204,21 +208,27 @@ export function listRecentFinishedOperations(
   limit: number = 50,
   filter: OperationListFilter = {},
 ): OperationListItem[] {
+  // The rows are picked by rowid first, so the sort does not carry every
+  // finished operation's JSON.
   const rows = getDb()
     .query(
-      `SELECT * FROM operations
+      `SELECT ${LIST_COLUMNS} FROM operations WHERE rowid IN (
+       SELECT rowid FROM operations
        WHERE status IN ('completed', 'failed')
          AND ($types IS NULL OR type IN (SELECT value FROM json_each($types)))
          AND ($statuses IS NULL OR status IN (SELECT value FROM json_each($statuses)))
          AND ($workspace IS NULL OR instr(lower(workspace), lower($workspace)) > 0)
-       ORDER BY completed_at DESC LIMIT $limit`,
+         AND ($exactWorkspace IS NULL OR workspace = $exactWorkspace)
+       ORDER BY completed_at DESC LIMIT $limit)
+       ORDER BY completed_at DESC`,
     )
     .all({
       $limit: limit,
       $types: filter.types ? JSON.stringify(filter.types) : null,
       $statuses: filter.statuses ? JSON.stringify(filter.statuses) : null,
       $workspace: filter.workspace ?? null,
-    }) as OperationRow[];
+      $exactWorkspace: filter.exactWorkspace ?? null,
+    }) as OperationListRow[];
   return rows.map(rowToListItem);
 }
 
@@ -238,7 +248,7 @@ export function listLatestOperationPerWorkspace(): OperationListItem[] {
   const rows = getDb()
     .query(
       `
-      SELECT * FROM operations WHERE rowid IN (
+      SELECT ${LIST_COLUMNS} FROM operations WHERE rowid IN (
         SELECT rowid FROM (
           SELECT rowid, ROW_NUMBER() OVER (
             PARTITION BY workspace ORDER BY started_at DESC, rowid DESC
@@ -247,7 +257,7 @@ export function listLatestOperationPerWorkspace(): OperationListItem[] {
       )
     `,
     )
-    .all() as OperationRow[];
+    .all() as OperationListRow[];
   return rows.map(rowToListItem);
 }
 
@@ -255,7 +265,9 @@ export function listRecentOperationsByTypes(types: readonly string[], limit: num
   if (types.length === 0) return [];
   const db = getDb();
   const placeholders = types.map(() => "?").join(",");
-  const stmt = db.prepare(`SELECT * FROM operations WHERE type IN (${placeholders}) ORDER BY started_at DESC LIMIT ?`);
-  const rows = stmt.all(...types, limit) as OperationRow[];
+  const stmt = db.prepare(
+    `SELECT ${LIST_COLUMNS} FROM operations WHERE type IN (${placeholders}) ORDER BY started_at DESC LIMIT ?`,
+  );
+  const rows = stmt.all(...types, limit) as OperationListRow[];
   return rows.map(rowToListItem);
 }

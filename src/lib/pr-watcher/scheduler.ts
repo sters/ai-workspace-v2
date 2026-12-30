@@ -19,6 +19,7 @@
  * a sweep.
  */
 
+import { Semaphore } from "@/lib/semaphore";
 import { ciState } from "./observe";
 import { observeRepoPr } from "./index";
 import type { RepoPullRequestRead } from "@/types/pull-request";
@@ -45,6 +46,9 @@ export interface SchedulerDeps {
 
 const BACKOFF_MINUTES = [1, 2, 4, 8];
 
+/** Reads in flight at once: they are network calls, and a pass should fit in its minute. */
+const READ_CONCURRENCY = 4;
+
 export interface OpenPr {
   repo: string;
   number: number;
@@ -69,11 +73,6 @@ export function emptyWatchState(): WatchState {
   return { lastSweep: null, since: null, open: {}, backoff: {}, baseShas: {} };
 }
 
-function warnEmpty(err: unknown): Notification[] {
-  console.warn(`[pr-watcher] notifications: ${err instanceof Error ? err.message : String(err)}`);
-  return [];
-}
-
 const keyOf = (t: WatchTarget) => `${t.workspace}\0${t.repo.repoName}`;
 
 /** `owner/name` from a repo path such as `github.com/acme/widgets`. */
@@ -86,9 +85,17 @@ function repoFromPath(repoPath: string): string | null {
 export function createWatchScheduler(deps: SchedulerDeps, sweepMs: number, state: WatchState = emptyWatchState()) {
   const { open, backoff, baseShas } = state;
 
+  const reads = new Semaphore(READ_CONCURRENCY);
+
   async function dueBySignal(targets: WatchTarget[], now: number, sinceIso: string | null): Promise<Set<string>> {
     const due = new Set<string>();
-    const notes = sinceIso ? await deps.notified(sinceIso).catch(warnEmpty) : [];
+    const notRead = (err: unknown): Notification[] => {
+      console.warn(`[pr-watcher] notifications: ${err instanceof Error ? err.message : String(err)}`);
+      // The next pass asks for this stretch again.
+      state.since = sinceIso;
+      return [];
+    };
+    const notes = sinceIso ? await deps.notified(sinceIso).catch(notRead) : [];
     const norm = notes.map((n) => ({ repo: n.repo.toLowerCase(), pr: n.pr }));
 
     for (const t of targets) {
@@ -107,21 +114,32 @@ export function createWatchScheduler(deps: SchedulerDeps, sweepMs: number, state
       const baseKey = `${p.repo}\0${p.base}`;
       byBase.set(baseKey, [...(byBase.get(baseKey) ?? []), key]);
     }
-    for (const [baseKey, keys] of byBase) {
-      const p = open[keys[0]];
-      const sha = await deps.baseSha(p.worktreePath, p.base).catch(() => null);
-      if (!sha) continue;
-      const prev = baseShas[baseKey];
-      baseShas[baseKey] = sha;
-      if (prev && prev !== sha) for (const k of keys) due.add(k);
-    }
+    await Promise.all(
+      [...byBase].map(([baseKey, keys]) =>
+        reads.run(async () => {
+          const p = open[keys[0]];
+          const sha = await deps.baseSha(p.worktreePath, p.base).catch(() => null);
+          if (!sha) return;
+          const prev = baseShas[baseKey];
+          baseShas[baseKey] = sha;
+          if (prev && prev !== sha) for (const k of keys) due.add(k);
+        }),
+      ),
+    );
     return due;
   }
 
   async function check(t: WatchTarget, now: number): Promise<number> {
     const key = keyOf(t);
-    const { pr, events } = await observeRepoPr(t.workspace, t.repo, deps.read);
+    const { pr, events, failed } = await observeRepoPr(t.workspace, t.repo, deps.read);
     if (!pr) {
+      const known = open[key];
+      if (failed && known) {
+        // Nothing was learned about a PR known to be open, so it is asked again soon.
+        const step = backoff[key]?.step ?? 0;
+        backoff[key] = { step, at: now + BACKOFF_MINUTES[step] * 60_000, headSha: known.headSha };
+        return events;
+      }
       delete open[key];
       delete backoff[key];
       return events;
@@ -163,18 +181,21 @@ export function createWatchScheduler(deps: SchedulerDeps, sweepMs: number, state
         due = await dueBySignal(targets, now, sinceIso);
       }
 
-      let recorded = 0;
-      for (const t of targets) {
-        if (!due.has(keyOf(t))) continue;
-        try {
-          recorded += await check(t, now);
-        } catch (err) {
-          console.warn(
-            `[pr-watcher] ${t.workspace}/${t.repo.repoName}: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        }
-      }
-      return recorded;
+      const recorded = await Promise.all(
+        targets
+          .filter((t) => due.has(keyOf(t)))
+          .map((t) =>
+            reads.run(() =>
+              check(t, now).catch((err) => {
+                console.warn(
+                  `[pr-watcher] ${t.workspace}/${t.repo.repoName}: ${err instanceof Error ? err.message : String(err)}`,
+                );
+                return 0;
+              }),
+            ),
+          ),
+      );
+      return recorded.reduce((sum, n) => sum + n, 0);
     },
   };
 }

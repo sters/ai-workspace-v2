@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { _resetDb, _setDbPath, getDb } from "@/lib/db";
-import { findInboxItemId, getInboxItem, isSlackThreadOfMine } from "@/lib/db/inbox";
+import { findInboxItemId, getInboxItem, isSlackThreadOfMine, setInboxItemDraft } from "@/lib/db/inbox";
 import { applySlackAction, classifySlackMessage, type SlackMessageEvent } from "@/lib/inbox/slack";
 import { slackPermalink } from "@/lib/slack-server/inbox";
 
@@ -168,6 +168,20 @@ describe("applySlackAction", () => {
       ["120.0", "open", null],
     ]);
     expect(isSlackThreadOfMine("C1", "90.0")).toBe(true);
+  });
+
+  it("replies to a DM where its latest message is, and drops a draft the person no longer needs", () => {
+    const dm = (over: Partial<SlackMessageEvent>) =>
+      applySlackAction(classifySlackMessage(msg({ channel: "D1", channel_type: "im", ...over }), ctx()), details);
+    dm({ ts: "100.0", thread_ts: "50.0" });
+    const id = findInboxItemId("slack", "D1")!;
+    expect(getInboxItem(id)!.meta.threadTs).toBe("50.0");
+    dm({ ts: "110.0" });
+    expect(getInboxItem(id)!.meta.threadTs).toBeUndefined();
+
+    setInboxItemDraft(id, "on it", "op-1");
+    dm({ ts: "120.0", user: ME });
+    expect(getInboxItem(id)).toMatchObject({ draft: null, draftOperationId: null });
   });
 
   it("removes a deleted message and the item it emptied", () => {

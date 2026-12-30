@@ -41,6 +41,9 @@ export async function GET(request: Request) {
   let watcher: FSWatcher | null = null;
   let fallbackTimer: ReturnType<typeof setInterval> | null = null;
   let closed = false;
+  let sending = false;
+  // Kept across chunks: a multi-byte character may be cut by a chunk's end.
+  const decoder = new TextDecoder();
 
   const stream = new ReadableStream({
     start(controller) {
@@ -48,15 +51,19 @@ export async function GET(request: Request) {
       controller.enqueue(encoder.encode(":ok\n\n"));
 
       async function sendChunk() {
-        if (closed) return;
+        // The watcher and the timer both call this; two at once would read the same part.
+        if (closed || sending) return;
+        sending = true;
         try {
           const st = await stat(targetPath);
           if (st.size <= offset) return;
 
           const readLen = Math.min(st.size - offset, MAX_READ_BYTES);
-          const content = await Bun.file(targetPath)
+          const bytes = await Bun.file(targetPath)
             .slice(offset, offset + readLen)
-            .text();
+            .bytes();
+          if (closed) return;
+          const content = decoder.decode(bytes, { stream: true });
           offset += readLen;
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content, size: offset })}\n\n`));
 
@@ -70,6 +77,8 @@ export async function GET(request: Request) {
           if (!closed) {
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: "read failed" })}\n\n`));
           }
+        } finally {
+          sending = false;
         }
       }
 

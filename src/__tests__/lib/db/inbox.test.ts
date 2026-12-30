@@ -3,6 +3,7 @@ import { _resetDb, _setDbPath, getDb } from "@/lib/db";
 import {
   addInboxEntry,
   closeWorkspaceInbox,
+  countOpenInboxItems,
   deleteInboxEntry,
   getInboxItem,
   listInboxGaps,
@@ -88,6 +89,24 @@ describe("db/inbox", () => {
     const item = getInboxItem(id)!;
     expect(item).toMatchObject({ status: "done", reasons: [], reasonsDismissedAt: at(1) });
     expect(item.entries[0]).toMatchObject({ state: "done", settledBy: "dismissed" });
+  });
+
+  it("counts the open items the list would show as open", () => {
+    entry(slackItem("personal", "C1:1.0"), "a");
+    entry(slackItem("personal", "C1:2.0"), "b", T0, "done");
+    const taken = slackItem("personal", "C1:3.0");
+    entry(taken, "c");
+    markInboxEntriesInProgress(taken, ["c"], "op-1");
+    const reasoned = slackItem("personal", "C1:4.0");
+    setInboxItemReasons(reasoned, [{ kind: "ci-failing", repoName: "w", since: null }]);
+
+    expect(
+      listInboxItems({})
+        .map((i) => i.key)
+        .sort(),
+    ).toEqual(["C1:1.0", "C1:3.0", "C1:4.0"]);
+    expect(countOpenInboxItems()).toBe(listInboxItems({}).filter((i) => i.status === "open").length);
+    expect(countOpenInboxItems()).toBe(2);
   });
 
   it("deletes an item whose last entry is deleted", () => {

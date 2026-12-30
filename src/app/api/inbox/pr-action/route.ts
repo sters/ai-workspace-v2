@@ -79,6 +79,9 @@ export async function POST(request: Request) {
     targets.threads.flatMap(({ thread }) => thread.comments.map((c) => c.url)),
     operation.id,
   );
-  if (targets.checks.length > 0) dismissInboxCiReasons(item.id);
+  if (targets.checks.length > 0) {
+    const repoNames = [...new Set(targets.checks.map(({ pr }) => pr.repoName))];
+    dismissInboxCiReasons(item.id, repoNames);
+  }
   return Response.json(operation);
 }

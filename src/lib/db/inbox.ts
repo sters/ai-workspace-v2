@@ -63,6 +63,16 @@ function toEntry(r: EntryRow): InboxEntry {
   };
 }
 
+const HAS_OPEN_SQL = "EXISTS (SELECT 1 FROM inbox_entries e WHERE e.item_id = inbox_items.id AND e.state = 'open')";
+const HAS_UNFINISHED_SQL =
+  "EXISTS (SELECT 1 FROM inbox_entries e WHERE e.item_id = inbox_items.id AND e.state IN ('open', 'in_progress'))";
+
+/** `statusOf` in SQL, for the callers that would otherwise read every closed item. */
+export function countOpenInboxItems(): number {
+  const row = getDb().query(`SELECT COUNT(*) AS n FROM inbox_items WHERE reasons != '[]' OR ${HAS_OPEN_SQL}`).get();
+  return (row as { n: number }).n;
+}
+
 function statusOf(entries: InboxEntry[], reasons: InboxReason[]): InboxEntryState {
   if (reasons.length > 0 || entries.some((e) => e.state === "open")) return "open";
   return entries.some((e) => e.state === "in_progress") ? "in_progress" : "done";
@@ -93,8 +103,8 @@ function withEntries(rows: ItemRow[]): InboxItem[] {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const entryRows = getDb()
-    .query(`SELECT * FROM inbox_entries WHERE item_id IN (${ids.map(() => "?").join(",")}) ORDER BY occurred_at, id`)
-    .all(...ids) as EntryRow[];
+    .query("SELECT * FROM inbox_entries WHERE item_id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at, id")
+    .all(JSON.stringify(ids)) as EntryRow[];
   const byItem = new Map<number, InboxEntry[]>();
   for (const e of entryRows) {
     const list = byItem.get(e.item_id) ?? [];
@@ -151,6 +161,10 @@ export function upsertInboxItem(input: InboxItemInput): number {
   return existing.id;
 }
 
+export function setInboxItemMeta(itemId: number, meta: Record<string, string>): void {
+  getDb().query("UPDATE inbox_items SET meta = ? WHERE id = ?").run(JSON.stringify(meta), itemId);
+}
+
 export function findInboxItemId(source: InboxSource, key: string): number | null {
   const row = getDb().query("SELECT id FROM inbox_items WHERE source = ? AND item_key = ?").get(source, key) as {
     id: number;
@@ -179,13 +193,13 @@ export function listInboxItems(filter: {
     where.push("source = ?");
     args.push(filter.source);
   }
+  if (!filter.includeDone) where.push(`(reasons != '[]' OR ${HAS_UNFINISHED_SQL})`);
   const rows = getDb()
     .query(
       `SELECT * FROM inbox_items ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY updated_at DESC, id DESC`,
     )
     .all(...args) as ItemRow[];
-  const items = withEntries(rows);
-  return filter.includeDone ? items : items.filter((i) => i.status !== "done");
+  return withEntries(rows);
 }
 
 export interface InboxEntryInput {
@@ -259,11 +273,12 @@ export function noteInboxEntry(itemId: number, key: string, note: string): void 
   getDb().query("UPDATE inbox_entries SET note = ? WHERE item_id = ? AND entry_key = ?").run(note, itemId, key);
 }
 
-/** A person's done or dismiss from the inbox: every open entry closes and the current reasons are let go. */
+/** A person's done or dismiss from the inbox: every open entry closes, the current reasons are let go and a draft with them. */
 export function resolveInboxItem(itemId: number, settledBy: "person" | "dismissed", now = new Date()): void {
   const db = getDb();
   db.transaction(() => {
     settleInboxEntries(itemId, { settledBy }, now);
+    setInboxItemDraft(itemId, null, null);
     db.query("UPDATE inbox_items SET reasons = '[]', reasons_dismissed_at = ? WHERE id = ?").run(
       now.toISOString(),
       itemId,
@@ -277,13 +292,27 @@ export function setInboxItemReasons(itemId: number, reasons: InboxReason[]): voi
     .run(JSON.stringify(reasons), itemId, JSON.stringify(reasons));
 }
 
-/** Lets the item's current failing-CI reasons go; a failure after `now` brings one back. */
-export function dismissInboxCiReasons(itemId: number, now = new Date()): void {
+const CI_DISMISSED_PREFIX = "ciDismissedAt:";
+
+/** Lets the failing-CI reasons of `repoNames` go; a failure after `now` brings one back. */
+export function dismissInboxCiReasons(itemId: number, repoNames: string[], now = new Date()): void {
   const item = getInboxItem(itemId);
   if (!item) return;
-  getDb()
-    .query("UPDATE inbox_items SET reasons = ?, reasons_dismissed_at = ? WHERE id = ?")
-    .run(JSON.stringify(item.reasons.filter((r) => r.kind !== "ci-failing")), now.toISOString(), itemId);
+  const dismissed = Object.fromEntries(repoNames.map((r) => [CI_DISMISSED_PREFIX + r, now.toISOString()]));
+  setInboxItemMeta(itemId, { ...item.meta, ...dismissed });
+  setInboxItemReasons(
+    itemId,
+    item.reasons.filter((r) => r.kind !== "ci-failing" || !repoNames.includes(r.repoName)),
+  );
+}
+
+/** When each repository's failing CI was last let go on its own (`dismissInboxCiReasons`). */
+export function ciDismissals(item: InboxItem): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(item.meta)
+      .filter(([key]) => key.startsWith(CI_DISMISSED_PREFIX))
+      .map(([key, at]) => [key.slice(CI_DISMISSED_PREFIX.length), at]),
+  );
 }
 
 export function setInboxItemWorkspace(itemId: number, workspace: string): void {

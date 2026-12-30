@@ -7,6 +7,7 @@
  */
 import path from "node:path";
 import type { BunRequest } from "bun";
+import { isTrustedOrigin } from "./origin";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 type Method = (typeof METHODS)[number];
@@ -39,9 +40,12 @@ export function bindRouteHandlers(mod: Record<string, unknown>, log: (line: stri
     if (typeof handler !== "function") continue;
     bound[method] = async (request) => {
       const startedAt = performance.now();
-      const response = await (handler as RouteHandler)(request, {
-        params: Promise.resolve(request.params as Record<string, string>),
-      });
+      const response =
+        method !== "GET" && !isTrustedOrigin(request)
+          ? Response.json({ error: "Forbidden origin" }, { status: 403 })
+          : await (handler as RouteHandler)(request, {
+              params: Promise.resolve(request.params as Record<string, string>),
+            });
       const url = new URL(request.url);
       log(
         `${method} ${url.pathname}${url.search} ${response.status} in ${Math.round(performance.now() - startedAt)}ms`,

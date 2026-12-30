@@ -2,6 +2,7 @@ import { globScan, pathExists } from "@/lib/fs";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { getWorkspaceDir } from "../config";
+import { closeWorkspaceInbox } from "../db/inbox";
 import { exec, execArgs, repoDir } from "./helpers";
 import { isQuickCreateBuilding } from "./quick-create-progress";
 import type { WorkspaceRepo } from "@/types/workspace";
@@ -165,6 +166,8 @@ export async function deleteWorkspace(workspaceName: string): Promise<void> {
 
   // Operation logs stay in SQLite.
   await rm(wsPath, { recursive: true, force: true });
+  // Nothing brings its inbox item up to date any more.
+  closeWorkspaceInbox(workspaceName);
 
   for (const rp of repoPaths) {
     try {

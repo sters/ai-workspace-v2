@@ -6,6 +6,12 @@ import { getDb, _resetDb, _setDbPath } from "@/lib/db";
 import { getPrSnapshot, listPrEvents, listStoredPullRequests, savePrObservation } from "@/lib/db/pr-watch";
 import type { WorkspacePullRequest, RepoPullRequestRead } from "@/types/pull-request";
 
+vi.mock("@/lib/workspace/helpers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspace/helpers")>()),
+  // `gh api user`, for the gh user's login.
+  execArgs: async () => "me",
+}));
+
 import { observeRepoPr, recordPrRead, syncPrInbox } from "@/lib/pr-watcher";
 const repo = { repoPath: "github.com/acme/widgets", repoName: "widgets", worktreePath: "/ws/widgets" };
 const watchWorkspacePrs = (ws: string, read: Parameters<typeof observeRepoPr>[2]) => observeRepoPr(ws, repo, read);

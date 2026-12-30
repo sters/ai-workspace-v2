@@ -1,5 +1,5 @@
 import { getConfig } from "@/lib/config";
-import { getInboxItem, settleInboxEntries } from "@/lib/db/inbox";
+import { getInboxItem, setInboxItemDraft, settleInboxEntries } from "@/lib/db/inbox";
 import { listInboxReactions } from "@/lib/db/settings-lists";
 import { addSlackReaction } from "@/lib/inbox/slack-api";
 import { inboxReactSchema } from "@/lib/schemas";
@@ -19,5 +19,6 @@ export async function POST(request: Request) {
   const reacted = await addSlackReaction(item, latest.key, reaction, getConfig().slack.userToken);
   if (!reacted.ok) return Response.json({ error: `Could not react: ${reacted.error}` }, { status: 502 });
   settleInboxEntries(itemId, { settledBy: "reply", upTo: latest.occurredAt });
+  setInboxItemDraft(itemId, null, null);
   return Response.json({ ok: true });
 }
