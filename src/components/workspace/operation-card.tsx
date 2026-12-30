@@ -9,9 +9,11 @@ import { Spinner } from "@/components/shared/feedback/spinner";
 import { ResultBox } from "@/components/shared/feedback/result-box";
 import { useSSE } from "@/hooks/use-sse";
 import { parsePhaseUpdatesFromEvents } from "@/lib/parse-phase-updates";
-import { extractResultSummary } from "@/lib/parsers/stream";
+import { eventLogEntries, extractResultSummary } from "@/lib/parsers/stream";
 import type { OperationCardProps } from "@/types/components";
 import type { OperationEvent, OperationResult } from "@/types/operation";
+import { showToast } from "@/components/shared/feedback/toast";
+import { retryRequest } from "@/lib/operation-retry";
 import { whilePending } from "@/lib/while-pending";
 
 /** How the pipeline ended, or null while its own complete event has not come. */
@@ -30,33 +32,9 @@ function hasUnansweredAsk(events: OperationEvent[]): boolean {
   const answeredIds = new Set<string>();
   for (const ev of events) {
     if (ev.type !== "output") continue;
-    if (ev.data.includes('"AskUserQuestion"')) {
-      try {
-        const parsed = JSON.parse(ev.data);
-        if (parsed.type === "assistant" && Array.isArray(parsed.message?.content)) {
-          for (const block of parsed.message.content) {
-            if (block.type === "tool_use" && block.name === "AskUserQuestion") {
-              askIds.add(block.id);
-            }
-          }
-        }
-      } catch {
-        /* ignore */
-      }
-    }
-    if (ev.data.includes('"tool_result"')) {
-      try {
-        const parsed = JSON.parse(ev.data);
-        if (parsed.type === "user" && Array.isArray(parsed.message?.content)) {
-          for (const block of parsed.message.content) {
-            if (block.type === "tool_result" && block.tool_use_id) {
-              answeredIds.add(block.tool_use_id);
-            }
-          }
-        }
-      } catch {
-        /* ignore */
-      }
+    for (const entry of eventLogEntries(ev)) {
+      if (entry.kind === "ask") askIds.add(entry.toolId);
+      else if (entry.kind === "tool_result") answeredIds.add(entry.toolId);
     }
   }
   for (const id of askIds) {
@@ -77,6 +55,7 @@ export function OperationCard({
   const [expanded, setExpanded] = useState(defaultExpanded ?? isRunning);
   const [retrying, setRetrying] = useState(false);
   const now = useNow(isRunning ? 1000 : 0);
+  const retryBody = retryRequest(operation);
 
   // Only connect SSE when expanded (for log viewing)
   const sseOperationId = expanded ? operation.id : null;
@@ -90,11 +69,16 @@ export function OperationCard({
   // Detect pending ask from SSE events (lightweight check on raw events)
   const liveHasPendingAsk = liveStatus === "running" && hasUnansweredAsk(events);
 
+  // The stream does not say when a phase started or how long it may take.
+  const livePhase = livePhases?.find((p) => p.status === "running");
+  const listedPhase = operation.currentPhase?.index === livePhase?.index ? operation.currentPhase : undefined;
+
   const effectiveOperation = {
     ...operation,
     status: liveStatus,
-    ...(livePhases && { currentPhase: livePhases.find((p) => p.status === "running") }),
-    hasPendingAsk: liveHasPendingAsk || operation.hasPendingAsk,
+    ...(livePhases && { currentPhase: livePhase && { ...listedPhase, ...livePhase } }),
+    // The listing may be from before the question was answered.
+    hasPendingAsk: events.length > 0 ? liveHasPendingAsk : operation.hasPendingAsk,
   };
   const effectiveIsRunning = liveStatus === "running" && (connected || isRunning);
 
@@ -132,25 +116,16 @@ export function OperationCard({
                   View
                 </Link>
               ) : (
-                operation.type !== "delete" &&
-                operation.type !== "slack-chat" && (
+                retryBody && (
                   <Button
                     variant="outline"
                     disabled={retrying}
                     onClick={async () => {
-                      await whilePending(setRetrying, async () => {
-                        // An autonomous run started from init has its workspace once
-                        // init created it; replaying init would create another.
-                        const resumesWorkspace =
-                          operation.type === "autonomous" &&
-                          operation.inputs?.startWith === "init" &&
-                          !!operation.workspace;
-                        await onStartOperation(operation.type, {
-                          workspace: operation.workspace,
-                          ...operation.inputs,
-                          ...(resumesWorkspace && { startWith: "execute" }),
-                        });
-                      });
+                      try {
+                        await whilePending(setRetrying, () => onStartOperation(operation.type, retryBody));
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : "Failed to start the operation", "error");
+                      }
                     }}
                   >
                     {retrying ? "Starting…" : "Retry"}

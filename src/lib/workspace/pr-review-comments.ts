@@ -21,7 +21,6 @@ import type {
 
 const GH_TIMEOUT_MS = 60_000;
 
-/** Well past what any PR carries, and one page — see `extractPostedIds`. */
 const PER_PAGE = 100;
 
 /**
@@ -37,10 +36,8 @@ export function findingMarker(id: string): string {
 /**
  * Finding ids already commented on this PR.
  *
- * Scans the raw response text for markers instead of walking parsed JSON, which
- * makes it indifferent to how `gh` frames a paginated result — several
- * concatenated arrays parse as nothing, and a missed page would mean a duplicate
- * comment.
+ * Scans the raw response text for markers instead of walking parsed JSON, so it
+ * reads a comment list and a review body alike.
  */
 export function extractPostedIds(raw: string): Set<string> {
   const ids = new Set<string>();
@@ -85,7 +82,8 @@ export function buildCommentBody(finding: AnchoredReviewFinding, comment: string
     lines.push(`\`${finding.path}${finding.line !== null ? `:${finding.line}` : ""}\``, "");
   }
   lines.push(comment.trim());
-  if (finding.suggestion) {
+  // Only a line comment replaces lines, so nowhere else can a suggestion be applied.
+  if (finding.suggestion && finding.anchor === "inline") {
     lines.push("", "```suggestion", finding.suggestion, "```");
   }
   lines.push("", findingMarker(finding.id));
@@ -273,13 +271,25 @@ function apiArgs(pr: FindingsTargetPr, path: string, extra: string[] = []): stri
   return ["gh", "api", "--hostname", pr.host, `repos/${pr.owner}/${pr.repo}/pulls/${pr.number}${path}`, ...extra];
 }
 
+/** Every page of a list, each as the raw array `gh` printed. */
+async function readPages(pr: FindingsTargetPr, path: string, worktreePath: string): Promise<string[]> {
+  const pages: string[] = [];
+  for (let page = 1; ; page++) {
+    const raw = await runGh(apiArgs(pr, `${path}?per_page=${PER_PAGE}&page=${page}`), worktreePath);
+    pages.push(raw);
+    const entries: unknown = JSON.parse(raw);
+    if (!Array.isArray(entries) || entries.length < PER_PAGE) return pages;
+  }
+}
+
 /**
  * Which findings are already on the PR, and whether a pending review is in the
  * way.
  *
  * A pending review's comments are not returned by the PR's comment list — only
  * by the review's own — so both are read, or a finding sitting in an
- * unsubmitted review would be offered again.
+ * unsubmitted review would be offered again. Findings outside the diff are in the
+ * review's body, not in a comment.
  */
 export async function readPostedState(
   pr: FindingsTargetPr,
@@ -287,19 +297,16 @@ export async function readPostedState(
 ): Promise<{ postedIds: Set<string>; pendingReviewId: number | null; problem: string | null }> {
   try {
     const [comments, reviews] = await Promise.all([
-      runGh(apiArgs(pr, `/comments?per_page=${PER_PAGE}`), worktreePath),
-      runGh(apiArgs(pr, `/reviews?per_page=${PER_PAGE}`), worktreePath),
+      readPages(pr, "/comments", worktreePath),
+      readPages(pr, "/reviews", worktreePath),
     ]);
 
-    const postedIds = extractPostedIds(comments);
-    const pendingReviewId = parsePendingReviewId(reviews);
+    const postedIds = extractPostedIds([...comments, ...reviews].join("\n"));
+    const pendingReviewId = reviews.map(parsePendingReviewId).find((id) => id !== null) ?? null;
 
     if (pendingReviewId !== null) {
-      const pending = await runGh(
-        apiArgs(pr, `/reviews/${pendingReviewId}/comments?per_page=${PER_PAGE}`),
-        worktreePath,
-      );
-      for (const id of extractPostedIds(pending)) postedIds.add(id);
+      const pending = await readPages(pr, `/reviews/${pendingReviewId}/comments`, worktreePath);
+      for (const id of extractPostedIds(pending.join("\n"))) postedIds.add(id);
     }
 
     return { postedIds, pendingReviewId, problem: null };

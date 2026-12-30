@@ -1,5 +1,11 @@
 import { describe, it, expect } from "bun:test";
-import { workspacePruneSchema, operationPruneSchema, quickCreateWorkspaceSchema } from "@/lib/schemas";
+import {
+  createPrSchema,
+  operationPruneSchema,
+  postReviewFindingsSchema,
+  quickCreateWorkspaceSchema,
+  workspacePruneSchema,
+} from "@/lib/schemas";
 
 describe.each([
   ["workspacePruneSchema", workspacePruneSchema],
@@ -57,5 +63,15 @@ describe("quickCreateWorkspaceSchema", () => {
         repositories: ["https://github.com/acme/web/pull/42"],
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("yes / no flags", () => {
+  it('reads the text the forms send, "false" included', () => {
+    const post = { workspace: "ws", reviewTimestamp: "t", findingIds: ["a"] };
+    expect(postReviewFindingsSchema.parse({ ...post, submit: "false" }).submit).toBe(false);
+    expect(postReviewFindingsSchema.parse({ ...post, submit: "true" }).submit).toBe(true);
+    expect(postReviewFindingsSchema.parse(post).submit).toBeUndefined();
+    expect(createPrSchema.parse({ workspace: "ws", draft: "false" }).draft).toBe(false);
   });
 });

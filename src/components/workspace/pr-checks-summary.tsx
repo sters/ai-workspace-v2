@@ -110,7 +110,7 @@ export function PrChecksSummaryView({
             const key = onToggle && keyOf && isTriageableCheck(check) ? keyOf(check) : null;
             const selected = key != null && (selectedKeys?.has(key) ?? false);
             return (
-              <li key={`${check.name}-${check.state}`}>
+              <li key={`${check.name}-${check.state}-${check.url ?? ""}`}>
                 <div className="flex items-center gap-2">
                   {key != null && (
                     <input

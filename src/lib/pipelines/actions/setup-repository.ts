@@ -4,6 +4,7 @@ import path from "node:path";
 import { getConfig, getWorkspaceDir } from "@/lib/config";
 import { dateStamp, deriveBranchName } from "@/lib/naming";
 import { exec, repoDir, detectBaseBranch, remoteBranchExists } from "@/lib/workspace/helpers";
+import { KeyLock } from "@/lib/key-lock";
 import { Semaphore } from "@/lib/semaphore";
 import { invalidateSelectableRepositories } from "@/lib/workspace/selectable-repositories";
 import { trustDirectory } from "@/lib/claude/trust";
@@ -70,7 +71,7 @@ async function fetchAllWithRetries(repoAbsPath: string, emitStatus: (message: st
  */
 const WORKTREE_CHECKOUT_CONCURRENCY = 4;
 
-const cloneLocks = new Map<string, Promise<unknown>>();
+const cloneLocks = new KeyLock();
 const cloneSyncs = new Map<string, Promise<void>>();
 
 /**
@@ -79,20 +80,7 @@ const cloneSyncs = new Map<string, Promise<void>>();
  * and two `worktree add -b` on one clone at once fail on that file's lock —
  * whether they come from one operation or two.
  */
-async function withCloneLock<T>(repoAbsPath: string, fn: () => Promise<T>): Promise<T> {
-  const previous = cloneLocks.get(repoAbsPath) ?? Promise.resolve();
-  const run = previous.then(fn, fn);
-  const settled = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  cloneLocks.set(repoAbsPath, settled);
-  try {
-    return await run;
-  } finally {
-    if (cloneLocks.get(repoAbsPath) === settled) cloneLocks.delete(repoAbsPath);
-  }
-}
+const withCloneLock = <T>(repoAbsPath: string, fn: () => Promise<T>) => cloneLocks.run(repoAbsPath, fn);
 
 interface ParsedRepoArg {
   /** Clone path under `repositories/`, without the alias. */
@@ -100,6 +88,15 @@ interface ParsedRepoArg {
   repoAlias: string;
   /** Worktree directory under the workspace: `<path>___<alias>` when aliased. */
   repoPathInput: string;
+}
+
+/**
+ * These reach git inside double quotes in a shell string, and they come from a
+ * README a model wrote or from a pull request anyone can open: git allows `$(…)`
+ * in a branch name.
+ */
+function assertShellSafe(kind: string, value: string | undefined): void {
+  if (value && /["$`\\\n]/.test(value)) throw new Error(`Unsupported ${kind}: ${value}`);
 }
 
 /** Parse alias syntax (e.g. github.com/org/repo:dev). */
@@ -171,6 +168,7 @@ async function requireWorkspaceDir(workspaceName: string): Promise<string> {
  * one: its refs are as current as a fetch of its own would make them.
  */
 async function ensureLocalClone(actualRepoPath: string, emitStatus: (message: string) => void): Promise<void> {
+  assertShellSafe("repository path", actualRepoPath);
   const repoAbsPath = path.join(repoDir(), actualRepoPath);
   const running = cloneSyncs.get(repoAbsPath);
   if (running) {
@@ -244,6 +242,9 @@ async function createWorktree(
   emitStatus: (message: string) => void,
   checkoutBranch?: string,
 ): Promise<SetupRepositoryResult> {
+  assertShellSafe("repository path", repositoryPathArg);
+  assertShellSafe("base branch", baseBranchOverride);
+  assertShellSafe("branch", checkoutBranch);
   const { actualRepoPath, repoAlias, repoPathInput } = parseRepoArg(repositoryPathArg);
   const repoName = path.basename(repoPathInput);
   const repoAbsPath = path.join(repoDir(), actualRepoPath);

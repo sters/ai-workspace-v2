@@ -30,7 +30,10 @@ export function VerificationBrowser({ workspaceName }: { workspaceName: string }
     .sort()
     .reverse();
   const selected = searchParams.get("report") ?? reports[0] ?? null;
-  const { file } = useArtifactFile(workspaceName, selected ? `verification/${selected}/report.md` : null);
+  const { file, error: fileError } = useArtifactFile(
+    workspaceName,
+    selected ? `verification/${selected}/report.md` : null,
+  );
 
   const select = (ts: string) => {
     router.replace(`/workspace/${encodeURIComponent(workspaceName)}/verify?report=${encodeURIComponent(ts)}`, {
@@ -79,6 +82,10 @@ export function VerificationBrowser({ workspaceName }: { workspaceName: string }
               }
             />
           </Card>
+        ) : selected ? (
+          <StatusText variant={fileError ? "error" : undefined}>
+            {fileError ? "Could not load the report." : "Loading..."}
+          </StatusText>
         ) : (
           <StatusText>
             No verification reports yet. Verify runs the change and reports what it did and saw, asking you only for

@@ -110,9 +110,12 @@ function setChatModel(model: ClaudeModel | null) {
 
 let mockPtyResize: ReturnType<typeof vi.fn>;
 /** Settles the spawned process's `exited` promise, for tests about the exit path. */
-let exitSpawnedProcess!: (code: number) => void;
+let exitSpawnedProcess: (code: number) => void = () => {};
 
-beforeEach(() => {
+beforeEach(async () => {
+  // A process an earlier test left running holds its CLI session.
+  exitSpawnedProcess(0);
+  await Bun.sleep(0);
   mockSpawnClaudeTerminal.mockReset();
   mockTrustDirectory.mockClear();
   mockRootConfigArgs.mockReset();
@@ -612,12 +615,17 @@ describe("handleStart resumeLatest", () => {
     expect(errors).toHaveLength(1);
   });
 
-  it("resumes a live session it replaces, instead of refusing", async () => {
+  it("resumes a live session it replaces once its process has exited", async () => {
     const { ws } = await start({});
     const replaces = JSON.parse(ws.sent.find((m) => JSON.parse(m).type === "started")!).sessionId;
 
-    const { errors } = await start({ resumeLatest: true, replaces });
+    const resumed = start({ resumeLatest: true, replaces });
+    await Bun.sleep(20);
+    // Both processes would write the one transcript, and the first one's cost would be lost.
+    expect(mockSpawnClaudeTerminal).toHaveBeenCalledTimes(1);
 
+    exitSpawnedProcess(143);
+    const { errors } = await resumed;
     expect(errors).toEqual([]);
     expect(mockSpawnClaudeTerminal).toHaveBeenCalledTimes(2);
   });
@@ -738,6 +746,26 @@ describe("handleResume", () => {
     handleResume(makeWs(), { type: "resume", sessionId: ws.data.sessionId!, cols: 100, rows: 30 });
 
     expect(mockPtyResize).not.toHaveBeenCalled();
+  });
+});
+
+describe("handleClose", () => {
+  it("detaches the connection that was showing the session", async () => {
+    const { handleClose } = await import("@/lib/chat-server/handlers");
+    const ws = await startSession();
+    handleClose(ws);
+    expect(chatSessions.get(ws.data.sessionId!)!.activeWs).toBeNull();
+  });
+
+  it("leaves the session with the connection that has since resumed it", async () => {
+    const { handleClose, handleResume } = await import("@/lib/chat-server/handlers");
+    const stale = await startSession();
+    const current = makeWs();
+    handleResume(current, { type: "resume", sessionId: stale.data.sessionId! });
+
+    handleClose(stale);
+
+    expect(chatSessions.get(stale.data.sessionId!)!.activeWs).toBe(current);
   });
 });
 

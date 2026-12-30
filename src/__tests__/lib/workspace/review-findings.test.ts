@@ -144,6 +144,13 @@ describe("parseFindingsFile", () => {
     expect(parseFindingsFile(raw, "w").map((f) => f.path)).toEqual(["ok.ts"]);
   });
 
+  it("keeps the first line's indentation in a suggestion", () => {
+    const raw = JSON.stringify([
+      { path: "a.py", line: 1, title: "t", body: "b", suggestion: "\n        return x\n        y\n" },
+    ]);
+    expect(parseFindingsFile(raw, "w")[0].suggestion).toBe("        return x\n        y");
+  });
+
   it("drops a blank suggestion rather than posting an empty code block", () => {
     const raw = JSON.stringify([{ path: "a.ts", line: 1, title: "t", body: "b", suggestion: "   " }]);
     expect(parseFindingsFile(raw, "w")[0].suggestion).toBeNull();

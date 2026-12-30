@@ -25,13 +25,15 @@ export function useWorkspace(name: string) {
   return { workspace: data, isLoading, error, refresh: mutate };
 }
 
+/** The memo as the file is now: the editor takes its text once, so each visit reads it anew, not from the cache. */
 export function useMemoContent(name: string) {
+  const [visit] = useState(() => Math.random());
   const { data, error, isLoading, mutate } = useSWR<{ content: string }>(
-    name ? `/api/workspaces/${encodeURIComponent(name)}/memo` : null,
-    fetcher,
+    name ? [`/api/workspaces/${encodeURIComponent(name)}/memo`, visit] : null,
+    ([url]: [string, number]) => fetcher(url),
   );
 
-  return { content: data?.content ?? "", isLoading, error, refresh: mutate };
+  return { content: data?.content, isLoading, error, refresh: mutate };
 }
 
 export function useReadme(name: string) {
@@ -88,14 +90,16 @@ export function usePullRequests(name: string) {
   const forceNext = useRef(false);
   // Repositories already read over gh by this page, so the list's interval does not read them again.
   const requested = useRef(new Set<string>());
-  // A newer round of reads supersedes the one still out.
-  const generation = useRef(0);
+  // A repository's newer read supersedes the one of it still out.
+  const generations = useRef(new Map<string, number>());
 
   const loadRepos = (repos: WorkspacePullRequestRepos["repos"], force: boolean) => {
     if (!url) return;
-    const gen = ++generation.current;
     for (const repo of repos) {
-      requested.current.add(`${url}\0${repo.repoPath}`);
+      const key = `${url}\0${repo.repoPath}`;
+      const gen = (generations.current.get(key) ?? 0) + 1;
+      generations.current.set(key, gen);
+      requested.current.add(key);
       const query = new URLSearchParams({ repo: repo.repoPath });
       if (force) query.set("refresh", "1");
       (fetcher(`${url}?${query}`) as Promise<RepoPullRequestRead>)
@@ -103,7 +107,7 @@ export function usePullRequests(name: string) {
           problem: { repoName: repo.repoName, reason: err instanceof Error ? err.message : String(err) },
         }))
         .then((read) => {
-          if (gen !== generation.current) return;
+          if (gen !== generations.current.get(key)) return;
           const entry = { read, readAt: new Date().toISOString() };
           setLoaded((prev) => ({
             url,
@@ -204,6 +208,8 @@ export function useHistory(name: string) {
   const { data, error, isLoading, mutate } = useSWR<{ entries: HistoryEntry[]; hasMore: boolean }>(
     name ? `/api/workspaces/${encodeURIComponent(name)}/history` : null,
     fetcher,
+    // A revalidation reads the first page only, which would drop the pages loaded after it.
+    { revalidateOnFocus: false, revalidateOnReconnect: false },
   );
 
   const loadMore = async () => {

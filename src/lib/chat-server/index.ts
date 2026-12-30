@@ -8,6 +8,7 @@
  */
 
 import { clientMessageSchema } from "../runtime-schemas";
+import { isTrustedOrigin } from "../web/origin";
 import type { ClientMessage, WsData } from "@/types/chat-server";
 import { send } from "./handlers";
 import { GC_INTERVAL_MS, CHAT_WAITING_POLL_MS } from "./constants";
@@ -35,6 +36,7 @@ export function startChatServer(port: number) {
     port,
     async fetch(req, server) {
       const url = new URL(req.url);
+      if (!isTrustedOrigin(req)) return new Response("Forbidden origin", { status: 403 });
       if (url.pathname === "/ws") {
         const upgraded = server.upgrade(req, {
           data: { sessionId: null },

@@ -13,7 +13,8 @@ vi.mock("@/lib/templates", () => ({
 vi.mock("@/lib/workspace/prompts", () => ({
   ensureSystemPrompt: vi.fn(() => "/mock/prompts/repo-constraints.md"),
 }));
-vi.mock("@/lib/parsers/readme", () => ({
+vi.mock("@/lib/parsers/readme", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/parsers/readme")>()),
   readWorkspaceReadme: vi.fn(),
   parseConstraints: vi.fn(),
 }));

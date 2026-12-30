@@ -17,6 +17,10 @@ describe("blocksOperation", () => {
     expect(blocksOperation(running, "ws-a", "github.com/acme/gadgets")).toBe(false);
   });
 
+  it("an init blocks the workspace it has created", () => {
+    expect(blocksOperation({ type: "init", workspace: "ws-a" }, "ws-a")).toBe(true);
+  });
+
   it("operations that are not about a workspace block nothing", () => {
     expect(blocksOperation({ type: "search", workspace: "deep-search" }, "deep-search")).toBe(false);
     expect(blocksOperation({ type: "init", workspace: "" }, "")).toBe(false);

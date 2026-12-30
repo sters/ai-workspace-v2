@@ -172,7 +172,7 @@ The web server also serves MCP itself, over Streamable HTTP at `/api/mcp`, so an
 claude mcp add --transport http ai-workspace http://localhost:3741/api/mcp
 ```
 
-Tools: `list_workspaces`, `get_workspace`, `archive_workspace`, `autonomous`, `init_only`, `update_todo`, `execute`, `review`, `create_pr`, `list_operations`, `get_operation`, `answer_question`, `kill_operation`. `autonomous` with only a `description` matches the web UI's Start autonomous (init, then the execute / review loop, then PRs); `init_only` matches Init only. Tools that start an operation return its id at once; poll `get_operation` until it is no longer `running`, and answer its `pendingQuestion` with `answer_question` when it asks one. Requests carrying a non-local `Origin` are refused; there is no other authentication, so the endpoint has the same exposure as the rest of the local API.
+Tools: `list_workspaces`, `get_workspace`, `archive_workspace`, `autonomous`, `init_only`, `update_todo`, `execute`, `review`, `create_pr`, `list_operations`, `get_operation`, `answer_question`, `kill_operation`. `autonomous` with only a `description` matches the web UI's Start autonomous (init, then the execute / review loop, then PRs); `init_only` matches Init only. Tools that start an operation return its id at once; poll `get_operation` until it is no longer `running`, and answer its `pendingQuestion` with `answer_question` when it asks one. Requests carrying a non-local `Origin` are refused (as are writes to the rest of the API, and chat connections, from another site's page); there is no other authentication, so the endpoint has the same exposure as the rest of the local API.
 
 ## Development
 

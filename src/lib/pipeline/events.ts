@@ -1,7 +1,7 @@
 import type { OperationEvent } from "@/types/operation";
 import type { ManagedOperation } from "./types";
 import { sendAskNotification, sendCompletionNotification } from "@/lib/web-push";
-import { bufferEvent, stopAutoFlush } from "@/lib/db";
+import { appendEvents, bufferEvent, stopAutoFlush } from "@/lib/db";
 import { extractResultSummary } from "@/lib/parsers/stream";
 
 /** Set whether the operation waits on a person's answer, timing the wait. */
@@ -23,6 +23,17 @@ export function askPausedMs(managed: ManagedOperation): number {
 }
 
 export function emitEvent(managed: ManagedOperation, event: OperationEvent) {
+  // A cancelled child writes on for a moment. In memory such a line would stand
+  // in for the whole stored log, and nothing flushes its buffer any more.
+  if (managed.settled) {
+    try {
+      appendEvents([event]);
+    } catch (err) {
+      console.warn("[pipeline] Failed to store a late event:", err);
+    }
+    return;
+  }
+
   managed.events.push(event);
   if (managed.events.length > 5000) {
     managed.events = managed.events.slice(-3000);
@@ -111,4 +122,5 @@ export function markComplete(managed: ManagedOperation, success: boolean) {
   managed.pendingAsks.clear();
   managed.listeners.clear();
   managed.claudeProcess = null;
+  managed.settled = true;
 }

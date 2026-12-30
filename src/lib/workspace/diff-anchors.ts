@@ -30,8 +30,8 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 /**
  * Strip git's `a/` / `b/` prefix and its C-style quoting.
  *
- * A path containing a space or a non-ASCII byte arrives quoted, and the quotes
- * are part of neither the prefix nor the path.
+ * A path holding a control character, a quote or a backslash arrives quoted, and
+ * the quotes are part of neither the prefix nor the path.
  */
 function cleanPath(raw: string): string | null {
   let value = raw.trim();
@@ -55,14 +55,21 @@ export function parseDiffHunks(diff: string): DiffHunks {
   const files: DiffHunks = new Map();
   let current: FileHunks | null = null;
   let oldPath: string | null = null;
+  // Inside a hunk, `--- x` is a removed line that starts with `-- `.
+  let inHeader = true;
 
   for (const line of diff.split("\n")) {
-    if (line.startsWith("--- ")) {
+    if (line.startsWith("diff --git ")) {
+      inHeader = true;
+      current = null;
+      continue;
+    }
+    if (inHeader && line.startsWith("--- ")) {
       oldPath = cleanPath(line.slice(4));
       current = null;
       continue;
     }
-    if (line.startsWith("+++ ")) {
+    if (inHeader && line.startsWith("+++ ")) {
       const newPath = cleanPath(line.slice(4));
       const key = newPath ?? oldPath;
       if (key === null) {
@@ -77,6 +84,7 @@ export function parseDiffHunks(diff: string): DiffHunks {
     if (!current || !line.startsWith("@@")) continue;
     const match = HUNK_HEADER.exec(line);
     if (!match) continue;
+    inHeader = false;
 
     // An omitted count means exactly one line; a count of 0 means the side does
     // not exist in this hunk (a pure addition has no pre-change lines).

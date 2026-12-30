@@ -57,6 +57,26 @@ describe("BLOCK_DANGEROUS_BASH_SH", () => {
     expect(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision).toBe("deny");
   });
 
+  it.each([
+    "git push -f origin x",
+    "git -C /a push --force",
+    "git -c a.b=c -C /a reset -q --hard",
+    "rm -r -f /",
+    "rm --recursive --force /tmp/x",
+    "rm -rf '/tmp/x'",
+  ])("denies %s", async (command) => {
+    const r = await runBlock({ tool_input: { command } });
+    expect(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision).toBe("deny");
+  });
+
+  it.each(["git push -u origin fix-f", "git push --follow-tags", "rm -r /tmp/x", "git push && ls -f"])(
+    "allows %s",
+    async (command) => {
+      const r = await runBlock({ tool_input: { command } });
+      expect(r.stdout.trim()).toBe("");
+    },
+  );
+
   it("allows safe commands", async () => {
     const r = await runBlock({ tool_input: { command: "ls -la" } });
     expect(r.stdout.trim()).toBe("");

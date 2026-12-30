@@ -113,7 +113,7 @@ describe("/api/inbox/pr-action", () => {
 
     const item = getInboxItem(id)!;
     expect(item.entries.find((e) => e.key === "u1")).toMatchObject({ state: "in_progress", operationId: "op-1" });
-    expect(item.reasonsDismissedAt).not.toBeNull();
+    expect(item.reasons).toEqual([]);
   });
 
   it("validates the open comments only", async () => {

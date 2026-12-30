@@ -108,18 +108,3 @@ export async function handleMcpMessage(message: unknown, tools: McpTool[]): Prom
       return failure(id, -32601, `Method not found: ${method}`);
   }
 }
-
-const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-/**
- * Guards against DNS rebinding: a web page may POST here from the browser,
- * which always sends its Origin, while MCP clients such as the Claude CLI send none.
- */
-export function isLocalOrigin(origin: string | null): boolean {
-  if (origin === null) return true;
-  try {
-    return LOCAL_HOSTNAMES.has(new URL(origin).hostname);
-  } catch {
-    return false;
-  }
-}

@@ -168,16 +168,15 @@ export function normalizeTodoCheckboxes(content: string): string {
   const lines = content.split("\n");
   const result: string[] = [];
   let lastCheckboxIndent = -1;
-  let inNotesSection = false;
+  let inProseSection = false;
 
   for (const line of lines) {
     let fixed = line;
 
-    // Track whether we're inside a Notes section (## Notes)
-    // Notes sections contain free-form text, not tasks
+    // These sections hold free-form text or a table, not tasks.
     const sectionMatch = fixed.match(/^## (.+)/);
     if (sectionMatch) {
-      inNotesSection = /^notes$/i.test(sectionMatch[1].trim());
+      inProseSection = /^(notes|initialize|pr review threads)$/i.test(sectionMatch[1].trim());
       lastCheckboxIndent = -1;
       result.push(fixed);
       continue;
@@ -198,8 +197,7 @@ export function normalizeTodoCheckboxes(content: string): string {
       continue;
     }
 
-    // In Notes section — leave plain bullets as-is
-    if (inNotesSection) {
+    if (inProseSection) {
       result.push(fixed);
       continue;
     }

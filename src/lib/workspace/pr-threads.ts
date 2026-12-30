@@ -25,6 +25,7 @@ import type {
 
 /** Comments per thread. A thread longer than this is a discussion, not an ask. */
 const MAX_COMMENTS_PER_THREAD = 20;
+/** Newest kept, like the conversation. */
 const MAX_THREADS = 100;
 /** Conversation comments and reviews, newest kept — `last`, not `first`. */
 const MAX_CONVERSATION = 100;
@@ -43,7 +44,7 @@ const MAX_CHECKS = 100;
 export const REVIEW_THREADS_QUERY = `query($owner:String!,$name:String!,$number:Int!){
   repository(owner:$owner,name:$name){
     pullRequest(number:$number){
-      reviewThreads(first:${MAX_THREADS}){
+      reviewThreads(last:${MAX_THREADS}){
         nodes{
           id
           isResolved
@@ -387,9 +388,10 @@ async function fetchThreadsAndChecks(pr: WorkspacePullRequest): Promise<{
     pr.host,
     "-f",
     `query=${REVIEW_THREADS_QUERY}`,
-    "-F",
+    // `-F` would send an all-digit name as a number.
+    "-f",
     `owner=${pr.owner}`,
-    "-F",
+    "-f",
     `name=${pr.repo}`,
     "-F",
     `number=${pr.number}`,

@@ -172,6 +172,8 @@ export function buildPhaseFunctionContext(
       const sem = new Semaphore(getMaxGroupConcurrency());
       const run = (child: GroupChild) => {
         return sem.run(async () => {
+          // Out of time or cancelled while this one waited for its turn.
+          if (managed.abortController.signal.aborted) return false;
           const cid = `${operationId}-phase-${phaseIndex}-fn-${childCounter++}`;
           (operation.children ??= []).push({ id: cid, label: child.label, status: "running" });
           const model = resolveModel(managed.operation.type, child.stepType, child.model);

@@ -12,6 +12,10 @@ export const READ_ONLY_TOOLS = [
   "Bash(git log:*)",
   "Bash(git show:*)",
   "Bash(git status:*)",
+  "Bash(git blame:*)",
+  "Bash(git ls-files:*)",
+  "Bash(git merge-base:*)",
+  "Bash(git rev-parse:*)",
 ];
 
 /**

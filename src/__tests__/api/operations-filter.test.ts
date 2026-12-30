@@ -56,6 +56,11 @@ describe("GET /api/operations filters", () => {
     expect(await list("status=completed&type=")).toEqual([]);
   });
 
+  it("finds a workspace's finished operations however many others are newer", async () => {
+    mockGetOperationSummaries.mockReturnValue([]);
+    expect(await list("status=completed&workspace=acme-widgets&limit=1")).toEqual(["stored-review"]);
+  });
+
   it("narrows running operations by type and workspace, and an outcome leaves none running", async () => {
     expect(await list("status=running&type=harvest-lessons")).toEqual(["live-harvest"]);
     expect(await list("status=running&q=widgets")).toEqual(["live-review"]);

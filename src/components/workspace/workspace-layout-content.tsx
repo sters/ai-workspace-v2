@@ -68,12 +68,13 @@ export function WorkspaceLayoutContent({ children }: { children: React.ReactNode
     }
   }, [searchParams, router, name, pathname]);
 
-  // Redirect to dashboard when workspace disappears (e.g. after deletion)
+  // Redirect to dashboard when workspace disappears (e.g. after deletion). Any
+  // other failed read, such as one made while aiw restarts, keeps the page and
+  // what is being typed on it.
+  const isGone = error instanceof Error && error.message === "HTTP 404";
   useEffect(() => {
-    if (!isLoading && (!workspace || error)) {
-      router.replace("/");
-    }
-  }, [isLoading, workspace, error, router]);
+    if (isGone) router.replace("/");
+  }, [isGone, router]);
 
   if (isLoading) {
     return (
@@ -87,7 +88,9 @@ export function WorkspaceLayoutContent({ children }: { children: React.ReactNode
   if (!workspace) {
     return (
       <div>
-        <p className="mb-4 text-muted-foreground">Workspace not found. Redirecting…</p>
+        <p className="mb-4 text-muted-foreground">
+          {isGone ? "Workspace not found. Redirecting…" : "Could not load the workspace. Trying again…"}
+        </p>
       </div>
     );
   }

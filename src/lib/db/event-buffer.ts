@@ -84,7 +84,7 @@ export function flushEvents(operationId: string): void {
 }
 
 /**
- * Start periodic auto-flush for an operation (500ms interval).
+ * Start periodic auto-flush for an operation (every FLUSH_INTERVAL_MS).
  */
 export function startAutoFlush(operationId: string): void {
   const entry = getOrCreateBuffer(operationId);

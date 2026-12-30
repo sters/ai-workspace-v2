@@ -136,6 +136,21 @@ function refuseResumeLatest(workspaceId: string, replaces: string | undefined): 
   return null;
 }
 
+/** How long a start waits for the previous process on its CLI session, before going ahead without it. */
+const CLI_SESSION_RELEASE_MS = 10_000;
+
+/**
+ * CLI sessions with a process on them, each settling once that process has
+ * exited and its cost is recorded. A stopped chat leaves `chatSessions` at once,
+ * while its process still has the transcript to finish.
+ */
+const cliSessionReleases = new Map<string, Promise<void>>();
+
+async function waitForCliSessionRelease(cliSessionId: string): Promise<void> {
+  const release = cliSessionReleases.get(cliSessionId);
+  if (release) await Promise.race([release, Bun.sleep(CLI_SESSION_RELEASE_MS)]);
+}
+
 export type SpawnOutcome = { ok: true; sessionId: string } | { ok: false; error: string };
 
 /**
@@ -173,6 +188,7 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
     cliSessionId = crypto.randomUUID();
     opening = { leadingArgs: ["--session-id", cliSessionId], trailingArgs: [built.prompt], agentName: built.agentName };
   }
+  await waitForCliSessionRelease(cliSessionId);
   await beginChatCost({ workspace: msg.workspaceId, agentName: opening.agentName }, cliSessionId, {
     resumed: slack !== null || latest !== null,
   });
@@ -223,6 +239,7 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
       ...(size && { cols: size.cols, rows: size.rows }),
     });
   } catch (err) {
+    void cleanupSessionSystemPrompt(systemPromptFile);
     return { ok: false, error: `Failed to spawn claude: ${err}` };
   }
 
@@ -265,7 +282,7 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
   listeners.add(outputListener);
 
   // Track process exit and clean up per-session system prompt file
-  proc.exited.then((code) => {
+  const release = proc.exited.then(async (code) => {
     session.exited = true;
     session.exitCode = code;
     session.exitedAt = Date.now();
@@ -277,10 +294,16 @@ export async function spawnSession(msg: StartMsg, ws: Ws | null): Promise<SpawnO
       send(session.activeWs, { type: "exited", code });
     }
     void cleanupSessionSystemPrompt(systemPromptFile);
-    settleChatCost(cliSessionId).catch((err) =>
+    await settleChatCost(cliSessionId).catch((err) =>
       console.warn(`[chat-server] Failed to record cost for ${sessionId}:`, err),
     );
   });
+  const settled = release
+    .catch((err) => console.error(`[chat-server] Exit handling failed for ${sessionId}:`, err))
+    .finally(() => {
+      if (cliSessionReleases.get(cliSessionId) === settled) cliSessionReleases.delete(cliSessionId);
+    });
+  cliSessionReleases.set(cliSessionId, settled);
 
   console.log(`[chat-server] Session ${sessionId} started for workspace "${msg.workspaceId}"`);
   return { ok: true, sessionId };
@@ -408,7 +431,8 @@ export function handleClose(ws: Ws): void {
   const wsData = ws.data;
   if (wsData.sessionId) {
     const session = chatSessions.get(wsData.sessionId);
-    if (session) {
+    // Another connection may have resumed the session since; it keeps it.
+    if (session && session.activeWs === ws) {
       // Detach WebSocket but keep session alive for resume
       session.activeWs = null;
       console.log(`[chat-server] WebSocket detached from session ${wsData.sessionId} (process continues)`);

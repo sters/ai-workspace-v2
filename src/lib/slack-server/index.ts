@@ -6,6 +6,7 @@ import { addPendingNotification } from "@/lib/db/slack-notifications";
 import { deleteSession } from "@/lib/db/slack-sessions";
 import { bindThreadWorkspace, endThreadTurn, startThreadTurn } from "@/lib/db/slack-thread-workspaces";
 import { chatPagePath } from "@/lib/chat-handoff";
+import { KeyLock } from "@/lib/key-lock";
 import { resolveBoundWorkspace } from "./bound-workspace";
 import { parseCommand, USAGE, type Command } from "./commands";
 import { converse, type BoundWorkspace } from "./conversation";
@@ -190,7 +191,12 @@ interface ThreadStatus {
  * A bound thread's session can also be continued from the WebUI chat, and only
  * one side drives it at a time: the turn is marked in flight for the chat
  * server to see, and refused while a chat holds the session.
+ *
+ * Mentions in one thread are answered one at a time: a second turn resuming the
+ * session while the first runs would interleave with it.
  */
+const threadTurns = new KeyLock();
+
 async function handleConversation(
   client: WebClient,
   mention: AppMentionEvent,
@@ -200,8 +206,24 @@ async function handleConversation(
   status?: ThreadStatus,
 ): Promise<void> {
   const threadTs = mention.thread_ts ?? mention.ts;
+  const placeholderTs = status ? status.ts : await postStatus(client, mention.channel, threadTs, "🤔 Thinking…");
+  await threadTurns.run(threadTs, () =>
+    takeConversationTurn(client, mention, message, userId, placeholderTs, workspace, status),
+  );
+}
+
+async function takeConversationTurn(
+  client: WebClient,
+  mention: AppMentionEvent,
+  message: string,
+  userId: string,
+  placeholderTs: string | undefined,
+  workspace?: BoundWorkspace,
+  status?: ThreadStatus,
+): Promise<void> {
+  const threadTs = mention.thread_ts ?? mention.ts;
   if (!workspace) {
-    await runConversationTurn(client, mention, message, userId, undefined, status);
+    await runConversationTurn(client, mention, message, userId, placeholderTs, undefined, status);
     return;
   }
 
@@ -213,7 +235,7 @@ async function handleConversation(
         client,
         mention.channel,
         threadTs,
-        status?.ts,
+        placeholderTs,
         composeStatus(
           status?.header,
           "This conversation is open in the WebUI chat right now. Stop the session there, then mention me again to continue here.",
@@ -221,7 +243,17 @@ async function handleConversation(
       );
       return;
     }
-    await runConversationTurn(client, mention, message, userId, workspace, status);
+    // Read again: an operation may have started or ended while the turn waited.
+    const runningOperation = (await resolveBoundWorkspace(threadTs))?.runningOperation;
+    await runConversationTurn(
+      client,
+      mention,
+      message,
+      userId,
+      placeholderTs,
+      { ...workspace, runningOperation },
+      status,
+    );
   } finally {
     endThreadTurn(threadTs);
   }
@@ -232,6 +264,7 @@ async function runConversationTurn(
   mention: AppMentionEvent,
   message: string,
   userId: string,
+  placeholderTs: string | undefined,
   workspace?: BoundWorkspace,
   status?: ThreadStatus,
 ): Promise<void> {
@@ -242,7 +275,6 @@ async function runConversationTurn(
   // context so the user can ask things like "summarize this thread". On
   // resume turns the CLI session already holds the context, so we skip the
   // fetch. The bot's own status message is left out by its ts.
-  const placeholderTs = status ? status.ts : await postStatus(client, mention.channel, threadTs, "🤔 Thinking…");
 
   // While the turn runs, edit the placeholder in place with a snapshot of the
   // assistant's progress so a long investigation reads as a live status line

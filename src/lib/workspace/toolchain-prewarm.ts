@@ -107,7 +107,8 @@ export function startToolchainPrewarm(input: {
 }
 
 /**
- * Await the prep for the given repos. Returns only the repos that actually had
+ * Await the prep for the given repos, and forget it: a later run in this process
+ * has not prewarmed anything. Returns only the repos that actually had
  * prep registered, so a standalone `execute` run (no discovery phase ahead of
  * it) simply gets an empty list.
  */
@@ -115,7 +116,9 @@ export async function awaitToolchainPrewarm(workspace: string, repoNames: string
   const pending = repoNames
     .map((repoName) => registry.get(key(workspace, repoName)))
     .filter((p): p is Promise<PrewarmResult> => p !== undefined);
-  return Promise.all(pending);
+  const results = await Promise.all(pending);
+  for (const repoName of repoNames) registry.delete(key(workspace, repoName));
+  return results;
 }
 
 export function _resetToolchainPrewarm(): void {

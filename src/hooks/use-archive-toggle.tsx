@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSWRConfig } from "swr";
 
 export interface OpenPullRequestInfo {
   repoName: string;
@@ -12,6 +13,7 @@ export interface OpenPullRequestInfo {
  * (closing them) or cancels.
  */
 export function useArchiveToggle(onDone: () => void) {
+  const { mutate } = useSWRConfig();
   const [pending, setPending] = useState<{ name: string; prs: OpenPullRequestInfo[] } | null>(null);
 
   const post = async (name: string, closeOpenPrs: boolean) => {
@@ -35,6 +37,8 @@ export function useArchiveToggle(onDone: () => void) {
     }
     if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
     setPending(null);
+    // The lists it moves between, wherever they are shown.
+    void mutate((key) => typeof key === "string" && /^\/api\/(workspaces|inbox)\b/.test(key));
     onDone();
   };
 

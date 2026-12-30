@@ -108,7 +108,7 @@ export function attachInboxReceiver(app: App, opts: InboxReceiverOptions): { sto
       try {
         teamUrl = ((await client.auth.test()) as { url?: string }).url ?? "";
       } catch {
-        teamUrl = "";
+        // Left unset, so the next message asks again.
       }
     }
     const rootTs = action.threadTs ?? action.entry.key;

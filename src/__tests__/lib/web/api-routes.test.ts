@@ -41,6 +41,15 @@ describe("bindRouteHandlers", () => {
     expect(await res.json()).toEqual({ name: "a b" });
   });
 
+  it("does not run a write another site's page asks for", async () => {
+    const POST = vi.fn(async () => new Response("done"));
+    const bound = bindRouteHandlers({ POST }, () => {});
+    const headers = { origin: "https://evil.example.com", host: "localhost:3741" };
+    const req = Object.assign(new Request("http://localhost/api/things", { method: "POST", headers }), { params: {} });
+    expect((await bound.POST!(req as never)).status).toBe(403);
+    expect(POST).not.toHaveBeenCalled();
+  });
+
   it("logs each request with its status", async () => {
     const log = vi.fn();
     const bound = bindRouteHandlers({ POST: async () => new Response(null, { status: 201 }) }, log);

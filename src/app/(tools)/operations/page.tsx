@@ -1,3 +1,4 @@
+import { chatPagePath } from "@/lib/chat-handoff";
 import Link from "@/lib/router/link";
 import useSWR from "swr";
 import type { OperationListItem } from "@/types/operation";
@@ -196,10 +197,7 @@ export default function OperationsPage() {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Link
-                    href={`/workspace/${encodeURIComponent(chat.workspaceId)}/chat`}
-                    className={buttonVariants("outline-muted")}
-                  >
+                  <Link href={chatPagePath(chat.workspaceId)} className={buttonVariants("outline-muted")}>
                     View
                   </Link>
                   <Button variant="destructive-sm" onClick={() => killChat(chat.id)}>

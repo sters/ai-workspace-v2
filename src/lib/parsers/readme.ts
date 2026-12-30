@@ -70,11 +70,20 @@ export function parseReadmeMeta(content: string): WorkspaceMeta {
   };
 }
 
+/**
+ * The `## <heading>` line of the contract. The request is kept verbatim above
+ * the contract sections and may be a ticket with headings of the same name, so
+ * the last one counts.
+ */
+export function findReadmeHeading(content: string, heading: string): RegExpExecArray | null {
+  return [...content.matchAll(new RegExp(`^##[ \\t]+${heading}[ \\t]*$`, "gm"))].at(-1) ?? null;
+}
+
 /** The body of `## <heading>` up to the next `##` / `#` heading, or null when the README has no such section. */
 function readmeSection(content: string, heading: string): string | null {
-  const startMatch = content.match(new RegExp(`^##\\s+${heading}\\s*$`, "m"));
+  const startMatch = findReadmeHeading(content, heading);
   if (!startMatch) return null;
-  const startIdx = startMatch.index! + startMatch[0].length;
+  const startIdx = startMatch.index + startMatch[0].length;
   const endMatch = content.slice(startIdx).match(/\n## |\n# /);
   return endMatch ? content.slice(startIdx, startIdx + endMatch.index!) : content.slice(startIdx);
 }
@@ -120,7 +129,7 @@ export function renderAcceptanceCriteria(readmeContent: string): string {
  * each optionally followed by ` (full: \`<command>\`)`.
  */
 export function parseConstraintLines(block: string): RepoConstraint[] {
-  const constraintPattern = /^\s*-\s+([\w][\w\s]*?):\s*`([^`]+)`(?:\s*\(full:\s*`([^`]+)`\))?/gm;
+  const constraintPattern = /^\s*-\s+(\w[^:`\n]*?):\s*`([^`]+)`(?:\s*\(full:\s*`([^`]+)`\))?/gm;
   const constraints: RepoConstraint[] = [];
   let match;
   while ((match = constraintPattern.exec(block)) !== null) {

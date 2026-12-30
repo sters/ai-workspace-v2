@@ -98,7 +98,9 @@ function byDay(runs: ClaudeRun[]): DayCost[] {
   const days = new Map<string, ClaudeRun[]>();
   for (const r of runs) {
     const k = localDay(r.createdAt);
-    days.set(k, [...(days.get(k) ?? []), r]);
+    const day = days.get(k);
+    if (day) day.push(r);
+    else days.set(k, [r]);
   }
   return groupBy(runs, (r) => localDay(r.createdAt))
     .map((g) => ({ ...g, breakdown: breakdown(days.get(g.key)!) }))

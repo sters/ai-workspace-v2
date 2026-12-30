@@ -3,6 +3,7 @@ import type { editor } from "monaco-editor";
 import { MonacoEditorLazy } from "@/components/shared/content/monaco-editor-lazy";
 import { Button } from "@/components/shared/buttons/button";
 import { Input } from "@/components/shared/forms/input";
+import { StatusText } from "@/components/shared/feedback/status-text";
 import { Spinner } from "@/components/shared/feedback/spinner";
 import { useMemoContent } from "@/hooks/use-workspace";
 import { useStartAndNavigate } from "@/hooks/use-start-and-navigate";
@@ -10,11 +11,13 @@ import { postJson } from "@/lib/api";
 
 const AUTO_SAVE_INTERVAL_MS = 60_000;
 
-/** Module-level cache to survive tab switches (component remount). */
+/** What was typed and is not known to be saved, by workspace; survives tab switches (component remount). */
 const contentCache = new Map<string, string>();
 
+const memoUrl = (workspaceName: string) => `/api/workspaces/${encodeURIComponent(workspaceName)}/memo`;
+
 export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: string; workspacePath: string }) {
-  const { content: initialContent, isLoading } = useMemoContent(workspaceName);
+  const { content: initialContent, isLoading, refresh } = useMemoContent(workspaceName);
   const startAndNavigate = useStartAndNavigate(workspaceName);
 
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
@@ -23,7 +26,7 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
   const contentRef = useRef("");
   const initializedRef = useRef(false);
 
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [hasSelection, setHasSelection] = useState(false);
   const [askInstruction, setAskInstruction] = useState("");
 
@@ -31,30 +34,34 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
     if (!isDirty.current || isSaving.current) return;
     isSaving.current = true;
     setSaveStatus("saving");
+    const content = contentRef.current;
     try {
-      await postJson(`/api/workspaces/${encodeURIComponent(workspaceName)}/memo`, {
-        content: contentRef.current,
-      });
-      isDirty.current = false;
-      setSaveStatus("saved");
+      const saved = await postJson(memoUrl(workspaceName), { content });
+      setSaveStatus(saved.ok ? "saved" : "failed");
+      // What was typed during the save still has to be saved.
+      if (saved.ok && contentRef.current === content) {
+        isDirty.current = false;
+        contentCache.delete(workspaceName);
+      }
       setTimeout(() => setSaveStatus((s) => (s === "saved" ? "idle" : s)), 2000);
     } catch {
-      setSaveStatus("idle");
+      setSaveStatus("failed");
     }
     isSaving.current = false;
   }, [workspaceName]);
 
   // Set initial content: prefer module cache (survives tab switch), fall back to API
   useEffect(() => {
-    if (!initializedRef.current && !isLoading) {
+    if (!initializedRef.current && initialContent !== undefined) {
       const cached = contentCache.get(workspaceName);
+      isDirty.current = cached !== undefined;
       contentRef.current = cached ?? initialContent;
       if (cached != null && editorRef.current) {
         editorRef.current.setValue(cached);
       }
       initializedRef.current = true;
     }
-  }, [initialContent, isLoading, workspaceName]);
+  }, [initialContent, workspaceName]);
 
   // Auto-save interval + cleanup save on unmount/navigation
   useEffect(() => {
@@ -67,11 +74,10 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
       // Fire-and-forget save on navigation
       if (isDirty.current) {
         const body = JSON.stringify({ content: contentRef.current });
-        const url = `/api/workspaces/${encodeURIComponent(workspaceName)}/memo`;
         try {
-          navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+          navigator.sendBeacon(memoUrl(workspaceName), new Blob([body], { type: "application/json" }));
         } catch {
-          // fallback: best-effort
+          // The cache still holds it, and the next visit saves it.
         }
       }
     };
@@ -82,9 +88,8 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
     const handler = () => {
       if (isDirty.current) {
         const body = JSON.stringify({ content: contentRef.current });
-        const url = `/api/workspaces/${encodeURIComponent(workspaceName)}/memo`;
         try {
-          navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+          navigator.sendBeacon(memoUrl(workspaceName), new Blob([body], { type: "application/json" }));
         } catch {
           // ignore
         }
@@ -130,18 +135,26 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
     const text = getSelectedText();
     if (!text) return;
     const instruction = buildPrompt(text);
-    clearInputs();
     await saveMemo();
-    startAndNavigate("update-todo", {
-      workspace: workspacePath,
-      instruction,
-    });
+    if (await startAndNavigate("update-todo", { workspace: workspacePath, instruction })) clearInputs();
   };
 
   if (isLoading) {
     return (
       <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
         <Spinner /> Loading memo...
+      </div>
+    );
+  }
+
+  // An empty editor here would replace the memo with what is typed into it.
+  if (initialContent === undefined) {
+    return (
+      <div className="flex items-center gap-2 py-4">
+        <StatusText variant="error">Could not load the memo.</StatusText>
+        <Button variant="outline" onClick={() => refresh()}>
+          Try again
+        </Button>
       </div>
     );
   }
@@ -164,6 +177,7 @@ export function MemoEditor({ workspaceName, workspacePath }: { workspaceName: st
         <div className="ml-auto text-xs text-muted-foreground">
           {saveStatus === "saving" && "Saving..."}
           {saveStatus === "saved" && "Saved"}
+          {saveStatus === "failed" && "Could not save; it is tried again within a minute."}
         </div>
       </div>
 

@@ -3,12 +3,17 @@ import type { OperationPhaseInfo } from "@/types/operation";
 import type { PipelinePhase } from "@/types/pipeline";
 import type { ManagedOperation } from "@/lib/pipeline/types";
 import { executePipelinePhases } from "@/lib/pipeline/execute-phases";
+import { killOperation } from "@/lib/pipeline/controls";
+import { operations } from "@/lib/pipeline/store";
 
 vi.mock("@/lib/db", () => ({
   bufferEvent: vi.fn(),
   stopAutoFlush: vi.fn(),
   startAutoFlush: vi.fn(),
   updateOperationWorkspace: vi.fn(),
+  getOperation: vi.fn(),
+  updateOperationStatus: vi.fn(),
+  insertClaudeRun: vi.fn(),
 }));
 
 vi.mock("@/lib/web-push", () => ({
@@ -89,6 +94,33 @@ function statusMessages(capturedEvents: { type: string; data: string }[]): strin
 describe("execute-phases retry logic", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("a cancel during a function phase ends the operation, whatever the phase returns", async () => {
+    for (const outcome of [false, true]) {
+      let calls = 0;
+      const next = vi.fn(async () => true);
+      const { managed, phaseInfos } = makeManagedOperation([makeFunctionPhase(next), makeFunctionPhase(next)]);
+      operations.set(managed.operation.id, managed);
+      const first = makeFunctionPhase(
+        async () => {
+          calls++;
+          killOperation(managed.operation.id);
+          return outcome;
+        },
+        { retryDelayMs: 1 },
+      );
+      await executePipelinePhases({
+        managed,
+        phases: [first, makeFunctionPhase(next)],
+        phaseInfos,
+        operationType: "execute",
+      });
+      operations.delete(managed.operation.id);
+      expect(calls).toBe(1);
+      expect(next).not.toHaveBeenCalled();
+      expect(managed.operation.status).toBe("failed");
+    }
   });
 
   it("no retry when maxRetries is explicitly 0", async () => {

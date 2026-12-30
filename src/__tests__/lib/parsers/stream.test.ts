@@ -4,6 +4,7 @@ import {
   buildPermissionString,
   isPermissionDenialMessage,
   enrichPermissionDenials,
+  eventLogEntries,
   extractResultSummary,
 } from "@/lib/parsers/stream";
 import type { OperationEvent } from "@/types/operation";
@@ -771,5 +772,20 @@ describe("extractResultSummary", () => {
 
   it("returns undefined when nothing produced a result", () => {
     expect(extractResultSummary([])).toBeUndefined();
+  });
+});
+
+describe("eventLogEntries", () => {
+  it("parses an event once, however often the log is read", () => {
+    const event = {
+      type: "output" as const,
+      operationId: "op",
+      data: JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "hi" }] } }),
+      timestamp: "",
+      childLabel: "widgets",
+    };
+    const [entry] = eventLogEntries(event);
+    expect(entry).toMatchObject({ kind: "text", content: "hi", childLabel: "widgets" });
+    expect(eventLogEntries(event)[0]).toBe(entry);
   });
 });

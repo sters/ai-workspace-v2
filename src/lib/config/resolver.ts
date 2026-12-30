@@ -154,12 +154,16 @@ function restrictModels(cfg: AppConfig, defaults: AppConfig): AppConfig {
     if (keep(`operations.${type}.model`, model, undefined)) kept.model = model;
     if (steps) {
       kept.steps = Object.fromEntries(
-        Object.entries(steps).map(([step, { model: stepModel, ...stepRest }]) => [
-          step,
-          keep(`operations.${type}.steps.${step}.model`, stepModel, undefined)
-            ? { ...stepRest, model: stepModel }
-            : stepRest,
-        ]),
+        // A step with nothing under it parses as null.
+        Object.entries(steps).map(([step, settings]) => {
+          const { model: stepModel, ...stepRest } = settings ?? {};
+          return [
+            step,
+            keep(`operations.${type}.steps.${step}.model`, stepModel, undefined)
+              ? { ...stepRest, model: stepModel }
+              : stepRest,
+          ];
+        }),
       );
     }
     typeOverrides[type] = kept;
@@ -184,7 +188,13 @@ function restrictModels(cfg: AppConfig, defaults: AppConfig): AppConfig {
 function mergeSources(defaults: AppConfig, fileConfig: Partial<AppConfig> | null, env: Partial<AppConfig>): AppConfig {
   const file = fileConfig ?? {};
 
+  /** A key with no value in the file parses as null, and counts as not set. */
   function pick<T>(envVal: T | undefined, fileVal: T | undefined, def: T): T {
+    return envVal ?? fileVal ?? def;
+  }
+
+  /** For the settings where null is itself a choice ("CLI default", "auto-detect", "off"). */
+  function pickNullable<T>(envVal: T | undefined, fileVal: T | undefined, def: T): T {
     if (envVal !== undefined) return envVal;
     if (fileVal !== undefined) return fileVal;
     return def;
@@ -210,7 +220,7 @@ function mergeSources(defaults: AppConfig, fileConfig: Partial<AppConfig> | null
   }
 
   return {
-    workspaceRoot: pick(env.workspaceRoot, file.workspaceRoot, defaults.workspaceRoot),
+    workspaceRoot: pickNullable(env.workspaceRoot, file.workspaceRoot, defaults.workspaceRoot),
     server: {
       port: pick(env.server?.port, file.server?.port, defaults.server.port),
       chatPort: pick(env.server?.chatPort, file.server?.chatPort, defaults.server.chatPort),
@@ -221,7 +231,7 @@ function mergeSources(defaults: AppConfig, fileConfig: Partial<AppConfig> | null
       ),
     },
     claude: {
-      path: pick(env.claude?.path, file.claude?.path, defaults.claude.path),
+      path: pickNullable(env.claude?.path, file.claude?.path, defaults.claude.path),
       trustClones: pick(env.claude?.trustClones, file.claude?.trustClones, defaults.claude.trustClones),
       models: pick(env.claude?.models, file.claude?.models, defaults.claude.models),
     },
@@ -262,12 +272,12 @@ function mergeSources(defaults: AppConfig, fileConfig: Partial<AppConfig> | null
         file.operations?.waitOutUsageLimit,
         defaults.operations.waitOutUsageLimit,
       ),
-      model: pick(env.operations?.model, file.operations?.model, defaults.operations.model),
-      effort: pick(env.operations?.effort, file.operations?.effort, defaults.operations.effort),
+      model: pickNullable(env.operations?.model, file.operations?.model, defaults.operations.model),
+      effort: pickNullable(env.operations?.effort, file.operations?.effort, defaults.operations.effort),
       typeOverrides: mergedTypeOverrides,
     },
     chat: {
-      model: pick(env.chat?.model, file.chat?.model, defaults.chat.model),
+      model: pickNullable(env.chat?.model, file.chat?.model, defaults.chat.model),
     },
     suggest: {
       enabled: pick(env.suggest?.enabled, file.suggest?.enabled, defaults.suggest.enabled),
@@ -290,17 +300,17 @@ function mergeSources(defaults: AppConfig, fileConfig: Partial<AppConfig> | null
       appToken: pick(env.slack?.appToken, file.slack?.appToken, defaults.slack.appToken),
       // Arrays: file replaces defaults entirely (no per-element merge).
       allowedUserIds: env.slack?.allowedUserIds ?? file.slack?.allowedUserIds ?? defaults.slack.allowedUserIds,
-      chatModel: pick(env.slack?.chatModel, file.slack?.chatModel, defaults.slack.chatModel),
-      chatEffort: pick(env.slack?.chatEffort, file.slack?.chatEffort, defaults.slack.chatEffort),
+      chatModel: pickNullable(env.slack?.chatModel, file.slack?.chatModel, defaults.slack.chatModel),
+      chatEffort: pickNullable(env.slack?.chatEffort, file.slack?.chatEffort, defaults.slack.chatEffort),
       chatHeartbeatMs: pick(env.slack?.chatHeartbeatMs, file.slack?.chatHeartbeatMs, defaults.slack.chatHeartbeatMs),
       chatMaxTurnMs: pick(env.slack?.chatMaxTurnMs, file.slack?.chatMaxTurnMs, defaults.slack.chatMaxTurnMs),
-      chatProgressModel: pick(
+      chatProgressModel: pickNullable(
         env.slack?.chatProgressModel,
         file.slack?.chatProgressModel,
         defaults.slack.chatProgressModel,
       ),
       memoryEnabled: pick(env.slack?.memoryEnabled, file.slack?.memoryEnabled, defaults.slack.memoryEnabled),
-      inboxUserId: pick(env.slack?.inboxUserId, file.slack?.inboxUserId, defaults.slack.inboxUserId),
+      inboxUserId: pickNullable(env.slack?.inboxUserId, file.slack?.inboxUserId, defaults.slack.inboxUserId),
       inboxBroadcastMentions: pick(
         env.slack?.inboxBroadcastMentions,
         file.slack?.inboxBroadcastMentions,

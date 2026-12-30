@@ -132,6 +132,20 @@ describe("ReviewFindingsList", () => {
     expect(screen.getByText("2 findings selected")).toBeInTheDocument();
   });
 
+  it("unticks a finding once fresh data says it was posted, and keeps ticks when nothing changed", () => {
+    setData([repo({ findings: [finding({ id: "w" }), finding({ id: "s", severity: "suggestion" })] })]);
+    const { rerender } = renderList();
+    const again = () => rerender(<ReviewFindingsList workspaceName="feat-x" timestamp="20260901-101010" />);
+    fireEvent.click(screen.getAllByRole("checkbox")[1]);
+    setData([repo({ findings: [finding({ id: "w" }), finding({ id: "s", severity: "suggestion" })] })]);
+    again();
+    expect(screen.getAllByRole("checkbox")[1]).toBeChecked();
+
+    setData([repo({ findings: [finding({ id: "w", posted: true }), finding({ id: "s", severity: "suggestion" })] })]);
+    again();
+    expect(screen.getAllByRole("checkbox")[0]).not.toBeChecked();
+  });
+
   it("leaves a low-confidence finding unticked even at Warning", () => {
     setData([repo({ findings: [finding({ confidence: "low" })] })]);
     renderList();

@@ -4,6 +4,7 @@
 // the only way `-p` offers AskUserQuestion, which is answered in place; every
 // other prompt is denied, as plain `-p` would.
 
+import { parseJsonlChunk } from "./jsonl";
 import type { Subprocess } from "bun";
 import type {
   ClaudeProcess,
@@ -119,8 +120,8 @@ export function detectFatalApiError(parsed: StreamEvent): string | null {
   if (parsed.type === "auth_status" && parsed.error) {
     candidates.push(String(parsed.error));
   }
-  // result text itself
-  if (parsed.type === "result" && typeof parsed.result === "string") {
+  // Only a failed run's text: a successful one may well be about these errors.
+  if (parsed.type === "result" && parsed.is_error && typeof parsed.result === "string") {
     candidates.push(parsed.result);
   }
 
@@ -169,7 +170,8 @@ export function runClaude(operationId: string, prompt: string, options?: RunClau
   const earlyEvents: OperationEvent[] = [];
 
   let sessionId: string | null = null;
-  let pendingAsk: { toolUseId: string; requestId: string; input: Record<string, unknown> } | null = null;
+  /** Questions waiting for an answer, by tool use id: one message can ask several. */
+  const pendingAsks = new Map<string, { requestId: string; input: Record<string, unknown> }>();
   let currentProc: Subprocess | null = null;
   let killed = false;
 
@@ -279,7 +281,7 @@ export function runClaude(operationId: string, prompt: string, options?: RunClau
       }, resultExitGraceMs);
     };
     send({ type: "user", message: { role: "user", content: prompt } });
-    pendingAsk = null;
+    pendingAsks.clear();
 
     (async () => {
       // Start reading stderr concurrently with stdout to avoid
@@ -296,13 +298,10 @@ export function runClaude(operationId: string, prompt: string, options?: RunClau
 
           buffer += decoder.decode(value, { stream: true });
 
-          // Use Bun.JSONL.parseChunk for incremental JSONL parsing
-          const result = Bun.JSONL.parseChunk(buffer);
-          if (result.read > 0) {
-            buffer = buffer.slice(result.read);
-          }
+          const chunk = parseJsonlChunk<StreamEvent>(buffer);
+          buffer = chunk.rest;
 
-          for (const parsed of result.values as StreamEvent[]) {
+          for (const parsed of chunk.values) {
             if (parsed.type === "control_request") {
               handleControlRequest(parsed);
               continue;
@@ -426,7 +425,7 @@ export function runClaude(operationId: string, prompt: string, options?: RunClau
         return 1;
       });
       clearTimeout(resultExitTimer);
-      pendingAsk = null;
+      pendingAsks.clear();
       emit({
         type: "complete",
         operationId,
@@ -459,7 +458,7 @@ export function runClaude(operationId: string, prompt: string, options?: RunClau
       return;
     }
     if (request.tool_name === "AskUserQuestion" && request.tool_use_id) {
-      pendingAsk = { toolUseId: request.tool_use_id, requestId, input: request.input ?? {} };
+      pendingAsks.set(request.tool_use_id, { requestId, input: request.input ?? {} });
       return;
     }
     respond(requestId, { behavior: "deny", message: `${request.tool_name} is not allowed in this run.` });
@@ -476,15 +475,19 @@ export function runClaude(operationId: string, prompt: string, options?: RunClau
   if (options?.cwd === undefined) {
     spawnAndStream(prompt, options?.resumeSessionId, []);
   } else {
+    const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
     rootConfigArgs(options.cwd).then(
       (rootArgs) => {
-        if (killed) fail("Stopped before the CLI started");
-        else spawnAndStream(prompt, options.resumeSessionId, rootArgs);
+        if (killed) return fail("Stopped before the CLI started");
+        try {
+          spawnAndStream(prompt, options.resumeSessionId, rootArgs);
+        } catch (err) {
+          // An update may have replaced the version the cached path points at.
+          _resetCliPath();
+          fail(`Could not start the Claude CLI: ${errorText(err)}`);
+        }
       },
-      (err) =>
-        fail(
-          `Could not prepare the workspace root's Claude config: ${err instanceof Error ? err.message : String(err)}`,
-        ),
+      (err) => fail(`Could not prepare the workspace root's Claude config: ${errorText(err)}`),
     );
   }
 
@@ -517,9 +520,10 @@ export function runClaude(operationId: string, prompt: string, options?: RunClau
       processSpawnedCallbacks.push(callback);
     },
     submitAnswer: (toolUseId, answers) => {
-      if (!pendingAsk || toolUseId !== pendingAsk.toolUseId) return false;
-      const { requestId, input } = pendingAsk;
-      pendingAsk = null;
+      const ask = pendingAsks.get(toolUseId);
+      if (!ask) return false;
+      const { requestId, input } = ask;
+      pendingAsks.delete(toolUseId);
       respond(requestId, { behavior: "allow", updatedInput: { ...input, answers } });
       return true;
     },

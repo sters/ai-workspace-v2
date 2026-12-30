@@ -25,13 +25,15 @@ export interface PrInboxInput {
   /** The current worktrees' PRs only. */
   snapshots: PrWatchSnapshot[];
   events: PrEvent[];
-  /** The gh user's login; aiw comments as this user. */
+  /** The gh user's login; aiw comments as this user. Null when gh cannot say, and then nothing new is taken in. */
   self: string | null;
   /** The workspace's `pr_handled` time from before the inbox: comments up to it start as done. */
   legacyHandledAt: string | null;
   /** Comments `check-pr-triage` judged addressed before the inbox. */
   legacyAddressed: string[];
   reasonsDismissedAt: string | null;
+  /** When one repository's failing CI was let go on its own. */
+  ciDismissedAt: Record<string, string>;
 }
 
 export interface PrInboxPlan {
@@ -76,7 +78,9 @@ export function planPrInbox(input: PrInboxInput): PrInboxPlan {
   for (const s of input.snapshots.filter((s) => s.state === "OPEN")) {
     if (s.ci === "failing") {
       const since = latest(input.events, "ci-failing", s.repoName);
-      const dismissed = input.reasonsDismissedAt !== null && (since === null || since <= input.reasonsDismissedAt);
+      const dismissed = [input.reasonsDismissedAt, input.ciDismissedAt[s.repoName]].some(
+        (at) => at != null && (since === null || since <= at),
+      );
       if (!dismissed) reasons.push({ kind: "ci-failing", repoName: s.repoName, since });
     }
     if (s.mergeable === "CONFLICTING") {
@@ -84,5 +88,15 @@ export function planPrInbox(input: PrInboxInput): PrInboxPlan {
     }
   }
 
-  return { entries, settledOnGitHub: comments.map((e) => e.url!).filter((url) => settled.has(url)), reasons };
+  // Taken in while gh could not say whose they are.
+  const own = input.self === null ? [] : input.events.filter((e) => e.kind === "comment" && e.author === input.self);
+
+  return {
+    entries: input.self === null ? [] : entries,
+    settledOnGitHub: [
+      ...comments.filter((e) => settled.has(e.url!)).map((e) => e.url!),
+      ...own.flatMap((e) => (e.url ? [e.url] : [])),
+    ],
+    reasons,
+  };
 }

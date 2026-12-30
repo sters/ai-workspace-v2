@@ -29,6 +29,7 @@ function parseFilter(params: URLSearchParams): OperationListFilter {
       (o): o is "completed" | "failed" => o === "completed" || o === "failed",
     ),
     workspace: params.get("q")?.trim() || undefined,
+    exactWorkspace: params.get("workspace") || undefined,
   };
 }
 
@@ -36,6 +37,7 @@ function matches(op: OperationListItem, filter: OperationListFilter): boolean {
   return (
     (!filter.types || filter.types.includes(op.type)) &&
     (!filter.statuses || filter.statuses.includes(op.status as "completed" | "failed")) &&
+    (!filter.exactWorkspace || op.workspace === filter.exactWorkspace) &&
     (!filter.workspace || op.workspace.toLowerCase().includes(filter.workspace.toLowerCase()))
   );
 }
@@ -49,10 +51,7 @@ export function GET(request: Request) {
 
     // Fast path: only return in-memory running operations (no disk I/O)
     if (status === "running") {
-      let running = getOperationSummaries().filter((op) => op.status === "running" && matches(op, filter));
-      if (workspace) {
-        running = running.filter((op) => op.workspace === workspace);
-      }
+      const running = getOperationSummaries().filter((op) => op.status === "running" && matches(op, filter));
       running.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
       return Response.json(running);
     }
@@ -65,10 +64,7 @@ export function GET(request: Request) {
       const inMemoryIds = new Set(finishedInMemory.map((op) => op.id));
       const inMemory = finishedInMemory.filter((op) => matches(op, filter));
       const stored = listRecentFinishedOperations(limit, filter).filter((op) => !inMemoryIds.has(op.id));
-      let merged: OperationListItem[] = [...inMemory, ...stored];
-      if (workspace) {
-        merged = merged.filter((op) => op.workspace === workspace);
-      }
+      const merged: OperationListItem[] = [...inMemory, ...stored];
       merged.sort((a, b) => {
         const at = new Date(a.completedAt ?? a.startedAt).getTime();
         const bt = new Date(b.completedAt ?? b.startedAt).getTime();

@@ -5,7 +5,8 @@ import { Card } from "@/components/shared/containers/card";
 import { Button } from "@/components/shared/buttons/button";
 import { PageHeader } from "@/components/shared/feedback/page-header";
 import { StatusText } from "@/components/shared/feedback/status-text";
-import { fetcher, postJson } from "@/lib/api";
+import { showToast } from "@/components/shared/feedback/toast";
+import { fetcher, postJson, refusalReason } from "@/lib/api";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { whilePending } from "@/lib/while-pending";
 
@@ -136,7 +137,8 @@ export default function ChatStartPromptsPage() {
             initial={{ title: "", content: "" }}
             submitLabel="Create"
             onSubmit={async (value) => {
-              await postJson("/api/chat-start-prompts", value);
+              const res = await postJson("/api/chat-start-prompts", value);
+              if (!res.ok) return showToast(refusalReason(res.error), "error");
               await mutate();
               setCreating(false);
             }}
@@ -161,7 +163,8 @@ export default function ChatStartPromptsPage() {
                 initial={prompt}
                 submitLabel="Update"
                 onSubmit={async (value) => {
-                  await postJson("/api/chat-start-prompts/update", { id: prompt.id, ...value });
+                  const res = await postJson("/api/chat-start-prompts/update", { id: prompt.id, ...value });
+                  if (!res.ok) return showToast(refusalReason(res.error), "error");
                   await mutate();
                   setEditingId(null);
                 }}

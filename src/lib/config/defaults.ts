@@ -61,24 +61,43 @@ export const CONFIG_DEFAULTS: AppConfig = {
   },
 };
 
-/** All valid OperationType values. Used by migration to recognize sub-sections. */
-export const OPERATION_TYPE_NAMES: ReadonlySet<string> = new Set<OperationType>([
-  "init",
-  "execute",
-  "review",
-  "create-pr",
-  "update-todo",
-  "update-readme",
-  "create-todo",
-  "delete",
-  "workspace-prune",
-  "operation-prune",
-  "mcp-auth",
-  "claude-login",
-  "batch",
-  "autonomous",
-  "search",
-]);
+// A record rather than a list, so a new type cannot be left out.
+const OPERATION_TYPES: Record<OperationType, true> = {
+  init: true,
+  "init-from-pr": true,
+  execute: true,
+  review: true,
+  "create-pr": true,
+  "update-todo": true,
+  "update-readme": true,
+  "add-repository": true,
+  "validate-pr-comments": true,
+  "check-pr-triage": true,
+  "post-review-findings": true,
+  "resolve-base-conflicts": true,
+  "plan-verification": true,
+  verify: true,
+  "create-todo": true,
+  delete: true,
+  "workspace-prune": true,
+  "operation-prune": true,
+  "mcp-auth": true,
+  "claude-login": true,
+  batch: true,
+  autonomous: true,
+  search: true,
+  discovery: true,
+  "aggregate-suggestions": true,
+  "prune-suggestions": true,
+  "harvest-lessons": true,
+  "plan-scheduled-task": true,
+  "scheduled-task": true,
+  "draft-inbox-reply": true,
+  "slack-chat": true,
+};
+
+/** All valid OperationType values. Used to recognize per-operation sub-sections. */
+export const OPERATION_TYPE_NAMES: ReadonlySet<string> = new Set(Object.keys(OPERATION_TYPES));
 
 /** Setting keys that can be overridden per operation type. */
 export const OVERRIDABLE_SETTINGS_KEYS = new Set<keyof OperationTypeSettings>([

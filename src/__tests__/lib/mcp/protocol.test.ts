@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "bun:test";
 import z from "zod";
-import { handleMcpMessage, isLocalOrigin, type McpTool } from "@/lib/mcp/protocol";
+import { handleMcpMessage, type McpTool } from "@/lib/mcp/protocol";
 
 const echo: McpTool = {
   name: "echo",
@@ -97,19 +97,5 @@ describe("handleMcpMessage", () => {
   it("rejects a message that is not JSON-RPC", async () => {
     const res = await handleMcpMessage({ hello: "world" }, tools);
     expect(res).toMatchObject({ id: null, error: { code: -32600 } });
-  });
-});
-
-describe("isLocalOrigin", () => {
-  it.each([
-    [null, true],
-    ["http://localhost:3741", true],
-    ["http://127.0.0.1:3741", true],
-    ["http://[::1]:3741", true],
-    ["https://evil.example.com", false],
-    ["http://localhost.evil.example.com", false],
-    ["not a url", false],
-  ])("%s → %s", (origin, expected) => {
-    expect(isLocalOrigin(origin)).toBe(expected);
   });
 });

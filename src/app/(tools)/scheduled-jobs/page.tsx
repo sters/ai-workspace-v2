@@ -62,8 +62,14 @@ function formatTime(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString() : "—";
 }
 
+/** How often a list with nothing running is read; it is the task's whole history each time. */
+const IDLE_REFRESH_MS = 60_000;
+
+/** Runs filed under `label`, read every `refreshMs` while one is going. */
 function OperationList({ label, limit, refreshMs }: { label: string; limit: number; refreshMs: number }) {
-  const { data, mutate } = useSWR<OperationListItem[]>(runsKey(label), fetcher, { refreshInterval: refreshMs });
+  const { data, mutate } = useSWR<OperationListItem[]>(runsKey(label), fetcher, {
+    refreshInterval: (latest) => (latest?.some((op) => op.status === "running") ? refreshMs : IDLE_REFRESH_MS),
+  });
   const items = (data ?? []).slice(0, limit);
   if (items.length === 0) return <StatusText>No runs yet.</StatusText>;
   return (
@@ -78,6 +84,7 @@ function OperationList({ label, limit, refreshMs }: { label: string; limit: numb
             await mutate();
           }}
           defaultExpanded={false}
+          viewHref={`/operations/${op.id}`}
         />
       ))}
     </div>
@@ -451,6 +458,14 @@ function ProposedUpdate({ task, onResolve }: { task: ScheduledTask; onResolve: (
   );
 }
 
+/** A step pinned to a model `claude.models` no longer names runs on the default, and is saved as that. */
+function withListedModels<T extends { steps: ScheduledTaskStep[] }>(task: T, models: string[]): T {
+  return {
+    ...task,
+    steps: task.steps.map((s) => (s.model && !models.includes(s.model) ? { ...s, model: null } : s)),
+  };
+}
+
 function errorMessage(res: { ok: false; error: string }): string {
   try {
     const parsed = JSON.parse(res.error) as { error?: unknown };
@@ -486,7 +501,11 @@ export default function ScheduledTasksPage() {
   }
 
   async function toggle(task: ScheduledTask) {
-    await postJson("/api/scheduled-tasks/update", { ...task, enabled: !task.enabled });
+    const res = await postJson("/api/scheduled-tasks/update", {
+      ...withListedModels(task, models),
+      enabled: !task.enabled,
+    });
+    if (!res.ok) setNotice(errorMessage(res));
     await mutate();
   }
 
@@ -505,7 +524,8 @@ export default function ScheduledTasksPage() {
 
   async function handleDelete(task: ScheduledTask) {
     if (!confirm(`Delete "${task.title}"?`)) return;
-    await postJson("/api/scheduled-tasks/delete", { id: task.id });
+    const res = await postJson("/api/scheduled-tasks/delete", { id: task.id });
+    if (!res.ok) setNotice(errorMessage(res));
     await mutate();
   }
 
@@ -530,11 +550,12 @@ export default function ScheduledTasksPage() {
       />
 
       <PlanForm
-        onPlanned={() =>
+        onPlanned={() => {
           setNotice(
             "Planning started. When it finishes, a new task appears below, disabled, or an existing one shows a proposed update.",
-          )
-        }
+          );
+          void mutateKey(runsKey(PLAN_LABEL));
+        }}
       />
 
       {notice && <StatusText>{notice}</StatusText>}
@@ -561,7 +582,7 @@ export default function ScheduledTasksPage() {
           editingId === task.id ? (
             <TaskForm
               key={task.id}
-              initial={task}
+              initial={withListedModels(task, models)}
               models={models}
               isNew={false}
               submitLabel="Update"

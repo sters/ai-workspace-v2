@@ -4,7 +4,7 @@ import type { SchedulerDeps } from "./scheduler";
 const RUN_LABEL = /^scheduled-task-(\d+)$/;
 
 /**
- * Scheduler dependencies for the worker process. Operations live in the Next
+ * Scheduler dependencies for the worker process. Operations live in the web
  * server's memory, so the worker asks it which tasks are running (once per
  * tick) and has it start runs.
  */
@@ -33,12 +33,6 @@ export async function createServerDeps(baseUrl: string): Promise<SchedulerDeps> 
   };
 }
 
-/**
- * The worker's scheduler dependencies: `command` tasks go to `commands`, which
- * runs them in the worker; `workflow` tasks to the web server, asked only on a
- * tick where one is due. An unreachable server fails only the workflow tasks'
- * starts, which leaves them due.
- */
 function unreachable(err: unknown): SchedulerDeps {
   return {
     isRunning: () => false,
@@ -48,6 +42,12 @@ function unreachable(err: unknown): SchedulerDeps {
   };
 }
 
+/**
+ * The worker's scheduler dependencies: `command` tasks go to `commands`, which
+ * runs them in the worker; `workflow` tasks to the web server, asked only on a
+ * tick where one is due. An unreachable server fails only the workflow tasks'
+ * starts, which leaves them due.
+ */
 export function createWorkerDeps(baseUrl: string, commands: SchedulerDeps) {
   return async (candidates: ScheduledTask[]): Promise<SchedulerDeps> => {
     const server = candidates.some((t) => t.kind === "workflow")

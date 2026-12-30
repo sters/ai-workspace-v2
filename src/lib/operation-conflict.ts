@@ -1,8 +1,7 @@
 import type { OperationType } from "@/types/operation";
 
-/** Operations whose `workspace` is a label (`deep-search`, `mcp:<server>`, …) rather than a workspace. */
+/** Operations whose `workspace` is a label (`deep-search`, `mcp:<server>`, …) rather than a workspace. `init` is not one: it has none until it creates it, then holds that. */
 const NON_WORKSPACE_TYPES: ReadonlySet<OperationType> = new Set<OperationType>([
-  "init",
   "mcp-auth",
   "claude-login",
   "search",

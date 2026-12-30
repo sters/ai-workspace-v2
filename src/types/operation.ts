@@ -122,6 +122,8 @@ export interface OperationListFilter {
   statuses?: ("completed" | "failed")[];
   /** Part of the workspace name, case-insensitive. */
   workspace?: string;
+  /** The whole workspace name. */
+  exactWorkspace?: string;
 }
 
 /**

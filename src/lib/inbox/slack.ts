@@ -14,6 +14,8 @@ import {
   deleteInboxEntry,
   findInboxItemId,
   rememberSlackThread,
+  setInboxItemDraft,
+  setInboxItemMeta,
   settleInboxEntries,
   updateInboxEntryBody,
   upsertInboxItem,
@@ -148,7 +150,11 @@ export function applySlackAction(action: SlackInboxAction, details: SlackActionD
   if (action.kind === "mine") {
     rememberSlackThread(action.channel, action.threadTs, now.toISOString());
     const id = findInboxItemId("slack", action.itemKey);
-    if (id !== null) settleInboxEntries(id, { settledBy: "reply", upTo: slackTsToIso(action.ts) }, now);
+    if (id !== null) {
+      settleInboxEntries(id, { settledBy: "reply", upTo: slackTsToIso(action.ts) }, now);
+      // A draft of the reply they have now written themselves.
+      setInboxItemDraft(id, null, null);
+    }
     return;
   }
   if (action.kind === "delete") {
@@ -156,17 +162,18 @@ export function applySlackAction(action: SlackInboxAction, details: SlackActionD
     if (id !== null) deleteInboxEntry(id, action.key);
     return;
   }
+  const meta = {
+    channel: action.channel,
+    channelType: action.channelType,
+    ...(action.threadTs && { threadTs: action.threadTs }),
+  };
   const id = upsertInboxItem({
     source: "slack",
     key: action.itemKey,
     section: action.section,
     title: details?.title ?? action.channel,
     url: details?.itemUrl ?? null,
-    meta: {
-      channel: action.channel,
-      channelType: action.channelType,
-      ...(action.threadTs && { threadTs: action.threadTs }),
-    },
+    meta,
   });
   const added = addInboxEntry(id, {
     ...action.entry,
@@ -175,5 +182,8 @@ export function applySlackAction(action: SlackInboxAction, details: SlackActionD
     state: "open",
     settledBy: null,
   });
-  if (!added) updateInboxEntryBody(id, action.entry.key, action.entry.body);
+  // A DM is one item for good, and a reply belongs where its latest message is:
+  // in that message's thread, or at the end of the DM.
+  if (added) setInboxItemMeta(id, meta);
+  else updateInboxEntryBody(id, action.entry.key, action.entry.body);
 }

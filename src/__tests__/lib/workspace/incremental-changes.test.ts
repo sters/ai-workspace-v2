@@ -54,6 +54,14 @@ describe("getIncrementalChanges", () => {
     expect(await getIncrementalChanges(repo, "main", "0".repeat(40))).toBeNull();
   });
 
+  it("sees a change to a file whose name is not ASCII", async () => {
+    const since = commit("日本語.md", "a\n", "add");
+    commit("日本語.md", "b\n", "change");
+    const changes = await getIncrementalChanges(repo, "main", since);
+    expect(changes?.hasChanges).toBe(true);
+    expect(changes?.changedFiles).toContain("日本語.md");
+  });
+
   it("returns null for an empty sha", async () => {
     commit("a.txt", "a\n", "add a");
     expect(await getIncrementalChanges(repo, "main", "")).toBeNull();

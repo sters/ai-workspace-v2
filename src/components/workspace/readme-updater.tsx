@@ -25,18 +25,18 @@ export function ReadmeUpdater({ workspaceName, workspacePath }: { workspaceName:
           label="Interject + restart"
           placeholder={PLACEHOLDER}
           disabled={false}
-          onSubmit={(instruction) => {
-            startAndNavigate("update-readme", { workspace: workspacePath, instruction, interject: "true" });
-          }}
+          onSubmit={(instruction) =>
+            startAndNavigate("update-readme", { workspace: workspacePath, instruction, interject: "true" })
+          }
         />
       ) : (
         <UpdateForm
           label="Start autonomous"
           placeholder={PLACEHOLDER}
           disabled={isUpdateReadmeRunning}
-          onSubmit={(instruction) => {
-            startAndNavigate("update-readme", { workspace: workspacePath, instruction, startAutonomous: "true" });
-          }}
+          onSubmit={(instruction) =>
+            startAndNavigate("update-readme", { workspace: workspacePath, instruction, startAutonomous: "true" })
+          }
           batchItems={(instruction) => [
             {
               label: "Update README only",

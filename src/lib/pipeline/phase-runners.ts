@@ -113,6 +113,8 @@ export async function runGroupPhase(
   const groupSem = new Semaphore(getMaxGroupConcurrency());
   const groupPromises = phase.children.map(async (child, j) => {
     return groupSem.run(async () => {
+      // Out of time or cancelled while this one waited for its turn.
+      if (managed.abortController.signal.aborted) return false;
       const childId = `${operationId}-phase-${phaseIndex}-child-${j}`;
       (managed.operation.children ??= []).push({ id: childId, label: child.label, status: "running" });
       const model = resolveModel(managed.operation.type, child.stepType, child.model);

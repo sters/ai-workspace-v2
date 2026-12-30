@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { SWRConfig } from "swr";
+import { SWRConfig, useSWRConfig } from "swr";
 import type { ReactNode } from "react";
 import { usePullRequests } from "@/hooks/use-workspace";
 
@@ -60,6 +60,16 @@ describe("usePullRequests", () => {
     act(() => releaseGadgets());
     await waitFor(() => expect(result.current.problems).toHaveLength(1));
     expect(result.current.repos.every((r) => !r.isLoading)).toBe(true);
+  });
+
+  it("keeps a read that is still out when the list is read again meanwhile", async () => {
+    const { result } = renderHook(() => ({ prs: usePullRequests("feat"), swr: useSWRConfig() }), { wrapper });
+    await waitFor(() => expect(result.current.prs.pullRequests).toHaveLength(1));
+
+    await act(() => result.current.swr.mutate(LIST_URL));
+    act(() => releaseGadgets());
+
+    await waitFor(() => expect(result.current.prs.problems).toHaveLength(1));
   });
 
   it("asks every repository past the server cache on Refresh", async () => {

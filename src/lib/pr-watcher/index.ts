@@ -8,9 +8,11 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
+import { getDb } from "@/lib/db/connection";
 import { getArchivedNameSet } from "@/lib/db/archives";
 import {
   addInboxEntry,
+  ciDismissals,
   findInboxItemId,
   getInboxItem,
   reopenFailedInboxEntries,
@@ -67,12 +69,13 @@ export async function listWatchTargets(): Promise<WatchTarget[]> {
 /**
  * Read one worktree's PR and record what changed. `pr` is the PR when it is
  * open and was read in full, else null (no PR, merged or closed, or a partial read).
+ * `failed` tells a read that said nothing from a branch that has no PR.
  */
 export async function observeRepoPr(
   workspace: string,
   repo: WorkspaceRepo,
   read: typeof readRepoPullRequest = readRepoPullRequest,
-): Promise<{ pr: WorkspacePullRequest | null; events: number }> {
+): Promise<{ pr: WorkspacePullRequest | null; events: number; failed?: boolean }> {
   const prev = getPrSnapshot(workspace, repo.repoName);
   if (prev && TERMINAL_STATES.has(prev.state)) return { pr: null, events: 0 };
   return recordPrRead(workspace, await read(repo));
@@ -85,15 +88,26 @@ export async function observeRepoPr(
 export async function recordPrRead(
   workspace: string,
   result: RepoPullRequestRead,
-): Promise<{ pr: WorkspacePullRequest | null; events: number }> {
+): Promise<{ pr: WorkspacePullRequest | null; events: number; failed?: boolean }> {
   // A PR read without its threads and CI would look like every check vanished.
-  if (!result.pr || result.problem) return { pr: null, events: 0 };
+  const { pr } = result;
+  if (!pr || result.problem) {
+    return { pr: null, events: 0, failed: !/no pull requests found/i.test(result.problem?.reason ?? "") };
+  }
 
-  const prev = getPrSnapshot(workspace, result.pr.repoName);
-  const { events, snapshot } = observePr(prev, result.pr, workspace, new Date().toISOString(), await ghLogin());
-  savePrObservation(snapshot, events);
+  // Compared and saved in one go: the watcher and a tab's read are different
+  // processes, and both comparing against one snapshot record its events twice.
+  const self = await ghLogin();
+  const events = getDb()
+    .transaction(() => {
+      const prev = getPrSnapshot(workspace, pr.repoName);
+      const observed = observePr(prev, pr, workspace, new Date().toISOString(), self);
+      savePrObservation(observed.snapshot, observed.events);
+      return observed.events;
+    })
+    .immediate();
   await syncPrInbox(workspace);
-  return { pr: TERMINAL_STATES.has(result.pr.state) ? null : result.pr, events: events.length };
+  return { pr: TERMINAL_STATES.has(pr.state) ? null : pr, events: events.length };
 }
 
 /**
@@ -132,12 +146,15 @@ export async function readBaseSha(worktreePath: string, base: string): Promise<s
 
 let selfLogin: Promise<string | null> | undefined;
 
+/** How long a failed login read stands, so polled pages do not start one `gh` per workspace each time. */
+const LOGIN_RETRY_MS = 60_000;
+
 /** The gh user's login, read once per process; null when gh cannot say. */
 export function ghLogin(): Promise<string | null> {
   selfLogin ??= execArgs(["gh", "api", "user", "--jq", ".login"]).then(
     (out) => out.trim() || null,
     () => {
-      selfLogin = undefined;
+      setTimeout(() => (selfLogin = undefined), LOGIN_RETRY_MS).unref();
       return null;
     },
   );
@@ -176,13 +193,15 @@ export async function syncPrInbox(
   if (getArchivedNameSet().has(workspace)) return { item: null, snapshots };
 
   const existingId = findInboxItemId("pr", workspace);
+  const existing = existingId === null ? null : getInboxItem(existingId);
   const plan = planPrInbox({
     snapshots,
     events: listPrEvents(workspace),
     self: await ghLogin(),
     legacyHandledAt: getPrHandledAt(workspace),
     legacyAddressed: listAddressedTriageComments(workspace),
-    reasonsDismissedAt: existingId ? getInboxItem(existingId)!.reasonsDismissedAt : null,
+    reasonsDismissedAt: existing?.reasonsDismissedAt ?? null,
+    ciDismissedAt: existing ? ciDismissals(existing) : {},
   });
   if (existingId === null && plan.entries.length === 0 && plan.reasons.length === 0) return { item: null, snapshots };
 

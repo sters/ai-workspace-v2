@@ -23,8 +23,8 @@ import {
   README_CLARITY_STOP_PREFIX,
 } from "@/lib/templates/prompts/readme-clarity-gate";
 import { prepareCriteriaFeasibility } from "./actions/criteria-feasibility";
-import { getWorkspaceDir, getOperationConfig } from "@/lib/config";
-import { executePhaseBudgetMs, ROUTINE_BATCH_COUNT } from "@/lib/pipeline/constants";
+import { getWorkspaceDir } from "@/lib/config";
+import { CYCLE_BUDGETS_MS, executeCycleBudgetMs } from "@/lib/pipeline/constants";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
 import { appendKnownFindings, normalizeKnownFindingKind, readKnownFindings } from "@/lib/workspace/known-findings";
 import type { KnownFinding } from "@/lib/workspace/known-findings";
@@ -39,33 +39,6 @@ import type { WorkspaceRepo } from "@/types/workspace";
 const DEFAULT_MAX_LOOPS = 3;
 
 const DEFAULT_UPDATE_TODO_INSTRUCTION = "Update TODO item statuses to reflect current implementation progress.";
-
-/**
- * Wall-clock budgets for the cycle phases.
- *
- * `runSubPhases` ignores the sub-phases' own `timeoutMs`, so the budget here is the
- * only one that applies and has to cover every sub-phase end to end.
- *
- * Keep them generous: a phase that finishes early just proceeds, while one that
- * times out is retried from scratch on the same budget, up to `maxRetries` times.
- */
-const CYCLE_BUDGETS_MS = {
-  /** `review.ts`: reviewer group (scales with repo count) + constraints (10min) + collect (20min). */
-  review: 45 * 60 * 1000,
-  /** One `autonomous-gate` child over the review summary. */
-  gate: 10 * 60 * 1000,
-  /** `update-todo.ts`: one updater child. */
-  updateTodo: 30 * 60 * 1000,
-} as const;
-
-/**
- * Execute's budget is derived rather than listed above, because it depends on
- * the configured `batchSize` and must not be tighter than what `execute.ts`
- * sizes itself for. Read at build time so a configured `batchSize` is reflected.
- */
-function executeCycleBudgetMs(): number {
-  return executePhaseBudgetMs(ROUTINE_BATCH_COUNT, getOperationConfig("execute").batchSize);
-}
 
 interface AutonomousGateResult {
   shouldLoop: boolean;
@@ -306,14 +279,6 @@ export function buildAutonomousPipeline(input: {
   interactionLevel?: InteractionLevel;
   repo?: string;
   maxLoops?: number;
-  /** For resume: pre-generate cycle phases matching the saved structure. */
-  resumeCycles?: { cycle: number; hasUpdateTodo: boolean }[];
-  /** For resume: append a Create PR phase to match the saved phase structure. */
-  resumeWithCreatePr?: boolean;
-  /** For resume: prepend the Ensure repositories phase if it was in the saved structure. */
-  resumeWithEnsureRepos?: boolean;
-  /** For resume: prepend the Ensure TODOs phase if it was in the saved structure. */
-  resumeWithEnsureTodos?: boolean;
 }): PipelinePhase[] {
   const { startWith, description, workspace, instruction, draft, interactionLevel, repo } = input;
   const maxLoops = input.maxLoops ?? DEFAULT_MAX_LOOPS;
@@ -321,8 +286,7 @@ export function buildAutonomousPipeline(input: {
   const skip = { skipAskUserQuestion: true } as const;
   const gateHistory: { cycle: number; reason: string; fixableIssues: string[] }[] = [];
   // The repositories later cycles still plan, execute and review, by worktree
-  // directory; undefined means every one `repo` selects. Only a gate narrows it,
-  // so a resumed run, which has no verdict yet, starts over at every repository.
+  // directory; undefined means every one `repo` selects. Only a gate narrows it.
   let unfinished: string[] | undefined;
   // Repositories a gate found finished, with the review that last read them —
   // no later review does, so the gate is handed that one's reports instead.
@@ -330,7 +294,7 @@ export function buildAutonomousPipeline(input: {
   // For a fresh `init` run, gate the first cycle behind a README clarity check
   // instead of queueing it upfront: the check appends the cycle only when the
   // drafted README is a clear enough "done" contract to implement autonomously.
-  const initClarityGated = startWith === "init" && !input.resumeCycles;
+  const initClarityGated = startWith === "init";
 
   function buildEnsureRepositoriesPhase(): PipelinePhase {
     return {
@@ -459,13 +423,8 @@ export function buildAutonomousPipeline(input: {
     }
   } else {
     // Prepend salvage phases for non-init paths.
-    // On resume, only include them if the saved phase structure had them.
-    if (!input.resumeCycles || input.resumeWithEnsureRepos) {
-      phases.push(buildEnsureRepositoriesPhase());
-    }
-    if (!input.resumeCycles || input.resumeWithEnsureTodos) {
-      phases.push(buildEnsureTodosPhase());
-    }
+    phases.push(buildEnsureRepositoriesPhase());
+    phases.push(buildEnsureTodosPhase());
   }
 
   if (startWith === "update-todo") {
@@ -809,17 +768,7 @@ export function buildAutonomousPipeline(input: {
   }
 
   // Start with cycle 1 — subsequent cycles are appended dynamically by gate logic.
-  // For resume, pre-generate all cycle phases so the resumeFrom index is valid.
-  if (input.resumeCycles) {
-    for (const { cycle, hasUpdateTodo } of input.resumeCycles) {
-      phases.push(buildCycleExecutePhase(cycle));
-      phases.push(buildCycleReviewPhase(cycle));
-      phases.push(buildCycleGatePhase(cycle));
-      if (hasUpdateTodo) {
-        phases.push(buildCycleUpdateTodoPhase(cycle, []));
-      }
-    }
-  } else if (!initClarityGated) {
+  if (!initClarityGated) {
     // No feasibility judge here: a run starting from execute / update-todo
     // re-reads a contract already judged where it was written (the init path's
     // clarity gate, or an `update-readme` operation), whose verdict is already
@@ -830,11 +779,6 @@ export function buildAutonomousPipeline(input: {
   }
   // When initClarityGated, the README clarity gate appends cycle 1 (or stops
   // the run and recommends update-readme) after the README is drafted.
-
-  // For resume: if "Create PR" was dynamically appended before crash, include it
-  if (input.resumeWithCreatePr) {
-    phases.push(buildCreatePrPhase());
-  }
 
   return phases;
 }

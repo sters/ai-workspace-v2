@@ -179,6 +179,27 @@ describe("watch scheduler", () => {
     expect(await widgetsReadsAt([32, 35, 39, 40, 44])).toEqual([]);
   });
 
+  it("asks again soon about an open PR it could not read", async () => {
+    const s = setup({ widgets: pr(widgets, 1), gadgets: null });
+    await s.scheduler.tick(0);
+    s.notify([{ repo: "acme/widgets", pr: 1 }]);
+    s.read.mockImplementationOnce(async () => ({ problem: { repoName: "widgets", reason: "HTTP 502" } }));
+    expect(await s.tickReads(1 * MIN)).toEqual(["widgets"]);
+    expect(await s.tickReads(2 * MIN)).toEqual(["widgets"]);
+    expect(await s.tickReads(3 * MIN)).toEqual([]);
+  });
+
+  it("asks for the same notifications again after a read of them failed", async () => {
+    const s = setup({ widgets: pr(widgets, 1), gadgets: null });
+    const asked: string[] = [];
+    s.deps.notified = async (since) => {
+      asked.push(since);
+      throw new Error("offline");
+    };
+    for (const minute of [0, 1, 2, 3]) await s.scheduler.tick(minute * MIN);
+    expect(new Set(asked).size).toBe(1);
+  });
+
   it("caps the backoff interval", async () => {
     const s = setup({ widgets: pr(widgets, 1, { checks: pending }), gadgets: null });
     await s.tickReads(0);

@@ -1,4 +1,5 @@
-import { handleMcpMessage, isLocalOrigin } from "@/lib/mcp/protocol";
+import { handleMcpMessage } from "@/lib/mcp/protocol";
+import { isLocalOrigin } from "@/lib/web/origin";
 import { MCP_TOOLS } from "./tools";
 
 export async function POST(request: Request) {

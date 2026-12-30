@@ -11,6 +11,7 @@
  * store file has one writer.
  */
 
+import { READ_ONLY_TOOLS } from "@/lib/claude/read-only-tools";
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
 import { findInboxItemId, noteInboxEntry } from "@/lib/db/inbox";
@@ -168,7 +169,7 @@ export function buildValidatePrCommentsPipeline(input: {
           // otherwise generate, so listing only these leaves the validator unable
           // to write. Read / Grep / Glob need no grant, and `gh` is narrowed to
           // `pr view` so no `gh api` mutation is reachable.
-          allowedTools: ["Bash(git:*)", "Bash(gh pr view:*)"],
+          allowedTools: [...READ_ONLY_TOOLS, "Bash(gh pr view:*)"],
           jsonSchema: PR_COMMENT_VALIDATION_SCHEMA as unknown as Record<string, unknown>,
           stepType: STEP_TYPES.VALIDATE_PR_COMMENT,
           appendSystemPromptFile: systemPromptFile,

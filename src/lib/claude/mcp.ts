@@ -1,3 +1,4 @@
+import { parseJsonlChunk } from "./jsonl";
 import path from "node:path";
 import os from "node:os";
 import { runClaudeCommand, spawnClaude } from "./cli";
@@ -187,12 +188,10 @@ export async function getMcpTools(): Promise<McpServerTools[]> {
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-      const result = Bun.JSONL.parseChunk(buffer);
-      if (result.read > 0) {
-        buffer = buffer.slice(result.read);
-      }
+      const chunk = parseJsonlChunk<StreamEvent>(buffer);
+      buffer = chunk.rest;
 
-      for (const parsed of result.values as StreamEvent[]) {
+      for (const parsed of chunk.values) {
         if (parsed.type === "system" && parsed.subtype === "init" && Array.isArray(parsed.tools)) {
           proc.kill();
           return parseMcpToolsFromInitEvent(parsed.tools);

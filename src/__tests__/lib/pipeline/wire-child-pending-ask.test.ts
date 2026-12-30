@@ -3,11 +3,22 @@ import type { ClaudeProcess } from "@/types/claude";
 import type { OperationEvent } from "@/types/operation";
 import type { ManagedOperation } from "@/lib/pipeline/types";
 import { wireChild } from "@/lib/pipeline/wire-child";
-import { emitEvent } from "@/lib/pipeline/events";
+import { submitAnswer } from "@/lib/pipeline/controls";
+import { emitEvent, markComplete } from "@/lib/pipeline/events";
+import { operations } from "@/lib/pipeline/store";
+
+const { appendEvents } = vi.hoisted(() => ({ appendEvents: vi.fn() }));
 
 vi.mock("@/lib/db", () => ({
   bufferEvent: vi.fn(),
   stopAutoFlush: vi.fn(),
+  appendEvents,
+  getOperation: vi.fn(),
+  updateOperationStatus: vi.fn(),
+}));
+
+vi.mock("@/lib/operation-store", () => ({
+  writeOperationLog: vi.fn(),
 }));
 
 vi.mock("@/lib/web-push", () => ({
@@ -111,6 +122,30 @@ describe("wireChild — hasPendingAsk lifecycle", () => {
     await done;
 
     expect(managed.hasPendingAsk).toBe(false);
+  });
+
+  it("stays pending while another child's question is unanswered", () => {
+    const managed = makeManaged();
+    operations.set("op-1", managed);
+    const answers = { process: { submitAnswer: (id: string) => id === "a" } as unknown as ClaudeProcess };
+    managed.childProcesses.set("c1", { ...answers, childLabel: "one" });
+    emitEvent(managed, { ...askEvent("a"), childLabel: "one" });
+    emitEvent(managed, { ...askEvent("b"), childLabel: "two" });
+
+    expect(submitAnswer("op-1", "a", { q: "yes" })).toBe(true);
+    expect(managed.hasPendingAsk).toBe(true);
+    // Not a live question any more: the stale one is dismissed.
+    expect(submitAnswer("op-1", "b", { q: "yes" })).toBe(false);
+    expect(managed.hasPendingAsk).toBe(false);
+    operations.delete("op-1");
+  });
+
+  it("stores what arrives after the operation ended, without keeping it in memory", () => {
+    const managed = makeManaged();
+    markComplete(managed, false);
+    emitEvent(managed, { ...completeEvent(143), childLabel: "one" });
+    expect(managed.events).toEqual([]);
+    expect(appendEvents).toHaveBeenCalledTimes(1);
   });
 
   it("keeps hasPendingAsk for a later-cycle ask when an earlier cycle reused the same childLabel and finished", async () => {

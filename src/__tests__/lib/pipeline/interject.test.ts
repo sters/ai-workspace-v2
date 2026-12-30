@@ -183,6 +183,23 @@ describe("scheduleAutonomousRekick", () => {
 });
 
 describe("scheduleAutonomousRekick startWith", () => {
+  it("waits for the operation itself, and leaves the draft choice open when none was made", async () => {
+    let listener: ((event: { type: string; data: string; childLabel?: string }) => void) | undefined;
+    mockSubscribeToOperation.mockImplementation((_id, l) => {
+      listener = l;
+      return () => {};
+    });
+    scheduleAutonomousRekick("update-op", "ws-a", { instruction: "re-plan" });
+
+    listener!({ type: "complete", data: JSON.stringify({ exitCode: 0 }), childLabel: "Update TODOs" });
+    await flushPromises();
+    expect(mockBuildAutonomousPipeline).not.toHaveBeenCalled();
+
+    listener!({ type: "complete", data: JSON.stringify({ exitCode: 0 }) });
+    await flushPromises();
+    expect(mockBuildAutonomousPipeline.mock.calls[0][0].draft).toBeUndefined();
+  });
+
   it("restarts from the requested step", async () => {
     let listener: ((event: { type: string; data: string }) => void) | undefined;
     mockSubscribeToOperation.mockImplementation((_id, l) => {

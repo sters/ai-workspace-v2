@@ -127,9 +127,14 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
         const retryInfo = attempt > 0 ? { retryAttempt: attempt, maxRetries } : undefined;
         emitPhaseUpdate(managed, i, phaseLabel, "running", retryInfo);
 
-        // Per-phase, so a timeout does not abort the shared managed.abortController.
+        // A phase reads its signal from managed.abortController, so swap in one of
+        // its own: a timeout then ends this attempt and not the operation. A
+        // cancel aborts it too, and is passed on to the original afterwards.
         let timedOut = false;
-        const phaseAbortController = phase.kind === "function" ? new AbortController() : undefined;
+        const originalAbortController = managed.abortController;
+        const phaseAbortController = new AbortController();
+        if (originalAbortController.signal.aborted) phaseAbortController.abort();
+        managed.abortController = phaseAbortController;
 
         // A usage-limit wait and a question waiting on a person may overlap; both are credited.
         const totalPausedMs = () => usageLimitPausedMs(managed) + askPausedMs(managed);
@@ -145,9 +150,7 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           }
           timedOut = true;
           emitStatus(managed, `Phase ${phaseNum} timed out after ${timeoutMs}ms`, phaseExtra);
-          if (phase.kind === "function" && phaseAbortController) {
-            phaseAbortController.abort();
-          }
+          phaseAbortController.abort();
           // kill() sends SIGTERM and schedules SIGKILL after 5 seconds itself.
           for (const [, entry] of managed.childProcesses) {
             try {
@@ -158,21 +161,6 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           }
         };
         let timeoutTimer = setTimeout(onTimeout, timeoutMs);
-
-        // A function phase reads its signal from managed.abortController, so swap in one
-        // that fires on a user kill or on this phase's timeout, and restore it after.
-        const originalAbortController = managed.abortController;
-        if (phase.kind === "function" && phaseAbortController) {
-          const combinedController = new AbortController();
-          const abortCombined = () => combinedController.abort();
-          if (originalAbortController.signal.aborted) {
-            combinedController.abort();
-          } else {
-            originalAbortController.signal.addEventListener("abort", abortCombined, { once: true });
-            phaseAbortController.signal.addEventListener("abort", abortCombined, { once: true });
-          }
-          managed.abortController = combinedController;
-        }
 
         if (phase.kind === "function") {
           phaseSuccess = await runFunctionPhase(
@@ -190,9 +178,8 @@ export async function executePipelinePhases(params: ExecutePhasesParams): Promis
           phaseSuccess = await runGroupPhase(managed, phase, operationId, i, phases.length, phaseExtra);
         }
 
-        if (phase.kind === "function" && phaseAbortController) {
-          managed.abortController = originalAbortController;
-        }
+        managed.abortController = originalAbortController;
+        if (managed.cancelled) originalAbortController.abort();
 
         clearTimeout(timeoutTimer);
         if (timedOut) phaseSuccess = false;

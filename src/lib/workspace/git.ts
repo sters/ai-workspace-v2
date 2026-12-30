@@ -2,6 +2,7 @@ import { globScan, pathExists } from "@/lib/fs";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { getWorkspaceDir } from "../config";
+import { closeWorkspaceInbox } from "../db/inbox";
 import { exec, execArgs, repoDir } from "./helpers";
 import { isQuickCreateBuilding } from "./quick-create-progress";
 import type { WorkspaceRepo } from "@/types/workspace";
@@ -88,37 +89,14 @@ export async function commitWorkspaceSnapshot(workspaceName: string, message?: s
   if (!(await pathExists(path.join(wsPath, ".git")))) return false;
 
   try {
-    await exec(`git -C "${wsPath}" diff --quiet HEAD -- README.md`);
-    await exec(`git -C "${wsPath}" diff --cached --quiet -- README.md`);
-    try {
-      await exec(
-        `git -C "${wsPath}" diff --quiet HEAD -- . -- ':!github.com' ':!gitlab.com' ':!bitbucket.org' ':!tmp'`,
-      );
-    } catch {
-      /* has changes */
-    }
-  } catch {
-    /* has changes, proceed */
-  }
-
-  try {
     await exec(`git -C "${wsPath}" add README.md`);
   } catch {
     /* no README */
   }
   try {
-    await exec(`git -C "${wsPath}" add "TODO-*.md" 2>/dev/null || true`);
+    await exec(`git -C "${wsPath}" add "TODO-*.md"`);
   } catch {
     /* no TODOs */
-  }
-  const todoGlob = new Bun.Glob("TODO-*.md");
-  const todoFiles = await globScan(todoGlob, wsPath);
-  for (const f of todoFiles) {
-    try {
-      await exec(`git -C "${wsPath}" add "${f}"`);
-    } catch {
-      /* ignore */
-    }
   }
   // templates/ is gitignored, so only artifacts/ is staged besides README and TODOs.
   try {
@@ -138,7 +116,7 @@ export async function commitWorkspaceSnapshot(workspaceName: string, message?: s
   if (!commitMsg) {
     let completed = 0;
     let total = 0;
-    for (const f of todoFiles) {
+    for (const f of await globScan(new Bun.Glob("TODO-*.md"), wsPath)) {
       const content = await Bun.file(path.join(wsPath, f)).text();
       const lines = content.split("\n");
       for (const line of lines) {
@@ -162,6 +140,10 @@ export async function commitWorkspaceSnapshot(workspaceName: string, message?: s
 }
 
 export async function deleteWorkspace(workspaceName: string): Promise<void> {
+  // Anything else names the workspace directory itself, or something outside it.
+  if (workspaceName === "" || /^\.\.?$|[/\\]/.test(workspaceName)) {
+    throw new Error(`Invalid workspace name: "${workspaceName}"`);
+  }
   const wsPath = path.join(getWorkspaceDir(), workspaceName);
   if (!(await pathExists(wsPath))) {
     throw new Error(`Workspace directory not found: ${wsPath}`);
@@ -175,14 +157,17 @@ export async function deleteWorkspace(workspaceName: string): Promise<void> {
   const repoPaths: string[] = [];
   const repos = await listWorkspaceRepos(workspaceName);
   for (const repo of repos) {
-    const repoSource = path.join(repoDir(), repo.repoPath);
-    if (await pathExists(repoSource)) {
+    // `repo___alias` is another worktree of the clone at `repo`.
+    const repoSource = path.join(repoDir(), repo.repoPath.split("___")[0]);
+    if (!repoPaths.includes(repoSource) && (await pathExists(repoSource))) {
       repoPaths.push(repoSource);
     }
   }
 
   // Operation logs stay in SQLite.
   await rm(wsPath, { recursive: true, force: true });
+  // Nothing brings its inbox item up to date any more.
+  closeWorkspaceInbox(workspaceName);
 
   for (const rp of repoPaths) {
     try {

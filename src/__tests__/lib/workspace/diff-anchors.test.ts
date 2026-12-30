@@ -57,6 +57,23 @@ describe("parseDiffHunks", () => {
     ]);
   });
 
+  it("does not take a removed `-- ` line for a file header", () => {
+    const diff = `diff --git a/q.sql b/q.sql
+--- a/q.sql
++++ b/q.sql
+@@ -1,2 +1,1 @@
+--- old comment
+ select 1
+@@ -50,1 +49,1 @@
+-a
++b
+`;
+    expect(parseDiffHunks(diff).get("q.sql")?.right).toEqual([
+      { start: 1, end: 1 },
+      { start: 49, end: 49 },
+    ]);
+  });
+
   it("reads the pre-change ranges too, for a finding about removed code", () => {
     const a = parseDiffHunks(DIFF).get("src/a.ts");
     expect(a?.left).toEqual([

@@ -11,10 +11,10 @@ export interface PrUrlInfo {
   prNumber: number;
 }
 
-const PR_URL_RE = /https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/g;
+const PR_URL_RE = /https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/g;
 
 /** Anchored: the whole entry is a PR, optionally with a sub-page, query or fragment. */
-const PR_ENTRY_RE = /^(?:https:\/\/)?github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)(?:[/?#]\S*)?$/;
+const PR_ENTRY_RE = /^(?:https:\/\/)?github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)(?:[/?#]\S*)?$/;
 
 function toInfo(owner: string, repo: string, prNumber: string): PrUrlInfo {
   return {

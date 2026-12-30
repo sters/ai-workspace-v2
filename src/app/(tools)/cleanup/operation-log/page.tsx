@@ -17,7 +17,7 @@ export default function OperationPrunePage() {
         description="Delete operation logs older than the specified number of days. By default only logs of archived workspaces are deleted."
       />
 
-      <ClaudeOperation storageKey="utility:operation-prune" vertical>
+      <ClaudeOperation storageKey="utility:operation-prune">
         {({ start, isRunning }) => (
           <div className="flex items-end gap-3">
             <div>

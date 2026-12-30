@@ -18,6 +18,12 @@ export const initSchema = z.object({
   interactionLevel: interactionLevelEnum.optional(),
 });
 
+/**
+ * A yes / no, which the operation forms and recorded inputs send as text. Not
+ * `z.coerce.boolean()`, which reads the string `"false"` as true.
+ */
+const formFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]);
+
 export const workspaceSchema = z.object({
   workspace: z.string().min(1, "workspace is required"),
 });
@@ -68,12 +74,12 @@ export const reviewSchema = z.object({
    * Fast-forward each worktree onto the branch it tracks before reviewing — the
    * re-review path, for a PR that moved since it was checked out.
    */
-  refreshFromRemote: z.coerce.boolean().optional(),
+  refreshFromRemote: formFlag.optional(),
 });
 
 export const createPrSchema = z.object({
   workspace: z.string().min(1, "workspace is required"),
-  draft: z.coerce.boolean().optional(),
+  draft: formFlag.optional(),
   repository: z.string().optional(),
   interactionLevel: interactionLevelEnum.optional(),
 });
@@ -82,8 +88,8 @@ export const updateReadmeSchema = z.object({
   workspace: z.string().min(1, "workspace is required"),
   instruction: z.string().min(1, "instruction is required"),
   interactionLevel: interactionLevelEnum.optional(),
-  interject: z.coerce.boolean().optional(),
-  startAutonomous: z.coerce.boolean().optional(),
+  interject: formFlag.optional(),
+  startAutonomous: formFlag.optional(),
 });
 
 export const updateTodoSchema = z.object({
@@ -91,7 +97,12 @@ export const updateTodoSchema = z.object({
   instruction: z.string().min(1, "instruction is required"),
   repo: z.string().optional(),
   interactionLevel: interactionLevelEnum.optional(),
-  interject: z.coerce.boolean().optional(),
+  interject: formFlag.optional(),
+});
+
+/** Judge whether the comments proposed for triage still need anything. */
+export const checkPrTriageSchema = z.object({
+  workspace: z.string().min(1, "workspace is required"),
 });
 
 /**
@@ -99,11 +110,6 @@ export const updateTodoSchema = z.object({
  * `repo` narrows it to one worktree, matching the review pipeline's filter —
  * either the worktree directory name or the full repository path.
  */
-/** Judge whether the comments proposed for triage still need anything. */
-export const checkPrTriageSchema = z.object({
-  workspace: z.string().min(1, "workspace is required"),
-});
-
 export const resolveBaseConflictsSchema = z.object({
   workspace: z.string().min(1, "workspace is required"),
   repo: z.string().optional(),
@@ -158,7 +164,7 @@ export const postReviewFindingsSchema = z.object({
   reviewTimestamp: z.string().min(1, "reviewTimestamp is required"),
   findingIds: z.array(z.string().min(1)).min(1, "at least one finding is required").max(50, "too many findings"),
   /** Omitted or false leaves the review pending for a human to submit. */
-  submit: z.coerce.boolean().optional(),
+  submit: formFlag.optional(),
 });
 
 export const createTodoSchema = z.object({
@@ -170,12 +176,8 @@ export const createTodoSchema = z.object({
 
 export const deleteSchema = workspaceSchema;
 
-/**
- * Prune scope flag. Parsed strictly rather than with `z.coerce.boolean()`, which
- * reads the string `"false"` the operation forms send as `true`. Defaults to the
- * narrower scope, so a caller that says nothing deletes only what was archived.
- */
-const archivedOnlyFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true);
+/** Prune scope. Defaults to the narrower one, so a caller that says nothing deletes only what was archived. */
+const archivedOnlyFlag = formFlag.default(true);
 
 export const workspacePruneSchema = z.object({
   days: z.coerce.number().positive().optional(),
@@ -205,7 +207,7 @@ export const batchSchema = z.object({
   description: z.string().optional(),
   workspace: z.string().optional(),
   instruction: z.string().optional(),
-  draft: z.coerce.boolean().optional(),
+  draft: formFlag.optional(),
   interactionLevel: interactionLevelEnum.optional(),
   repo: z.string().optional(),
 });
@@ -215,7 +217,7 @@ export const autonomousSchema = z.object({
   description: z.string().optional(),
   workspace: z.string().optional(),
   instruction: z.string().optional(),
-  draft: z.coerce.boolean().optional(),
+  draft: formFlag.optional(),
   interactionLevel: interactionLevelEnum.optional(),
   repo: z.string().optional(),
   maxLoops: z.coerce.number().min(1).max(5).optional(),
@@ -440,7 +442,6 @@ export const archiveWorkspaceSchema = z.object({
   closeOpenPrs: z.boolean().optional(),
 });
 
-/** Distill a workspace's outcome into candidate repository lessons. */
 /** Repository paths and branch names reach git through a shell, so only plain ones pass. */
 const GIT_REF = /^[\w.-]+(\/[\w.-]+)*$/;
 
@@ -457,6 +458,7 @@ export const addRepositorySchema = z.object({
   branch: z.string().trim().regex(GIT_REF, "branch must be a branch name").optional(),
 });
 
+/** Distill a workspace's outcome into candidate repository lessons. */
 export const harvestLessonsSchema = z.object({
   workspace: z.string().min(1, "workspace is required"),
 });

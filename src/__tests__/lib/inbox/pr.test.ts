@@ -37,7 +37,13 @@ function ev(kind: PrEventKind, occurredAt: string, overrides: Partial<PrEvent> =
   };
 }
 
-const base = { self: "me", legacyHandledAt: null, legacyAddressed: [] as string[], reasonsDismissedAt: null };
+const base = {
+  self: "me",
+  legacyHandledAt: null,
+  legacyAddressed: [] as string[],
+  reasonsDismissedAt: null,
+  ciDismissedAt: {},
+};
 const states = (plan: ReturnType<typeof planPrInbox>) => plan.entries.map((e) => [e.url, e.state, e.settledBy]);
 
 describe("planPrInbox", () => {
@@ -109,6 +115,20 @@ describe("planPrInbox", () => {
       planPrInbox({ ...base, reasonsDismissedAt: ago(15), snapshots: failing, events: [failed] }).reasons,
     ).toHaveLength(1);
     expect(planPrInbox({ ...base, snapshots: [snap("widgets")], events: [failed] }).reasons).toEqual([]);
+  });
+
+  it("lets one repository's failing CI go without the others'", () => {
+    const events = ["widgets", "gadgets"].map((repoName) => ev("ci-failing", ago(10), { repoName }));
+    const snapshots = [snap("widgets", { ci: "failing" }), snap("gadgets", { ci: "failing" })];
+    const plan = planPrInbox({ ...base, ciDismissedAt: { widgets: ago(5) }, snapshots, events });
+    expect(plan.reasons.map((r) => r.repoName)).toEqual(["gadgets"]);
+  });
+
+  it("takes in no comment while the gh user is unknown, and settles their own once it is", () => {
+    const own = ev("comment", ago(30), { author: "me" });
+    const input = { ...base, snapshots: [snap("widgets")], events: [own] };
+    expect(planPrInbox({ ...input, self: null }).entries).toEqual([]);
+    expect(planPrInbox(input)).toMatchObject({ entries: [], settledOnGitHub: [own.url] });
   });
 
   it("gives a conflict on an open PR a reason that a dismissal does not hide", () => {

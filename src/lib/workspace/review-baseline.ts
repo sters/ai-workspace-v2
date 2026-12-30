@@ -47,7 +47,8 @@ export async function writeReviewBaseline(
  * Newest baseline whose session timestamp the caller accepts.
  *
  * Session directory names are `YYYYMMDD-HHMMSS`, so lexical ordering is
- * chronological. Returns null when no accepted session recorded one, which
+ * chronological. One without a `SUMMARY.md` never finished, so what it started
+ * on has not been reviewed. Returns null when no accepted session recorded one, which
  * makes a full-branch review the fallback rather than an error.
  */
 async function findBaseline(
@@ -68,6 +69,7 @@ async function findBaseline(
   }
 
   for (const timestamp of candidates) {
+    if (!(await pathExists(path.join(reviewsDir, timestamp, "SUMMARY.md")))) continue;
     const file = Bun.file(path.join(reviewsDir, timestamp, BASELINE_FILENAME));
     if (!(await file.exists())) continue;
     try {

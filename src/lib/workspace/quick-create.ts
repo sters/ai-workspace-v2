@@ -19,7 +19,7 @@
 import { pathExists } from "@/lib/fs";
 import path from "node:path";
 import { quickWorkspaceName } from "@/lib/naming";
-import { denormalizeRepoPath, parseReadmeMeta, type RepoConstraint } from "@/lib/parsers/readme";
+import { denormalizeRepoPath, findReadmeHeading, parseReadmeMeta, type RepoConstraint } from "@/lib/parsers/readme";
 import { parsePrUrl, type PrUrlInfo } from "@/lib/github-pr-url";
 import type { SetupRepositoryResult } from "@/types/pipeline";
 import type { SelectableRepository } from "@/types/workspace";
@@ -188,13 +188,18 @@ function headingLine(text: string): string {
   );
 }
 
+/** Where the README's own `heading` line starts, or -1: the last one, since a pasted request sits above it. */
+function headingStart(content: string, heading: string): number {
+  return findReadmeHeading(content, heading.slice("## ".length))?.index ?? -1;
+}
+
 /**
  * Replace an h2 section's body, or append the section when it is absent.
  * Stops at the next h1/h2 the way the README parsers do, so an `###` block
  * inside the section travels with it.
  */
 function replaceSection(content: string, heading: string, body: string): string {
-  const start = content.indexOf(`${heading}\n`);
+  const start = headingStart(content, heading);
   if (start < 0) return `${content.trimEnd()}\n\n${heading}\n\n${body}\n`;
 
   const afterHeading = start + heading.length;
@@ -215,7 +220,7 @@ function repositoryLine(repo: SetupRepositoryResult): string {
 export function declareRepository(content: string, repo: SetupRepositoryResult): string {
   if (parseReadmeMeta(content).repositories.some((r) => r.path === repo.repoPath)) return content;
   const heading = "## Repositories";
-  const start = content.indexOf(`${heading}\n`);
+  const start = headingStart(content, heading);
   const next = start < 0 ? null : content.slice(start + heading.length).match(/\n## |\n# /);
   const current =
     start < 0

@@ -257,19 +257,30 @@ function addTypeOverrideHint(lines: string[]): string[] {
 
 function commentOutUnknownKeys(lines: string[]): string[] {
   let currentSection: string | null = null;
-  let sectionCommentedOut = false;
   // Track operation-type sub-section within "operations" (e.g., "review", "execute")
   let opsSubSection: string | null = null;
   // Track whether we are inside a "steps:" block within an operation-type sub-section.
   // All keys inside "steps:" are arbitrary step type names and should NOT be commented out.
   let inStepsBlock = false;
   let stepsIndent = 0;
+  // Indent of the key last commented out: its values go with it, whatever they
+  // are, or they would be left behind under another key.
+  let droppedIndent: number | null = null;
+
+  const drop = (line: string): string => {
+    droppedIndent = line.search(/\S/);
+    return `# ${line}`;
+  };
 
   return lines.map((line) => {
+    if (droppedIndent !== null && line.trim() !== "" && !line.startsWith("#")) {
+      const indent = line.search(/\S/);
+      if (indent > droppedIndent || (indent === droppedIndent && /^\s*-(\s|$)/.test(line))) return `# ${line}`;
+      droppedIndent = null;
+    }
     const parsed = parseConfigLine(line);
 
     if (parsed.type === "top-key") {
-      sectionCommentedOut = false;
       opsSubSection = null;
       inStepsBlock = false;
       if (SECTION_NAMES.has(parsed.key!)) {
@@ -281,18 +292,11 @@ function commentOutUnknownKeys(lines: string[]): string[] {
         const isKnown = KNOWN_CONFIG_KEYS.some((k) => k.section === null && k.key === parsed.key!);
         const isLegacy = LEGACY_TOP_LEVEL_KEYS.has(parsed.key!);
         if (!isKnown && !isLegacy) {
-          // If this is a section-like header (key with no inline value), mark children
-          if (/^[\w-]+\s*:\s*$/.test(line)) {
-            sectionCommentedOut = true;
-          }
-          return `# ${line}`;
+          return drop(line);
         }
       }
     } else if (parsed.type === "nested-key") {
       if (!parsed.commented) {
-        if (sectionCommentedOut) {
-          return `# ${line}`;
-        }
         if (currentSection === "operations") {
           // If inside a steps block, allow all keys (arbitrary step type names and their settings)
           if (inStepsBlock && parsed.indent != null && parsed.indent > stepsIndent) {
@@ -320,7 +324,7 @@ function commentOutUnknownKeys(lines: string[]): string[] {
             if (OVERRIDABLE_SETTINGS_KEYS.has(parsed.key! as keyof OperationTypeSettings)) {
               return line; // Valid overridable setting
             }
-            return `# ${line}`; // Unknown key inside sub-section
+            return drop(line); // Unknown key inside sub-section
           }
           // Regular operations nested key (2-space indent, not a sub-section)
           if (parsed.indent === 2) {
@@ -329,11 +333,11 @@ function commentOutUnknownKeys(lines: string[]): string[] {
           }
           const isKnown = KNOWN_CONFIG_KEYS.some((k) => k.section === "operations" && k.key === parsed.key!);
           if (!isKnown && !OPERATION_TYPE_NAMES.has(parsed.key!)) {
-            return `# ${line}`;
+            return drop(line);
           }
         } else if (currentSection) {
           const isKnown = KNOWN_CONFIG_KEYS.some((k) => k.section === currentSection && k.key === parsed.key!);
-          if (!isKnown) return `# ${line}`;
+          if (!isKnown) return drop(line);
         }
       } else {
         // Track sub-section and steps from commented lines too
@@ -475,6 +479,15 @@ function addMissingEntries(lines: string[]): string[] {
   return result;
 }
 
+function parsesAsYaml(text: string): boolean {
+  try {
+    Bun.YAML.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Migrate a config file on disk. Returns true if changes were made.
  */
@@ -482,6 +495,11 @@ export function migrateConfigFile(filePath: string): boolean {
   const content = fs.readFileSync(filePath, "utf-8");
   const migrated = migrateConfigContent(content);
   if (migrated === content) return false;
+  // A file that no longer parses loses every setting in it.
+  if (parsesAsYaml(content) && !parsesAsYaml(migrated)) {
+    console.warn(`[app-config] Left ${filePath} as it is: updating it would have broken it.`);
+    return false;
+  }
   fs.writeFileSync(filePath, migrated, "utf-8");
   return true;
 }

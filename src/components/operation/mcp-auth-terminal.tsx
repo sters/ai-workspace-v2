@@ -9,8 +9,11 @@ export function McpAuthTerminal({ events, isRunning, operationStatus }: McpAuthT
   const [logsOpen, setLogsOpen] = useState(false);
   const logEndRef = useRef<HTMLDivElement>(null);
 
+  // xterm loads on demand, and every event may have arrived before it has.
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
-    init();
+    void init().then(() => setReady(true));
     return () => {
       writtenCountRef.current = 0;
     };
@@ -19,7 +22,7 @@ export function McpAuthTerminal({ events, isRunning, operationStatus }: McpAuthT
   // Write only terminal (PTY) events to xterm
   useEffect(() => {
     const term = termRef.current;
-    if (!term) return;
+    if (!term || !ready) return;
 
     const terminalEvents = events.filter((e) => e.type === "terminal");
     const alreadyWritten = writtenCountRef.current;
@@ -29,7 +32,7 @@ export function McpAuthTerminal({ events, isRunning, operationStatus }: McpAuthT
     }
 
     writtenCountRef.current = terminalEvents.length;
-  }, [events, termRef]);
+  }, [events, termRef, ready]);
 
   const statusLogs = events.filter((e) => e.type === "status" && !e.data.startsWith("__")).map((e) => e.data);
 

@@ -66,7 +66,7 @@ export function buildOperationPrunePipeline({ days, archivedOnly }: OperationPru
         ]);
 
         const answer = Object.values(answers)[0] ?? "";
-        if (answer === "Cancel") {
+        if (answer !== "Delete all") {
           ctx.emitResult("Prune cancelled by user.");
           return true;
         }
@@ -77,6 +77,8 @@ export function buildOperationPrunePipeline({ days, archivedOnly }: OperationPru
         let failedCount = 0;
 
         for (const log of stale) {
+          // Deleting is synchronous, so give other requests, and a cancel, a turn.
+          await Bun.sleep(0);
           if (ctx.signal.aborted) break;
           try {
             deleteStoredOperation(log.operationId, log.workspace);
