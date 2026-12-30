@@ -1,11 +1,13 @@
 import { useRouter } from "@/lib/router/navigation";
 import { useSWRConfig } from "swr";
+import { showToast } from "@/components/shared/feedback/toast";
+import { refusalReason } from "@/lib/api";
 import type { OperationType } from "@/types/operation";
 
 /**
  * Hook that starts an operation via POST and navigates to the operations page.
- * Resolves the operation's id, or `null` when the operation was refused, so a
- * caller can keep what the user entered.
+ * Resolves the operation's id, or `null` when the operation was refused, which
+ * a toast says, so a caller can keep what the user entered.
  */
 export function useStartAndNavigate(workspaceName: string) {
   const router = useRouter();
@@ -21,7 +23,7 @@ export function useStartAndNavigate(workspaceName: string) {
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      console.error("Failed to start operation:", await res.text());
+      showToast(refusalReason(await res.text()), "error");
       return null;
     }
     const op = await res.json();

@@ -21,6 +21,8 @@ export default function ClaudeUsagePage() {
 
     await whilePending(setIsLoading, async () => {
       try {
+        // The terminal is measured to pick its size, so it has to be on screen first.
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         await init();
 
         // Read cols/rows from the initialized xterm instance
@@ -76,7 +78,7 @@ export default function ClaudeUsagePage() {
       <div
         ref={containerRef}
         className="claude-usage-term min-h-[300px] rounded-lg bg-[#1a1b26] p-1"
-        style={{ display: hasData ? undefined : "none" }}
+        style={{ display: hasData || isLoading ? undefined : "none" }}
       />
     </div>
   );

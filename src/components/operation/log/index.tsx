@@ -88,6 +88,8 @@ export function OperationLog({ operationId, events, isRunning }: OperationLogPro
 
       {pendingAsk && (
         <AskInput
+          // Its own state per question: the next one starts unanswered.
+          key={pendingAsk.toolId}
           operationId={operationId}
           toolUseId={pendingAsk.toolId}
           questions={pendingAsk.questions}

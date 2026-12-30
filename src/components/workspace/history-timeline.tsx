@@ -4,6 +4,8 @@ import { useHistory } from "@/hooks/use-workspace";
 import { Button } from "@/components/shared/buttons/button";
 import { UnifiedDiffViewer } from "@/components/shared/content/unified-diff-viewer";
 import { StatusText } from "@/components/shared/feedback/status-text";
+import { showToast } from "@/components/shared/feedback/toast";
+import { whilePending } from "@/lib/while-pending";
 import { parseDiffByFile, type FileDiffEntry } from "@/lib/unified-diff";
 
 function CommitDiff({ workspaceName, hash }: { workspaceName: string; hash: string }) {
@@ -122,9 +124,11 @@ export function HistoryTimeline({ workspaceName }: { workspaceName: string }) {
   };
 
   const handleLoadMore = async () => {
-    setLoadingMore(true);
-    await loadMore();
-    setLoadingMore(false);
+    try {
+      await whilePending(setLoadingMore, loadMore);
+    } catch {
+      showToast("Could not load more history", "error");
+    }
   };
 
   if (isLoading) {

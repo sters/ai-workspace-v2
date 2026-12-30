@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "bun:test";
 
 const mockStartAndNavigate = vi.fn();
@@ -57,6 +57,23 @@ describe("ReadmeUpdater", () => {
     expect(call[1].interject).toBeUndefined();
     expect(call[1].startAutonomous).toBe("true");
     expect(call[1].instruction).toBe("add risks");
+  });
+
+  it("keeps what was typed when the operation is refused, and clears it once one started", async () => {
+    setRunning({});
+    render(<ReadmeUpdater workspaceName="ws" workspacePath="/ws/ws" />);
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    const submit = () => fireEvent.click(screen.getByRole("button", { name: /start autonomous/i }));
+    fireEvent.change(box, { target: { value: "add risks" } });
+
+    mockStartAndNavigate.mockResolvedValueOnce(null);
+    submit();
+    await act(async () => {});
+    expect(box.value).toBe("add risks");
+
+    mockStartAndNavigate.mockResolvedValueOnce("op-1");
+    submit();
+    await waitFor(() => expect(box.value).toBe(""));
   });
 
   it("offers updating the README alone, leaving the follow-up to the judge", () => {

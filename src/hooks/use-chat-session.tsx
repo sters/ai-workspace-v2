@@ -157,8 +157,11 @@ export function useChatSession(
       onDataDisposableRef.current.dispose();
       onDataDisposableRef.current = null;
     }
-    if (wsRef.current) {
-      wsRef.current.close();
+    const ws = wsRef.current;
+    if (ws) {
+      // What it still reports is about the session being left, not the next one.
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      ws.close();
       wsRef.current = null;
     }
     dispose();

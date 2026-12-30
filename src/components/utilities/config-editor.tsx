@@ -34,9 +34,14 @@ export function ConfigEditor({
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   const [loadedContent, setLoadedContent] = useState(content);
+  const [savedValue, setSavedValue] = useState<string | null>(null);
+  const [changedOnDisk, setChangedOnDisk] = useState(false);
   if (content !== loadedContent) {
     setLoadedContent(content);
-    setValue(content ?? "");
+    // An edit in progress is kept; the file may be rewritten while it is made.
+    const edited = ![loadedContent ?? "", content, savedValue].includes(value);
+    if (!edited) setValue(content ?? "");
+    setChangedOnDisk(edited);
   }
 
   const isValidContent = (text: string) => {
@@ -68,6 +73,8 @@ export function ConfigEditor({
           setSaveError(result.error);
           return;
         }
+        setSavedValue(value);
+        setChangedOnDisk(false);
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
         onSaved();
@@ -107,6 +114,11 @@ export function ConfigEditor({
           {saving ? "Saving..." : "Save"}
         </Button>
         {showInvalidWarning && <span className="text-xs text-red-500">Invalid JSON</span>}
+        {changedOnDisk && (
+          <span className="text-xs text-amber-600 dark:text-amber-400">
+            The file has changed since you started editing. Saving replaces it with what is here.
+          </span>
+        )}
         {saveSuccess && <span className="text-xs text-green-500">Saved.</span>}
       </div>
     </Card>

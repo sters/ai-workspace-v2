@@ -33,7 +33,7 @@ export function RepoTodoCard({
   workspaceBusy?: boolean;
   /** Full repository path (e.g. "github.com/org/repo") for per-repo operations. */
   repoPath: string | undefined;
-  onStartAndNavigate: (type: OperationType, body: Record<string, string>) => void;
+  onStartAndNavigate: (type: OperationType, body: Record<string, string>) => Promise<string | null>;
 }) {
   const [expanded, setExpanded] = useState(false);
   const bodyId = `repo-todo-body-${todo.filename}`;
@@ -161,14 +161,14 @@ export function RepoTodoCard({
               label="Start autonomous"
               placeholder={`Update TODOs for ${todo.repoName}...`}
               disabled={disabled}
-              onSubmit={(instruction) => {
+              onSubmit={(instruction) =>
                 onStartAndNavigate("autonomous", {
                   ...baseBody,
                   workspace: workspacePath,
                   instruction,
                   startWith: "update-todo",
-                });
-              }}
+                })
+              }
               batchItems={(instruction) => [
                 {
                   label: "Update TODOs only",

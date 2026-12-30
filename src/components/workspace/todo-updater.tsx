@@ -66,13 +66,12 @@ export function TodoUpdater({
     />
   );
 
-  const interjectSubmit = (instruction: string) => {
+  const interjectSubmit = (instruction: string) =>
     startAndNavigate("update-todo", {
       workspace: workspacePath,
       instruction,
       interject: "true",
     });
-  };
 
   return (
     <div className="space-y-6">
@@ -98,13 +97,13 @@ export function TodoUpdater({
               label="Start autonomous"
               placeholder="Describe TODO changes to apply across all repositories..."
               disabled={isUpdateTodoRunning}
-              onSubmit={(instruction) => {
+              onSubmit={(instruction) =>
                 startAndNavigate("autonomous", {
                   workspace: workspacePath,
                   instruction,
                   startWith: "update-todo",
-                });
-              }}
+                })
+              }
               batchItems={(instruction) => [
                 {
                   label: "Update TODOs only",

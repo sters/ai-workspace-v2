@@ -67,7 +67,7 @@ export default function ClaudeAuthPage() {
         </Card>
       )}
 
-      <ClaudeOperation storageKey="utility:claude-auth" vertical onRunningChange={() => mutate()}>
+      <ClaudeOperation storageKey="utility:claude-auth" onRunningChange={() => mutate()}>
         {({ start, isRunning }) => (
           <Button onClick={() => start("claude-login", {})} disabled={isRunning || isLoading}>
             {loggedIn ? "Relogin" : "Login"}

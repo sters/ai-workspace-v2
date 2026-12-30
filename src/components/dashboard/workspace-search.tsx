@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "@/lib/router/navigation";
 import { SplitButton } from "@/components/shared/buttons/split-button";
 import { Button } from "@/components/shared/buttons/button";
@@ -77,7 +77,10 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
         ? "Deep search failed"
         : (deepAnswer?.error ?? null);
 
-  const showQuickOutcome = useCallback((outcome: QuickOutcome) => {
+  // Only the latest search is shown: an older answer may come in after a newer one.
+  const latestSearch = useRef(0);
+  const showQuickOutcome = useCallback((search: number, outcome: QuickOutcome) => {
+    if (search !== latestSearch.current) return;
     if ("data" in outcome) setQuickData(outcome.data);
     else setQuickError(outcome.error);
     setQuickLoading(false);
@@ -86,7 +89,9 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   // A quick search in the URL runs on arrival. A deep one is expensive, so only its query is restored.
   const [arrivedWith] = useState(initialMode === "quick" ? initialQ : "");
   useEffect(() => {
-    if (arrivedWith) void fetchQuickSearch(arrivedWith).then(showQuickOutcome);
+    if (!arrivedWith) return;
+    const search = ++latestSearch.current;
+    void fetchQuickSearch(arrivedWith).then((outcome) => showQuickOutcome(search, outcome));
   }, [arrivedWith, showQuickOutcome]);
 
   const runQuickSearch = async () => {
@@ -97,7 +102,8 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
     setQuickError(null);
     setQuickData(null);
     updateURL(q, "quick");
-    showQuickOutcome(await fetchQuickSearch(q));
+    const search = ++latestSearch.current;
+    showQuickOutcome(search, await fetchQuickSearch(q));
   };
 
   const runDeepSearch = async () => {
@@ -110,6 +116,8 @@ export function WorkspaceSearch({ onSearchActiveChange }: { onSearchActiveChange
   };
 
   const handleClear = () => {
+    latestSearch.current++;
+    setQuickLoading(false);
     setQuery("");
     setActiveMode(null);
     setQuickData(null);

@@ -266,9 +266,13 @@ export function ReviewFindingsList({ workspaceName, timestamp }: { workspaceName
     for (const finding of repo.findings) findingsById.set(finding.id, { repo, finding });
   }
 
-  // Keyed on the ids, not on the fetch: a refresh that changed nothing must not
-  // undo the human's own ticking.
-  const seedKey = [...findingsById.keys()].sort().join(",");
+  // Keyed on what decides the default, not on the fetch: a refresh that changed
+  // nothing must not undo the human's own ticking, while one that says a finding
+  // has been posted since must untick it.
+  const seedKey = [...findingsById]
+    .map(([id, { finding }]) => `${id}:${finding.posted}:${groundings[id]?.groundedAt ?? ""}`)
+    .sort()
+    .join(",");
 
   const defaultIds = new Set<string>();
   for (const { repo, finding } of findingsById.values()) {

@@ -1,4 +1,4 @@
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { fetcher, postJson } from "@/lib/api";
 import type { InboxGap, InboxItem } from "@/types/inbox";
 
@@ -14,6 +14,7 @@ export interface InboxResponse {
 }
 
 const REFRESH_MS = 10_000;
+const COUNT_URL = "/api/inbox/count";
 
 export function inboxUrl(opts: { workspace?: string; includeDone?: boolean }): string {
   const params = new URLSearchParams();
@@ -25,14 +26,17 @@ export function inboxUrl(opts: { workspace?: string; includeDone?: boolean }): s
 
 /** The inbox, or one workspace's part of it; polls faster while a draft is being written. */
 export function useInbox(opts: { workspace?: string; includeDone?: boolean } = {}) {
+  const { mutate: mutateCache } = useSWRConfig();
   const { data, error, isLoading, mutate } = useSWR<InboxResponse>(inboxUrl(opts), fetcher, {
     refreshInterval: (latest) => (latest?.items?.some((i) => i.drafting) ? 3_000 : REFRESH_MS),
+    // The sidebar's count is on a slower interval of its own.
+    onSuccess: () => void mutateCache(COUNT_URL),
   });
   return { data, error, isLoading, mutate };
 }
 
 export function useInboxOpenCount(): number {
-  const { data } = useSWR<{ open: number }>("/api/inbox/count", fetcher, { refreshInterval: 60_000 });
+  const { data } = useSWR<{ open: number }>(COUNT_URL, fetcher, { refreshInterval: 60_000 });
   return data?.open ?? 0;
 }
 

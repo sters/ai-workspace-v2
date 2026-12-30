@@ -13,7 +13,13 @@ export async function POST(request: Request) {
   const instruction = parsed.data.instruction?.trim() || undefined;
 
   try {
-    const operation = startOperationPipeline("verify", workspace, buildVerifyPipeline({ workspace, instruction }));
+    const operation = startOperationPipeline(
+      "verify",
+      workspace,
+      buildVerifyPipeline({ workspace, instruction }),
+      undefined,
+      instruction ? { instruction } : undefined,
+    );
     return Response.json(operation);
   } catch (err) {
     if (err instanceof ConcurrencyLimitError) {

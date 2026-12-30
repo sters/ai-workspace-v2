@@ -327,7 +327,7 @@ export function extractResultSummary(events: OperationEvent[]): OperationResultS
   outer: for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i];
     if (event.type !== "output") continue;
-    const entries = parseStreamEvent(event.data);
+    const entries = eventLogEntries(event);
     for (let j = entries.length - 1; j >= 0; j--) {
       const entry = entries[j];
       if (entry.kind !== "result") continue;
@@ -358,59 +358,60 @@ export function extractResultSummary(events: OperationEvent[]): OperationResultS
   };
 }
 
-/** Flatten an operation's raw events into the log entries the log view and pending-ask lookup read. */
-export function eventsToLogEntries(events: OperationEvent[]): LogEntry[] {
-  const result: LogEntry[] = [];
-  for (const event of events) {
-    if (event.type === "output") {
-      const parsed = parseStreamEvent(event.data);
-      for (const entry of parsed) {
+/**
+ * Parsed entries by event. A log is read again on every event that arrives,
+ * and an event never changes, so each is parsed once. The entries are shared:
+ * readers must not change them.
+ */
+const entriesByEvent = new WeakMap<OperationEvent, LogEntry[]>();
+
+/** The log entries of one event, tagged with the child and phase it came from. */
+export function eventLogEntries(event: OperationEvent): LogEntry[] {
+  let entries = entriesByEvent.get(event);
+  if (!entries) {
+    entries = parseEvent(event);
+    entriesByEvent.set(event, entries);
+  }
+  return entries;
+}
+
+function parseEvent(event: OperationEvent): LogEntry[] {
+  const tags = {
+    childLabel: event.childLabel,
+    parentChildLabel: event.parentChildLabel,
+    phaseIndex: event.phaseIndex,
+    phaseLabel: event.phaseLabel,
+  };
+  switch (event.type) {
+    case "output": {
+      const entries = parseStreamEvent(event.data);
+      for (const entry of entries) {
         if (event.childLabel) entry.childLabel = event.childLabel;
         if (event.parentChildLabel) entry.parentChildLabel = event.parentChildLabel;
         if (event.phaseIndex != null) entry.phaseIndex = event.phaseIndex;
         if (event.phaseLabel) entry.phaseLabel = event.phaseLabel;
       }
-      result.push(...parsed);
-    } else if (event.type === "error") {
-      result.push({
-        kind: "error",
-        content: event.data,
-        childLabel: event.childLabel,
-        parentChildLabel: event.parentChildLabel,
-        phaseIndex: event.phaseIndex,
-        phaseLabel: event.phaseLabel,
-      });
-    } else if (event.type === "complete") {
-      try {
-        const d = JSON.parse(event.data);
-        result.push({
-          kind: "complete",
-          exitCode: d.exitCode ?? -1,
-          childLabel: event.childLabel,
-          parentChildLabel: event.parentChildLabel,
-          phaseIndex: event.phaseIndex,
-          phaseLabel: event.phaseLabel,
-        });
-      } catch {
-        result.push({
-          kind: "complete",
-          exitCode: -1,
-          childLabel: event.childLabel,
-          parentChildLabel: event.parentChildLabel,
-          phaseIndex: event.phaseIndex,
-          phaseLabel: event.phaseLabel,
-        });
-      }
-    } else if (event.type === "status") {
-      result.push({
-        kind: "system",
-        content: event.data,
-        childLabel: event.childLabel,
-        parentChildLabel: event.parentChildLabel,
-        phaseIndex: event.phaseIndex,
-        phaseLabel: event.phaseLabel,
-      });
+      return entries;
     }
+    case "error":
+      return [{ kind: "error", content: event.data, ...tags }];
+    case "complete": {
+      let exitCode = -1;
+      try {
+        exitCode = JSON.parse(event.data).exitCode ?? -1;
+      } catch {
+        // Unreadable, so it counts as a failure.
+      }
+      return [{ kind: "complete", exitCode, ...tags }];
+    }
+    case "status":
+      return [{ kind: "system", content: event.data, ...tags }];
+    default:
+      return [];
   }
-  return enrichPermissionDenials(result);
+}
+
+/** Flatten an operation's raw events into the log entries the log view and pending-ask lookup read. */
+export function eventsToLogEntries(events: OperationEvent[]): LogEntry[] {
+  return enrichPermissionDenials(events.flatMap(eventLogEntries));
 }

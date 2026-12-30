@@ -15,7 +15,8 @@ export function UpdateForm({
 }: {
   label: ReactNode;
   placeholder: string;
-  onSubmit: (instruction: string) => void;
+  /** Resolves null when the operation was refused; the instruction then stays. */
+  onSubmit: (instruction: string) => Promise<string | null>;
   disabled: boolean;
   /** When provided, renders a SplitButton with batch dropdown items. */
   batchItems?: (instruction: string) => SplitButtonItem[];
@@ -28,11 +29,10 @@ export function UpdateForm({
 }) {
   const [instruction, setInstruction] = useState("");
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const trimmed = instruction.trim();
     if (!trimmed) return;
-    onSubmit(trimmed);
-    setInstruction("");
+    if ((await onSubmit(trimmed)) !== null) setInstruction("");
   };
 
   const items = batchItems ? batchItems(instruction) : undefined;

@@ -4,7 +4,7 @@ import useSWR from "swr";
 import { OperationCard } from "@/components/workspace/operation-card";
 import { StatusText } from "@/components/shared/feedback/status-text";
 import type { OperationListItem, OperationType } from "@/types/operation";
-import { fetcher, killOperation } from "@/lib/api";
+import { fetcher, killOperation, refusalReason } from "@/lib/api";
 import { VALID_AUTO_ACTIONS } from "@/lib/constants";
 import { extractBatchParams, extractAutonomousParams } from "@/lib/batch-modes";
 
@@ -98,7 +98,7 @@ export function OperationsList({ workspaceName }: { workspaceName: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(await res.text());
+    if (!res.ok) throw new Error(refusalReason(await res.text()));
     mutate();
   };
 
@@ -115,7 +115,8 @@ export function OperationsList({ workspaceName }: { workspaceName: string }) {
     <div className="space-y-3">
       {sortedOps.map((op) => (
         <OperationCard
-          key={op.id}
+          // A link to an operation opens it, also when its card is already on the page.
+          key={op.id === expandOperationId ? `${op.id}:linked` : op.id}
           operation={op}
           onStartOperation={handleStartOperation}
           onCancel={handleCancel}

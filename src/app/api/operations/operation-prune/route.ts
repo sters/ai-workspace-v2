@@ -16,6 +16,8 @@ export async function POST(request: Request) {
       "operation-prune",
       `op-prune-${d}d${archivedOnly ? "-archived" : ""}`,
       phases,
+      undefined,
+      { days: String(d), archivedOnly: String(archivedOnly) },
     );
     return Response.json(operation);
   } catch (err) {

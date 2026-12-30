@@ -37,7 +37,10 @@ export default function SuggestionsPage() {
   const [startNote, setStartNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [query, setQuery] = useState("");
   const handleAggregate = () => {
-    startAggregate("aggregate-suggestions", {}).then(() => router.push("/suggestions/aggregate"));
+    setStartNote(null);
+    startAggregate("aggregate-suggestions", {})
+      .then(() => router.push("/suggestions/aggregate"))
+      .catch((err: unknown) => setStartNote({ kind: "error", text: String(err) }));
   };
 
   async function handleDismiss(id: string) {
@@ -48,8 +51,10 @@ export default function SuggestionsPage() {
   function handleStart(suggestionId: string, type: OperationType, body: Record<string, string>) {
     setStarting(true);
     setStartNote(null);
-    Promise.all([start(type, body), postJson("/api/suggestions/dismiss", { id: suggestionId })])
-      .then(([op]) => {
+    start(type, body)
+      .then(async (op) => {
+        // Only once it has started: a refused start leaves the suggestion to try again.
+        await postJson("/api/suggestions/dismiss", { id: suggestionId });
         // The card it came from is dismissed by now, so this line is the only
         // sign the run exists until the sidebar picks it up.
         setStartNote({ kind: "ok", text: `Started ${op.type}.` });

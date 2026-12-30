@@ -3,6 +3,7 @@ import { useOperation } from "@/hooks/use-operation";
 import { McpAuthTerminal } from "@/components/operation/mcp-auth-terminal";
 import { Button } from "@/components/shared/buttons/button";
 import { Card } from "@/components/shared/containers/card";
+import { showToast } from "@/components/shared/feedback/toast";
 import { ScopeBadge } from "./scope-badge";
 import { ConnectionBadge } from "./connection-badge";
 import { removeMcpServer } from "@/lib/api";
@@ -42,7 +43,8 @@ export function ServerCard({
       }
       await mcpAuth.start("mcp-auth", body);
     } catch (err) {
-      console.error("MCP auth failed to start:", err);
+      authStartedRef.current = false;
+      showToast(err instanceof Error ? err.message : "The login could not be started", "error");
     }
   };
 

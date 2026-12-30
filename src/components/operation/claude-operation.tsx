@@ -6,6 +6,8 @@ import { OperationSummary, useNow } from "./operation-summary";
 import { Button } from "../shared/buttons/button";
 import { Spinner } from "../shared/feedback/spinner";
 import type { OperationType, OperationContext } from "@/types/operation";
+import { showToast } from "../shared/feedback/toast";
+import { retryRequest } from "@/lib/operation-retry";
 import { whilePending } from "@/lib/while-pending";
 
 /**
@@ -15,26 +17,24 @@ import { whilePending } from "@/lib/while-pending";
 export function ClaudeOperation({
   storageKey,
   children,
-  vertical,
   onRunningChange,
 }: {
   /** Persists the active operation, so returning to the page reconnects to it. Omit to remember nothing. */
   storageKey?: string;
   children: (ctx: OperationContext) => ReactNode;
-  vertical?: boolean;
   /** Called when the running state changes. Useful for coordinating multiple independent operations. */
   onRunningChange?: (running: boolean) => void;
 }) {
   const { operation, events, isRunning, start, cancel, reset } = useOperation(storageKey);
   const [loading, setLoading] = useState(false);
-  const now = useNow(1000);
+  const now = useNow(isRunning ? 1000 : 0);
 
   const handleStart = async (type: OperationType, body: Record<string, string>) => {
     await whilePending(setLoading, async () => {
       try {
         await start(type, body);
       } catch (err) {
-        console.error("Failed to start operation:", err);
+        showToast(err instanceof Error ? err.message : "Failed to start the operation", "error");
       }
     });
   };
@@ -48,6 +48,8 @@ export function ClaudeOperation({
 
   const isDone = !effectiveRunning && operation && (operation.status === "completed" || operation.status === "failed");
 
+  const retryBody = operation && retryRequest(operation);
+
   const actionButtons = operation && (
     <div className="flex items-center gap-2">
       {isRunning ? (
@@ -56,15 +58,8 @@ export function ClaudeOperation({
         </Button>
       ) : (
         <>
-          {isDone && operation.type !== "delete" && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                handleStart(operation.type, {
-                  workspace: operation.workspace,
-                })
-              }
-            >
+          {isDone && retryBody && (
+            <Button variant="outline" onClick={() => handleStart(operation.type, retryBody)}>
               Retry
             </Button>
           )}
@@ -104,20 +99,6 @@ export function ClaudeOperation({
   const inputsBlock = operation?.inputs && Object.keys(operation.inputs).length > 0 && (
     <OperationInputs inputs={operation.inputs} />
   );
-
-  if (vertical) {
-    return (
-      <div className="space-y-3">
-        {childContent}
-        {statusBlock}
-        {inputsBlock}
-        {startingIndicator}
-        {operation && events.length > 0 && (
-          <CollapsibleOperationLog operation={operation} isRunning={isRunning} events={events} />
-        )}
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-3">

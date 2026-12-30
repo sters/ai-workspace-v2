@@ -5,7 +5,8 @@ import { Card } from "@/components/shared/containers/card";
 import { Button } from "@/components/shared/buttons/button";
 import { PageHeader } from "@/components/shared/feedback/page-header";
 import { StatusText } from "@/components/shared/feedback/status-text";
-import { fetcher, postJson } from "@/lib/api";
+import { showToast } from "@/components/shared/feedback/toast";
+import { fetcher, postJson, refusalReason } from "@/lib/api";
 import { whilePending } from "@/lib/while-pending";
 
 interface SnippetsResponse {
@@ -29,8 +30,13 @@ function SnippetEditForm({
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
     await whilePending(setSaving, async () => {
-      await postJson("/api/snippets/update", { id: snippet.id, title: title.trim(), content: content.trim() });
-      onSaved();
+      const res = await postJson("/api/snippets/update", {
+        id: snippet.id,
+        title: title.trim(),
+        content: content.trim(),
+      });
+      if (res.ok) onSaved();
+      else showToast(refusalReason(res.error), "error");
     });
   }
 
@@ -100,7 +106,12 @@ export function SnippetsManager({
     e.preventDefault();
     if (!createTitle.trim() || !createContent.trim()) return;
     await whilePending(setCreating, async () => {
-      await postJson("/api/snippets", { title: createTitle.trim(), content: createContent.trim(), kind });
+      const res = await postJson("/api/snippets", {
+        title: createTitle.trim(),
+        content: createContent.trim(),
+        kind,
+      });
+      if (!res.ok) return showToast(refusalReason(res.error), "error");
       await mutate();
       cancelCreate();
     });

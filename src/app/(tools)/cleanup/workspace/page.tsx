@@ -17,7 +17,7 @@ export default function WorkspacePrunePage() {
         description="Delete workspaces not modified within the specified number of days. By default only archived workspaces are deleted."
       />
 
-      <ClaudeOperation storageKey="utility:workspace-prune" vertical>
+      <ClaudeOperation storageKey="utility:workspace-prune">
         {({ start, isRunning }) => (
           <div className="flex items-end gap-3">
             <div>
