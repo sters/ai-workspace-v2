@@ -16,6 +16,7 @@ import {
   buildCrossRepositoryReviewerPrompt,
   buildFixVerifierPrompt,
 } from "@/lib/templates";
+import { checkPreExisting } from "@/lib/workspace/pre-existing-failure";
 import { captureRepoHead, readPreviousReviewBaseline, writeReviewBaseline } from "@/lib/workspace/review-baseline";
 import { ensureSystemPrompt } from "@/lib/workspace/prompts";
 import { readKnownFindings } from "@/lib/workspace/known-findings";
@@ -44,7 +45,6 @@ import {
 } from "@/lib/workspace/constraint-runner";
 import type { ConstraintExecResult } from "@/lib/workspace/constraint-runner";
 import { expandConstraintCommand, resolveConstraintScope, usesScope } from "@/lib/workspace/constraint-scope";
-import { getCleanEnv } from "@/lib/env";
 import { writeGrants } from "@/lib/claude/read-only-tools";
 import { STEP_TYPES } from "@/types/pipeline";
 import type { PipelinePhase, GroupChild } from "@/types/pipeline";
@@ -240,22 +240,29 @@ export async function buildReviewPipeline(input: ReviewPipelineInput): Promise<P
   const previousBaseline = await readPreviousReviewBaseline(wsPath, reviewTimestamp);
   const currentHeads: Record<string, string> = {};
 
-  for (const repo of boundaryRepos) {
-    const baseBranch = await resolveRepoBaseBranch(meta, repo);
-    repoBaseBranches.set(repo.repoName, baseBranch);
+  // Each repository costs a fetch, so they are read together and used in order.
+  const repoReads = await Promise.all(
+    boundaryRepos.map(async (repo) => {
+      const baseBranch = await resolveRepoBaseBranch(meta, repo);
+      const [head, changes, guidance, repoLessons] = await Promise.all([
+        captureRepoHead(repo.worktreePath),
+        getRepoChanges(workspace, repo.repoPath, baseBranch, previousBaseline?.heads[repo.repoName]),
+        readRepoGuidance(wsPath, repo.repoName),
+        readRepoLessons(repo, "review"),
+      ]);
+      return { repo, baseBranch, head, changes, repoGuidance: guidance?.review, repoLessons };
+    }),
+  );
 
-    const head = await captureRepoHead(repo.worktreePath);
+  for (const { repo, baseBranch, head, changes, repoGuidance, repoLessons } of repoReads) {
+    repoBaseBranches.set(repo.repoName, baseBranch);
     if (head) currentHeads[repo.repoName] = head;
 
-    const sinceSha = previousBaseline?.heads[repo.repoName];
-    const changes = await getRepoChanges(workspace, repo.repoPath, baseBranch, sinceSha);
     const repoChangesText = formatRepoChanges(changes);
     const reviewScope =
       changes.incremental && previousBaseline
         ? { ...changes.incremental, sinceTimestamp: previousBaseline.timestamp }
         : undefined;
-    const repoGuidance = (await readRepoGuidance(wsPath, repo.repoName))?.review;
-    const repoLessons = await readRepoLessons(repo, "review");
 
     // Same range the code reviewer gets. The cross-repo reviewer applies a
     // different rule to it (a boundary is in scope when *either* side moved, and
@@ -404,11 +411,11 @@ export async function buildReviewPipeline(input: ReviewPipelineInput): Promise<P
     {
       kind: "function",
       label: "Verify constraints",
-      timeoutMs: 10 * 60 * 1000,
+      // The repositories take turns, so each adds its own share.
+      timeoutMs: Math.max(1, repos.length) * 10 * 60 * 1000,
       fn: async (ctx) => {
         let anyFailure = false;
         let anyUndeclared = false;
-        const env = getCleanEnv();
 
         for (const repo of repos) {
           const repoConstraints = allConstraints.find((c) => c.repoName === repo.repoName);
@@ -451,7 +458,9 @@ export async function buildReviewPipeline(input: ReviewPipelineInput): Promise<P
             ctx.emitStatus(`[${repo.repoName}] Running: ${constraint.label} (\`${constraint.command}\`)`);
             const result = await execConstraintCommand(head.command, {
               cwd: repo.worktreePath,
+              signal: ctx.signal,
             });
+            if (ctx.signal.aborted) return false;
 
             let status: ConstraintExecResult["status"];
             if (result.timedOut) {
@@ -467,11 +476,13 @@ export async function buildReviewPipeline(input: ReviewPipelineInput): Promise<P
               status =
                 base.kind === "skip"
                   ? "FAIL"
-                  : await checkPreExisting(base.command, repo.worktreePath, baseBranch, env);
+                  : await checkPreExisting(base.command, repo.worktreePath, baseBranch, ctx.signal);
             }
 
             const passed = status === "PASS";
             if (!passed && status === "FAIL") anyFailure = true;
+
+            if (ctx.signal.aborted) return false;
 
             results.push({
               label: constraint.label,
@@ -578,90 +589,6 @@ export async function buildReviewPipeline(input: ReviewPipelineInput): Promise<P
       },
     },
   ];
-}
-
-/**
- * Check whether a constraint failure is pre-existing (also fails on the merge-base)
- * or a regression introduced by the current branch.
- */
-async function checkPreExisting(
-  command: string,
-  worktreePath: string,
-  baseBranch: string,
-  env: Record<string, string | undefined>,
-): Promise<"FAIL" | "PRE-EXISTING"> {
-  try {
-    const mergeBaseProc = Bun.spawn(["git", "merge-base", "HEAD", `origin/${baseBranch}`], {
-      cwd: worktreePath,
-      stdout: "pipe",
-      stderr: "pipe",
-      env,
-    });
-    const mergeBaseExit = await mergeBaseProc.exited;
-    if (mergeBaseExit !== 0) return "FAIL"; // Can't determine merge-base, treat as regression
-
-    const mergeBase = (await new Response(mergeBaseProc.stdout).text()).trim();
-    if (!mergeBase) return "FAIL";
-
-    const statusProc = Bun.spawn(["git", "status", "--porcelain"], {
-      cwd: worktreePath,
-      stdout: "pipe",
-      stderr: "pipe",
-      env,
-    });
-    await statusProc.exited;
-    const hasChanges = (await new Response(statusProc.stdout).text()).trim() !== "";
-
-    if (hasChanges) {
-      const stash = Bun.spawn(["git", "stash", "--include-untracked"], {
-        cwd: worktreePath,
-        stdout: "pipe",
-        stderr: "pipe",
-        env,
-      });
-      await stash.exited;
-    }
-
-    const checkout = Bun.spawn(["git", "checkout", mergeBase, "--quiet"], {
-      cwd: worktreePath,
-      stdout: "pipe",
-      stderr: "pipe",
-      env,
-    });
-    await checkout.exited;
-
-    const baseResult = await execConstraintCommand(command, {
-      cwd: worktreePath,
-      timeoutMs: 3 * 60 * 1000, // shorter timeout for base check
-    });
-
-    const checkoutBack = Bun.spawn(["git", "checkout", "-"], {
-      cwd: worktreePath,
-      stdout: "pipe",
-      stderr: "pipe",
-      env,
-    });
-    await checkoutBack.exited;
-
-    if (hasChanges) {
-      const stashPop = Bun.spawn(["git", "stash", "pop"], {
-        cwd: worktreePath,
-        stdout: "pipe",
-        stderr: "pipe",
-        env,
-      });
-      await stashPop.exited;
-    }
-
-    if (baseResult.exitCode !== 0 || baseResult.timedOut) {
-      return "PRE-EXISTING";
-    }
-
-    return "FAIL";
-  } catch {
-    // If anything goes wrong, treat as regression to be safe
-    return "FAIL";
-  }
 }
 
 /**

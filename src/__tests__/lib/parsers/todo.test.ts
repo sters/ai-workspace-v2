@@ -326,6 +326,11 @@ describe("normalizeTodoCheckboxes", () => {
     expect(normalizeTodoCheckboxes(content)).toBe("- [ ] Fix the bug\n- [ ] Add the feature");
   });
 
+  it("leaves the template's prose sections alone", () => {
+    const content = "## Initialize\n\n- **README.md** — Understand it\n\n## Tasks\n\n- [ ] Fix";
+    expect(normalizeTodoCheckboxes(content)).toBe(content);
+  });
+
   it("preserves existing valid checkboxes", () => {
     const content = "- [x] Done\n- [ ] Pending\n- [!] Blocked\n- [~] In progress";
     expect(normalizeTodoCheckboxes(content)).toBe(content);

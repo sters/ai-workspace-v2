@@ -6,6 +6,8 @@ export function buildDeletePipeline(workspace: string): PipelinePhase[] {
     {
       kind: "function",
       label: "Confirm deletion",
+      // A retry would only ask again.
+      maxRetries: 0,
       fn: async (ctx) => {
         const answers = await ctx.emitAsk([
           {

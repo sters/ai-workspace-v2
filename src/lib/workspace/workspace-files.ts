@@ -37,8 +37,10 @@ function sectionBody(text: string): string {
 
 /** Puts a new section before the first of `before` the file has, else at the end. */
 function insertSection(sections: Section[], section: Section, before: string[]): void {
-  const at = sections.findIndex((s) => before.includes(s.heading));
-  if (at === -1) {
+  const at = Math.min(
+    ...before.map((heading) => sections.findLastIndex((s) => s.heading === heading)).filter((i) => i !== -1),
+  );
+  if (at === Infinity) {
     const last = sections.at(-1);
     if (last && !last.body.endsWith("\n\n")) last.body = `${last.body.trimEnd()}\n\n`;
     sections.push(section);
@@ -103,7 +105,8 @@ export function replaceReadmeSections(content: string, input: ReadmeSectionsInpu
   }
 
   for (const [heading, body] of bodies) {
-    const existing = sections.find((s) => s.heading === heading);
+    // The last one: a pasted request above it may use the same headings.
+    const existing = sections.findLast((s) => s.heading === heading);
     if (existing) existing.body = body;
     else insertSection(sections, { heading, body }, ["Repository Constraints", "Related Resources"]);
   }

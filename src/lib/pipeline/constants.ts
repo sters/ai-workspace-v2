@@ -43,6 +43,31 @@ export function executePhaseBudgetMs(batchCount: number, batchSize: number): num
   return Math.max(1, batchCount) * batchSize * PER_ITEM_BUDGET_MS + 5 * 60 * 1000;
 }
 
+/**
+ * Budgets for phases that run another pipeline whole, which are the only ones
+ * that apply there because `runSubPhases` ignores the inner ones.
+ *
+ * Keep them generous: a phase that finishes early just proceeds, while one that
+ * times out is retried from scratch on the same budget, up to `maxRetries` times.
+ */
+export const CYCLE_BUDGETS_MS = {
+  /** `review.ts`: reviewer group (scales with repo count) + constraints (10min) + collect (20min). */
+  review: 45 * 60 * 1000,
+  /** One `autonomous-gate` child over the review summary. */
+  gate: 10 * 60 * 1000,
+  /** `update-todo.ts`: one updater child. */
+  updateTodo: 30 * 60 * 1000,
+} as const;
+
+/**
+ * Execute's budget is derived rather than listed above, because it depends on
+ * the configured `batchSize` and must not be tighter than what `execute.ts`
+ * sizes itself for. Read at build time so a configured `batchSize` is reflected.
+ */
+export function executeCycleBudgetMs(): number {
+  return executePhaseBudgetMs(ROUTINE_BATCH_COUNT, getOperationConfig("execute").batchSize);
+}
+
 export class ConcurrencyLimitError extends Error {
   constructor(
     running: number,

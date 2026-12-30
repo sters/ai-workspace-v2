@@ -31,15 +31,15 @@ if (typeof command !== "string") {
 
 const PATTERNS = [
   {
-    re: /\\brm\\s+(?:-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)\\s+\\/[^\\s]*/,
+    re: /\\brm\\s+(?=(?:-\\S+\\s+)*-(?:[a-zA-Z]*[rR]|-recursive\\b))(?=(?:-\\S+\\s+)*-(?:[a-zA-Z]*f|-force\\b))(?:-\\S+\\s+)+["\\']?\\//,
     reason: "rm -rf with an absolute path is blocked. Use a relative path.",
   },
   {
-    re: /\\bgit\\s+push\\s+.*?--force(?!-with-lease)\\b/,
+    re: /\\bgit\\s+(?:-[cC]\\s+\\S+\\s+|-\\S+\\s+)*push\\s[^;&|\\n]*?(?:--force(?!-with-lease)\\b|(?<=\\s)-[a-zA-Z]*f)/,
     reason: "git push --force is blocked because it can overwrite commits on the remote. Use --force-with-lease.",
   },
   {
-    re: /\\bgit\\s+reset\\s+--hard\\b/,
+    re: /\\bgit\\s+(?:-[cC]\\s+\\S+\\s+|-\\S+\\s+)*reset\\s[^;&|\\n]*?--hard\\b/,
     reason: "git reset --hard is blocked because it discards uncommitted work. If the task cannot go on without it, say so in your result.",
   },
 ];

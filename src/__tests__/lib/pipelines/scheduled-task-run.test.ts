@@ -40,7 +40,8 @@ async function run(steps: ScheduledTaskStep[], task: Partial<ScheduledTask> = {}
     return true;
   });
   const emitResult = vi.fn();
-  const ctx = { runChild, emitResult, emitStatus: vi.fn() } as unknown as PhaseFunctionContext;
+  const signal = new AbortController().signal;
+  const ctx = { runChild, emitResult, emitStatus: vi.fn(), signal } as unknown as PhaseFunctionContext;
   const [phase] = buildScheduledTaskPipeline({
     id: taskId,
     title: "t",

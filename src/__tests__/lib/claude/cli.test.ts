@@ -123,9 +123,20 @@ describe("detectFatalApiError", () => {
   it("detects API Error: 401 in result text", () => {
     const event = {
       type: "result",
+      is_error: true,
       result: "API Error: 401",
     };
     expect(detectFatalApiError(event)).toBe("API Error: 401");
+  });
+
+  it("leaves alone a successful answer that is about such an error", () => {
+    const event = {
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      result: "Added handling for the authentication_failed error code.",
+    };
+    expect(detectFatalApiError(event)).toBeNull();
   });
 
   it("detects authentication_failed in assistant error field", () => {
@@ -369,6 +380,44 @@ describe("runClaude", () => {
       { question: "Which repo?", header: "Repo", options: [{ label: "A", description: "Opt A" }], multiSelect: false },
     ],
   };
+
+  it("reports a CLI that cannot be started as a failed run", async () => {
+    mockSpawn.mockImplementation(() => {
+      throw new Error("ENOENT: claude");
+    });
+    const events: { type: string; data: string }[] = [];
+    runClaude("test-op-enoent", "test prompt", { cwd: "/mock/workspace-root/workspace/ws1" }).onEvent((event) =>
+      events.push(event),
+    );
+    await tick();
+    expect(events.map((e) => e.type)).toEqual(["error", "complete"]);
+    expect(events[0].data).toContain("ENOENT");
+  });
+
+  it("keeps each of several questions asked at once answerable", async () => {
+    const p = controlledProcess();
+    mockSpawn.mockReturnValue(p.proc);
+    const claudeProcess = runClaude("test-op-two-asks", "test prompt");
+    claudeProcess.onEvent(() => {});
+    for (const n of [1, 2]) {
+      p.emitLine({
+        type: "control_request",
+        request_id: `req-${n}`,
+        request: { subtype: "can_use_tool", tool_name: "AskUserQuestion", input: ask, tool_use_id: `ask-${n}` },
+      });
+    }
+    await tick();
+    expect(claudeProcess.submitAnswer("ask-1", { "Which repo?": "A" })).toBe(true);
+    expect(claudeProcess.submitAnswer("ask-2", { "Which repo?": "A" })).toBe(true);
+    expect(
+      p
+        .sent()
+        .slice(1)
+        .map((m) => m.response.request_id),
+    ).toEqual(["req-1", "req-2"]);
+    p.emitLine({ type: "result", subtype: "success", result: "Done" });
+    await tick();
+  });
 
   it("answers the CLI's AskUserQuestion permission request with the person's answers, in the same process", async () => {
     const p = controlledProcess();

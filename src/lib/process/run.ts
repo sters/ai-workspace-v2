@@ -23,6 +23,8 @@ export interface RunProcessOptions {
   stdin?: string;
   /** Kill the child after this long; it then resolves with a non-zero exit. */
   timeoutMs?: number;
+  /** Stops the child, and what it started, when aborted; it then resolves with a non-zero exit. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -54,7 +56,18 @@ export async function runProcess(argv: string[], opts: RunProcessOptions = {}): 
     stdout: "pipe",
     stderr: "pipe",
     timeout: opts.timeoutMs,
+    // A process group of its own, so an abort reaches what a shell started.
+    detached: opts.signal !== undefined,
   });
+  const stop = () => {
+    try {
+      process.kill(-proc.pid, "SIGTERM");
+    } catch {
+      proc.kill();
+    }
+  };
+  if (opts.signal?.aborted) stop();
+  else opts.signal?.addEventListener("abort", stop, { once: true });
   // Both pipes are drained concurrently: a child that fills one while the
   // other is being awaited would block forever.
   const [stdout, stderr, exitCode] = await Promise.all([
@@ -62,5 +75,6 @@ export async function runProcess(argv: string[], opts: RunProcessOptions = {}): 
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
+  opts.signal?.removeEventListener("abort", stop);
   return { exitCode, success: exitCode === 0, stdout, stderr };
 }

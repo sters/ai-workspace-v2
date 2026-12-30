@@ -32,6 +32,9 @@ describe("review baseline", () => {
   it("round-trips the heads it wrote", async () => {
     fs.mkdirSync(path.join(reviewsDir(), "20260101-000000"), { recursive: true });
     await writeReviewBaseline(wsPath, "20260101-000000", { "repo-a": "aaa111" });
+    // Written first, so until the review's summary is in, nothing has been reviewed.
+    expect(await readPreviousReviewBaseline(wsPath, "20260102-000000")).toBeNull();
+    fs.writeFileSync(path.join(reviewsDir(), "20260101-000000", "SUMMARY.md"), "# Summary\n");
 
     const found = await readPreviousReviewBaseline(wsPath, "20260102-000000");
     expect(found).toEqual({ timestamp: "20260101-000000", heads: { "repo-a": "aaa111" } });

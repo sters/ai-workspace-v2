@@ -20,6 +20,10 @@ export interface ManagedOperation {
   hasPendingAsk: boolean;
   /** Abort controller for cancelling function-phase work (e.g. PTY processes). */
   abortController: AbortController;
+  /** Someone cancelled the operation, as opposed to a phase running out of time. */
+  cancelled?: boolean;
+  /** The outcome is recorded; events that still arrive belong in the stored log only. */
+  settled?: boolean;
   /** Timestamp (ms) when the operation completed. Used for GC. */
   completedAt?: number;
   /**

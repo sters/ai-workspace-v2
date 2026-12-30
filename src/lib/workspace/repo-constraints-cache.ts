@@ -11,7 +11,7 @@
  * delete the file to clear that. A command edited in the file is kept until the key changes.
  */
 
-import { parseConstraintLines, type RepoConstraint } from "@/lib/parsers/readme";
+import { findReadmeHeading, parseConstraintLines, type RepoConstraint } from "@/lib/parsers/readme";
 import { cloneCacheFile, writeCacheFile } from "./clone-cache";
 import { runGit, type GitExec } from "./git-exec";
 
@@ -184,12 +184,12 @@ export async function cachedRepoConstraints(worktreePath: string): Promise<RepoC
  */
 export function appendRepoConstraints(readme: string, repoName: string, constraints: RepoConstraint[]): string {
   const block = `### ${repoName}\n\n${formatConstraintLines(constraints)}\n`;
-  const heading = readme.match(/^## Repository Constraints[ \t]*$/m);
+  const heading = findReadmeHeading(readme, "Repository Constraints");
   if (!heading) {
     return `${readme.replace(/\n*$/, "")}\n\n## Repository Constraints\n\n${block}`;
   }
 
-  const start = heading.index! + heading[0].length;
+  const start = heading.index + heading[0].length;
   const next = readme.slice(start).match(/\n## |\n# /);
   const end = next ? start + next.index! : readme.length;
   const section = readme.slice(start, end).replace(/\s*$/, "");

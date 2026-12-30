@@ -16,6 +16,8 @@ export function buildDiscoveryPipeline(): PipelinePhase[] {
       kind: "function",
       label: "Discover workspaces",
       timeoutMs: 5 * 60 * 1000,
+      // The suggestions of the children that finished are already stored; a retry would add them again.
+      maxRetries: 0,
       fn: async (ctx) => {
         ctx.emitStatus("Listing workspaces...");
 

@@ -66,7 +66,7 @@ export function buildWorkspacePrunePipeline({ days, archivedOnly }: WorkspacePru
         ]);
 
         const answer = Object.values(answers)[0] ?? "";
-        if (answer === "Cancel") {
+        if (answer !== "Delete all") {
           ctx.emitResult("Prune cancelled by user.");
           return true;
         }

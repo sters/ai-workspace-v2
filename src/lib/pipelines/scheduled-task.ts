@@ -158,6 +158,7 @@ async function runCommandStep(
     env: commandEnv(task, step),
     stdin: input,
     timeoutMs: STEP_TIMEOUT_MS,
+    signal: ctx.signal,
   });
   const log = (r.stdout + r.stderr).slice(-OUTPUT_TAIL_CHARS).trim();
   if (log) ctx.emitStatus(log);
@@ -226,6 +227,7 @@ export function buildScheduledTaskPipeline(task: ScheduledTask): PipelinePhase[]
         const startedAt = new Date().toISOString();
         let last: StepOutcome & { ok: true } = { ok: true, output: "", summary: "" };
         for (const [i, step] of task.steps.entries()) {
+          if (ctx.signal.aborted) return false;
           ctx.emitStatus(`Step ${i + 1}/${task.steps.length}: ${step.kind}`);
           const outcome = await (step.kind === "command" ? runCommandStep : runPromptStep)(
             ctx,

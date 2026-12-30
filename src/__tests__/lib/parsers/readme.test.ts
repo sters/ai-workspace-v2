@@ -209,3 +209,28 @@ describe("parseFollowUpActions", () => {
     expect(parseFollowUpActions("## Follow-up Actions\n\n<!-- none -->\n\n## Context\n\nbg\n")).toBe("");
   });
 });
+
+describe("a pasted request with the contract's headings", () => {
+  const readme = `# Task: x
+
+## Initial Request
+
+## Acceptance Criteria
+
+- ticket item
+
+- [ ] ticket checkbox
+
+## Goal
+
+g
+
+## Acceptance Criteria
+
+- [ ] (auto) the real one
+`;
+
+  it("reads the contract's section, not the ticket's", () => {
+    expect(parseAcceptanceCriteria(readme).map((c) => c.text)).toEqual(["the real one"]);
+  });
+});

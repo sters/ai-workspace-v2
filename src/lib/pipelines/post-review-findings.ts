@@ -9,6 +9,7 @@
  * The children cannot post: they have no write tools and no `gh api`.
  */
 
+import { READ_ONLY_TOOLS } from "@/lib/claude/read-only-tools";
 import path from "node:path";
 import { getWorkspaceDir } from "@/lib/config";
 import { buildFindingGrounderPrompt, FINDING_GROUNDING_SCHEMA } from "@/lib/templates/prompts/finding-grounder";
@@ -277,7 +278,7 @@ export function buildPostReviewFindingsPipeline(input: {
             // at all replaces the Edit/Write grants `addDirs` would generate, and
             // `gh` narrowed to `pr view` puts every mutation out of reach. The
             // posting is this phase's job.
-            allowedTools: ["Bash(git:*)", "Bash(gh pr view:*)"],
+            allowedTools: [...READ_ONLY_TOOLS, "Bash(gh pr view:*)"],
             jsonSchema: FINDING_GROUNDING_SCHEMA as unknown as Record<string, unknown>,
             stepType: STEP_TYPES.GROUND_FINDING,
             appendSystemPromptFile: systemPromptFile,
@@ -290,6 +291,8 @@ export function buildPostReviewFindingsPipeline(input: {
 
         ctx.emitStatus(`Grounding ${children.length} finding(s) against the pushed code...`);
         await ctx.runChildGroup(children);
+        // Cancelled: the verdicts that did arrive must not be posted.
+        if (ctx.signal.aborted) return false;
 
         const groundedAt = new Date().toISOString();
         const groundings: FindingGrounding[] = [];
@@ -322,6 +325,7 @@ export function buildPostReviewFindingsPipeline(input: {
         const lines: string[] = [];
 
         for (const [repoName, findings] of approved) {
+          if (ctx.signal.aborted) break;
           const repo = repos.find((r) => r.repoName === repoName);
           if (!repo?.pr) continue;
           if (repo.pr.hasPendingReview) {

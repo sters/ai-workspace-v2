@@ -1,3 +1,4 @@
+import { CYCLE_BUDGETS_MS, executeCycleBudgetMs } from "@/lib/pipeline/constants";
 import { getReviewSessions } from "@/lib/workspace/reader";
 import { buildInitPipeline } from "./init";
 import { buildExecutePipeline } from "./execute";
@@ -33,7 +34,7 @@ export function buildBatchPipeline(input: {
     phases.push({
       kind: "function",
       label: "Update TODOs",
-      timeoutMs: 25 * 60 * 1000,
+      timeoutMs: CYCLE_BUDGETS_MS.updateTodo,
       fn: async (ctx) => {
         const ws = workspace!;
         const subPhases = await buildUpdateTodoPipeline({
@@ -49,7 +50,7 @@ export function buildBatchPipeline(input: {
   phases.push({
     kind: "function",
     label: "Execute",
-    timeoutMs: 25 * 60 * 1000,
+    timeoutMs: executeCycleBudgetMs(),
     fn: async (ctx) => {
       const ws = resolveWorkspace(ctx.operationId, workspace);
       if (!ws) {
@@ -68,7 +69,7 @@ export function buildBatchPipeline(input: {
     phases.push({
       kind: "function",
       label: "Review",
-      timeoutMs: 25 * 60 * 1000,
+      timeoutMs: CYCLE_BUDGETS_MS.review,
       fn: async (ctx) => {
         const ws = resolveWorkspace(ctx.operationId, workspace);
         ctx.emitStatus(`Reviewing workspace: ${ws}`);

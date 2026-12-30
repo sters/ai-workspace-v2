@@ -1,12 +1,14 @@
 import type { OperationEvent } from "@/types/operation";
 import { operations } from "./store";
 import { emitEvent, setPendingAsk } from "./events";
+import { recomputeHasPendingAsk } from "./wire-child";
 import { getOperation, updateOperationStatus } from "@/lib/db";
 
 export function killOperation(id: string): boolean {
   const managed = operations.get(id);
   if (managed) {
     if (managed.operation.status !== "running") return false;
+    managed.cancelled = true;
     managed.abortController.abort();
     // kill() sends SIGTERM. The ClaudeProcess.kill() in cli.ts already
     // includes its own SIGKILL fallback for the internal subprocess.
@@ -52,7 +54,8 @@ export function whenOperationFinished(id: string): Promise<void> {
     };
 
     const listener = (event: OperationEvent) => {
-      if (event.type === "complete") finish();
+      // A child or a phase completing carries its label.
+      if (event.type === "complete" && !event.childLabel) finish();
     };
     managed.listeners.add(listener);
 
@@ -95,8 +98,9 @@ export function submitAnswer(id: string, toolUseId: string, answers: Record<stri
   const pendingResolver = managed.pendingAsks.get(toolUseId);
   if (pendingResolver) {
     managed.pendingAsks.delete(toolUseId);
-    setPendingAsk(managed, false);
     pendingResolver(answers);
+    // Another child may still be waiting on a question of its own.
+    recomputeHasPendingAsk(managed);
     return true;
   }
   if (managed.claudeProcess?.submitAnswer(toolUseId, answers)) {
@@ -105,7 +109,6 @@ export function submitAnswer(id: string, toolUseId: string, answers: Record<stri
   }
   for (const [, entry] of managed.childProcesses) {
     if (entry.process.submitAnswer(toolUseId, answers)) {
-      setPendingAsk(managed, false);
       // Emit a synthetic tool_result so findPendingAsk() in the UI
       // immediately stops showing the ask input (before the resumed
       // process sends the real tool_result).
@@ -131,13 +134,13 @@ export function submitAnswer(id: string, toolUseId: string, answers: Record<stri
         ...(entry.phaseIndex !== undefined && { phaseIndex: entry.phaseIndex }),
         ...(entry.phaseLabel && { phaseLabel: entry.phaseLabel }),
       });
+      recomputeHasPendingAsk(managed);
       return true;
     }
   }
   // Ask not found in any process — it's stale (e.g. the child process
   // that emitted it has already finished). Emit a synthetic tool_result
   // so findPendingAsk() won't show it again, even after page reload.
-  setPendingAsk(managed, false);
   emitEvent(managed, {
     type: "output",
     operationId: managed.operation.id,
@@ -155,5 +158,6 @@ export function submitAnswer(id: string, toolUseId: string, answers: Record<stri
     }),
     timestamp: new Date().toISOString(),
   });
+  recomputeHasPendingAsk(managed);
   return false;
 }

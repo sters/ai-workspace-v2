@@ -45,7 +45,8 @@ export async function killAndAwait(workspace: string): Promise<{
  */
 function onSuccess(sourceOperationId: string, what: string, start: () => Promise<void> | void): void {
   subscribeToOperation(sourceOperationId, (event) => {
-    if (event.type !== "complete") return;
+    // A child or a phase completing carries its label.
+    if (event.type !== "complete" || event.childLabel) return;
     let exitCode = 1;
     try {
       exitCode = JSON.parse(event.data).exitCode;
@@ -74,7 +75,8 @@ export function scheduleAutonomousRekick(
     const description = autonomousInputs.description;
     const instruction = autonomousInputs.instruction;
     const interactionLevel = autonomousInputs.interactionLevel as InteractionLevel | undefined;
-    const draft = autonomousInputs.draft === "true";
+    // Recorded only when the caller chose; absent means the pipeline's own default.
+    const draft = autonomousInputs.draft == null ? undefined : autonomousInputs.draft === "true";
     const repo = autonomousInputs.repo;
     const maxLoops = autonomousInputs.maxLoops != null ? Number(autonomousInputs.maxLoops) : undefined;
 
