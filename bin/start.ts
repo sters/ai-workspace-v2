@@ -86,10 +86,16 @@ if (isBunx) {
     });
 
     console.log("Installing dependencies...");
-    Bun.spawnSync(["bun", "install"], {
+    const install = Bun.spawnSync(["bun", "install"], {
       cwd: tempDir,
       stdio: ["inherit", "inherit", "inherit"],
     });
+    if (!install.success) {
+      // A half-installed directory would pass for a finished one on the next run.
+      rmSync(tempDir, { recursive: true, force: true });
+      console.error("Installing dependencies failed.");
+      process.exit(1);
+    }
 
     packageDir = tempDir;
   }

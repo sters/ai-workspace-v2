@@ -82,7 +82,18 @@ export function startNotifier(opts: NotifierOptions): Notifier {
     }
   }
 
-  async function runOnce(): Promise<void> {
+  // A row is deleted only once its result is posted, and Slack's client retries
+  // a rate-limited call for longer than the interval: a second cycle running
+  // meanwhile would post the same results again.
+  let inFlight: Promise<void> | null = null;
+  function runOnce(): Promise<void> {
+    inFlight ??= poll().finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
+  }
+
+  async function poll(): Promise<void> {
     await announceWorkspaces();
 
     let ready;

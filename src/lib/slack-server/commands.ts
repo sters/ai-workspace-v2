@@ -14,7 +14,7 @@
  * thread's conversation runs inside that workspace. Its description is taken
  * verbatim, flags and all: it is prose for the model that picks repositories.
  *
- * Anything that is neither `init` nor `help` is classified as free-form
+ * Anything that is none of `init`, `ws` and `help` is classified as free-form
  * conversation (`kind: "chat"`) so the handler can hand it to a read-only
  * Claude query instead of rejecting it.
  */

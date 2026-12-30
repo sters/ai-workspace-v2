@@ -4,6 +4,7 @@ import path from "node:path";
 import { getConfig, getWorkspaceDir } from "@/lib/config";
 import { dateStamp, deriveBranchName } from "@/lib/naming";
 import { exec, repoDir, detectBaseBranch, remoteBranchExists } from "@/lib/workspace/helpers";
+import { KeyLock } from "@/lib/key-lock";
 import { Semaphore } from "@/lib/semaphore";
 import { invalidateSelectableRepositories } from "@/lib/workspace/selectable-repositories";
 import { trustDirectory } from "@/lib/claude/trust";
@@ -70,7 +71,7 @@ async function fetchAllWithRetries(repoAbsPath: string, emitStatus: (message: st
  */
 const WORKTREE_CHECKOUT_CONCURRENCY = 4;
 
-const cloneLocks = new Map<string, Promise<unknown>>();
+const cloneLocks = new KeyLock();
 const cloneSyncs = new Map<string, Promise<void>>();
 
 /**
@@ -79,20 +80,7 @@ const cloneSyncs = new Map<string, Promise<void>>();
  * and two `worktree add -b` on one clone at once fail on that file's lock —
  * whether they come from one operation or two.
  */
-async function withCloneLock<T>(repoAbsPath: string, fn: () => Promise<T>): Promise<T> {
-  const previous = cloneLocks.get(repoAbsPath) ?? Promise.resolve();
-  const run = previous.then(fn, fn);
-  const settled = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  cloneLocks.set(repoAbsPath, settled);
-  try {
-    return await run;
-  } finally {
-    if (cloneLocks.get(repoAbsPath) === settled) cloneLocks.delete(repoAbsPath);
-  }
-}
+const withCloneLock = <T>(repoAbsPath: string, fn: () => Promise<T>) => cloneLocks.run(repoAbsPath, fn);
 
 interface ParsedRepoArg {
   /** Clone path under `repositories/`, without the alias. */

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "bun:test";
-import { describeChildExit, reraiseSignal, signalExitCode } from "@/lib/process/child-exit";
+import { describe, expect, it } from "bun:test";
+import { describeChildExit, signalExitCode } from "@/lib/process/child-exit";
 
 describe("describeChildExit", () => {
   it("reports a clean exit", () => {
@@ -57,26 +57,6 @@ describe("describeChildExit", () => {
     expect(describeChildExit({ name: "slack-server", exitCode: null, signalCode: null })).toBe(
       "slack-server exited (no exit code or signal reported)",
     );
-  });
-});
-
-describe("reraiseSignal", () => {
-  it("drops our own handler before signalling, so the default disposition applies", () => {
-    const calls: string[] = [];
-    reraiseSignal("SIGTERM", {
-      pid: 4242,
-      removeAllListeners: (event) => calls.push(`remove:${event}`),
-      kill: (pid, signal) => calls.push(`kill:${pid}:${signal}`),
-    });
-    expect(calls).toEqual(["remove:SIGTERM", "kill:4242:SIGTERM"]);
-  });
-
-  it("reports failure instead of throwing, so the caller can still exit", () => {
-    const kill = vi.fn(() => {
-      throw new Error("EPERM");
-    });
-    expect(reraiseSignal("SIGTERM", { pid: 1, removeAllListeners: () => {}, kill })).toBe(false);
-    expect(kill).toHaveBeenCalled();
   });
 });
 

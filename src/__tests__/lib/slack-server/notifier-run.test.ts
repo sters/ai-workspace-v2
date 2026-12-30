@@ -65,6 +65,20 @@ describe("notifier status message", () => {
     expect(listReadyNotifications()).toEqual([]);
   });
 
+  it("posts a result once when a poll comes due while the previous one is still posting", async () => {
+    makeOp("op-1", "autonomous", "feature-x-20261021");
+    addPendingNotification({ operationId: "op-1", channel: "C", threadTs: "1.0" });
+    updateOperationStatus("op-1", "completed", new Date().toISOString());
+    client.chat.postMessage.mockImplementation(async () => {
+      await Bun.sleep(20);
+      return { ok: true, ts: "9.9" };
+    });
+
+    await Promise.all([notifier.runOnce(), notifier.runOnce()]);
+
+    expect(client.chat.postMessage).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a bound thread's header instead of announcing a created workspace", async () => {
     makeOp("op-1", "update-todo", "bound-ws");
     addPendingNotification({
